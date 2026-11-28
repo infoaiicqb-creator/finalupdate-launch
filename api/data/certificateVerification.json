@@ -2064,5 +2064,14 @@
     "createdAt": "2026-11-28T11:39:24.965Z",
     "id": "certificateVerification_1795865964969_7am0s",
     "updatedAt": "2026-11-28T11:39:24.970Z"
+  },
+  {
+    "certificateNo": "AIICQB-AT-PRF-2026-000010",
+    "candidateName": "Ram Patil",
+    "certificationName": "AICQB Certified Playwright Automation",
+    "verifiedCount": 0,
+    "createdAt": "2026-11-28T18:09:10.672Z",
+    "id": "certificateVerification_1795889350676_6wb2t",
+    "updatedAt": "2026-11-28T18:09:10.676Z"
   }
 ]

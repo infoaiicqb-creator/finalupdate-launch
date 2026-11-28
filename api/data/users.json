@@ -45,5 +45,22 @@
     "emailVerified": true,
     "createdAt": "2026-11-28T17:23:31.457Z",
     "updatedAt": "2026-11-28T17:23:31.463Z"
+  },
+  {
+    "uid": "usr_1795889349505_jw88mk",
+    "id": "usr_1795889349505_jw88mk",
+    "email": "ram@gmail.com",
+    "fullName": "Ram Patil",
+    "phoneNumber": "+91 9834341830",
+    "country": "India",
+    "organization": "",
+    "employeeId": "",
+    "password": "$2b$10$APjI2yQjh.hXx9fMoZYcYOcqEgb.qbPfhWDWU22sqgvfXyN9mRnuq",
+    "role": "Candidate",
+    "candidateId": "AICQB-1004703",
+    "status": "Active",
+    "emailVerified": true,
+    "createdAt": "2026-11-28T18:09:09.800Z",
+    "updatedAt": "2026-11-28T18:09:09.804Z"
   }
 ]

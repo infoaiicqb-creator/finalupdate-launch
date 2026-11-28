@@ -76,5 +76,44 @@
       "organization": "AI International Certification & Qualification Board (AIICQB)"
     },
     "disclaimer": "Issued by AIICQB under its independent certification scheme. This is a private professional certification and is not a government qualification or licence."
+  },
+  {
+    "id": "cert_1795889350450_23gswh",
+    "certificateId": "cert_1795889350450_23gswh",
+    "certificateNo": "AIICQB-AT-PRF-2026-000010",
+    "certificateNumber": "AIICQB-AT-PRF-2026-000010",
+    "candidateName": "Ram Patil",
+    "candidateId": "AICQB-1004703",
+    "candidateEmail": "ram@gmail.com",
+    "candidateUid": "usr_1795889349505_jw88mk",
+    "certificationName": "AICQB Certified Playwright Automation",
+    "certificationId": "cert_aicqb_pw_cp",
+    "certificationCode": "AICQB-PW-CP",
+    "certificationLevel": "Professional Level",
+    "credentialLevel": "Professional Level",
+    "examScore": 100,
+    "score": 100,
+    "grade": "Grade A+ (Distinction)",
+    "issueDate": "2026-11-28T18:09:09.997Z",
+    "issueDateFormatted": "28 Nov 2026",
+    "expiryDate": "2029-11-28T18:09:09.997Z",
+    "validUntil": "2029-11-28T18:09:09.997Z",
+    "validUntilFormatted": "28 Nov 2029",
+    "certificateStatus": "Issued",
+    "status": "Issued",
+    "certificatePdfUrl": "/api/certificates/download/AIICQB-AT-PRF-2026-000010",
+    "verificationUrl": "http://localhost:5000/verification/AIICQB-AT-PRF-2026-000010",
+    "qrCodeDataUrl": "data:image/png;base64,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",
+    "createdTimestamp": "2026-11-28T18:09:10.667Z",
+    "createdAt": "2026-11-28T18:09:10.667Z",
+    "updatedAt": "2026-11-28T18:09:10.670Z",
+    "issuer": {
+      "director": "Dr. Neha Kulkarni",
+      "directorTitle": "Director – Certification",
+      "ceo": "Kalik sham",
+      "ceoTitle": "Chief Executive Officer (CEO)",
+      "organization": "AI International Certification & Qualification Board (AIICQB)"
+    },
+    "disclaimer": "Issued by AIICQB under its independent certification scheme. This is a private professional certification and is not a government qualification or licence."
   }
 ]
