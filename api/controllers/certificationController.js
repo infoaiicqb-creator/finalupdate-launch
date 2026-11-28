@@ -108,11 +108,42 @@ export async function getCertifications(req, res) {
       });
     }
 
+    const allExamLevels = db.getCollection('examLevels') || [];
+    const enrichedList = list.map(cert => {
+      let certLevels = cert.levels;
+      if (!certLevels || !Array.isArray(certLevels) || certLevels.length === 0) {
+        const matchingLevels = allExamLevels.filter(
+          el => el.certificationId === cert.id || el.certificationCode === cert.code
+        );
+        if (matchingLevels.length > 0) {
+          certLevels = matchingLevels.map(ml => ({
+            id: ml.id,
+            levelName: ml.levelName,
+            levelCode: ml.levelCode || (ml.levelName.includes('Foundation') ? 'FL' : ml.levelName.includes('Associate') ? 'AL' : ml.levelName.includes('Expert') ? 'EL' : 'PL'),
+            examFeeINR: ml.examFee,
+            examFeeUSD: ml.examFeeUSD,
+            examDuration: ml.examDuration,
+            passingThreshold: ml.passingPercentage,
+          }));
+        } else {
+          certLevels = [
+            { levelName: 'Foundation Level', levelCode: 'FL', examFeeINR: 4999, examFeeUSD: 59, examDuration: 90, passingThreshold: 70 },
+            { levelName: 'Professional Level', levelCode: 'PL', examFeeINR: 9999, examFeeUSD: 117.64, examDuration: 120, passingThreshold: 70 },
+            { levelName: 'Expert Level', levelCode: 'EL', examFeeINR: 14999, examFeeUSD: 176.47, examDuration: 150, passingThreshold: 75 },
+          ];
+        }
+      }
+      return {
+        ...cert,
+        levels: certLevels
+      };
+    });
+
     res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
     return res.json({
       success: true,
-      count: list.length,
-      certifications: list,
+      count: enrichedList.length,
+      certifications: enrichedList,
       stats
     });
   } catch (err) {
@@ -519,6 +550,8 @@ export async function createCertification(req, res) {
       domainCode,
       level,
       levelId,
+      levels = [],
+      examPatternConfig = null,
       description,
       learningObjectives,
       syllabus,
@@ -571,14 +604,17 @@ export async function createCertification(req, res) {
       domain: domain.trim(),
       domainId: domainId || '',
       domainCode: domainCode || cleanCode.split('-')[1] || 'TECH',
-      level: level || 'Professional Level',
+      level: level || (Array.isArray(levels) && levels[0]?.levelName) || 'Professional Level',
       levelId: levelId || '',
+      levels: Array.isArray(levels) ? levels : [],
+      examPatternConfig: examPatternConfig || null,
+      availableLevels: Array.isArray(levels) && levels.length > 0 ? levels.map(l => l.levelName) : ['Foundation Level', 'Professional Level', 'Expert Level'],
       description: description ? description.trim() : '',
       learningObjectives: learningObjectives || [],
       syllabus: syllabus || [],
       eligibility: eligibility ? eligibility.trim() : 'Open to professionals, students, and practitioners worldwide.',
       eligibilityCriteria: eligibility ? eligibility.trim() : 'Open to professionals, students, and practitioners worldwide.',
-      examPattern: examPattern ? examPattern.trim() : 'Online proctored exam, 60 MCQ questions, 90 minutes.',
+      examPattern: examPattern ? examPattern.trim() : (examPatternConfig?.pattern || 'Online proctored exam, 60 MCQ questions, 90 minutes.'),
       examFee: inrFee,
       examFeeINR: inrFee,
       examFeeUSD: calculatedUSD,
@@ -603,6 +639,39 @@ export async function createCertification(req, res) {
     };
 
     db.addDoc('certifications', newCert);
+
+    // Sync examLevels collection
+    if (Array.isArray(levels) && levels.length > 0) {
+      levels.forEach((lvl, idx) => {
+        const cleanLvlName = (lvl.levelName || 'Professional Level').trim();
+        const isFnd = cleanLvlName.toLowerCase().includes('foundation') || cleanLvlName.toLowerCase().includes('associate');
+        const isExp = cleanLvlName.toLowerCase().includes('expert') || cleanLvlName.toLowerCase().includes('advanced');
+        const lvlId = isFnd ? 'lvl_fnd' : isExp ? 'lvl_exp' : 'lvl_prf';
+        const exLevelId = `ex_lvl_${cleanCode.toLowerCase().replace(/[^a-z0-9]/g, '_')}_${idx + 1}`;
+
+        const examLevelDoc = {
+          id: exLevelId,
+          levelId: lvlId,
+          certificationId: newCert.id,
+          certificationCode: newCert.code,
+          levelName: cleanLvlName,
+          levelCode: lvl.levelCode || (isFnd ? 'FL' : isExp ? 'EL' : 'PL'),
+          examFee: Number(lvl.examFeeINR || lvl.examFee) || inrFee,
+          examFeeUSD: Number(lvl.examFeeUSD) || calculatedUSD,
+          examDuration: Number(lvl.examDuration) || 90,
+          totalQuestions: Number(examPatternConfig?.totalQuestions) || 50,
+          totalMarks: (Number(examPatternConfig?.totalQuestions) || 50) * (Number(examPatternConfig?.questionMarks) || 2),
+          passingPercentage: Number(lvl.passingThreshold) || 70,
+          allowedAttempts: 3,
+          questionBankId: `qb_${lvlId.replace('lvl_', '')}_${newCert.id}`,
+          levelStatus: 'Active',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+
+        db.addDoc('examLevels', examLevelDoc);
+      });
+    }
 
     if (syllabus && Array.isArray(syllabus)) {
       db.addDoc('syllabi', {
@@ -671,6 +740,44 @@ export async function updateCertification(req, res) {
 
     updates.updatedBy = req.user?.email || 'admin@aicqb.org';
     updates.updatedAt = new Date().toISOString();
+
+    if (Array.isArray(updates.levels) && updates.levels.length > 0) {
+      updates.availableLevels = updates.levels.map(l => l.levelName);
+      updates.levels.forEach((lvl, idx) => {
+        const cleanLvlName = (lvl.levelName || 'Professional Level').trim();
+        const isFnd = cleanLvlName.toLowerCase().includes('foundation') || cleanLvlName.toLowerCase().includes('associate');
+        const isExp = cleanLvlName.toLowerCase().includes('expert') || cleanLvlName.toLowerCase().includes('advanced');
+        const lvlId = isFnd ? 'lvl_fnd' : isExp ? 'lvl_exp' : 'lvl_prf';
+        const exLevelId = `ex_lvl_${cert.code.toLowerCase().replace(/[^a-z0-9]/g, '_')}_${idx + 1}`;
+
+        const existingExamLevel = db.findOne('examLevels', el => el.id === exLevelId || (el.certificationId === cert.id && el.levelName === cleanLvlName));
+        const examLevelDoc = {
+          id: existingExamLevel ? existingExamLevel.id : exLevelId,
+          levelId: lvlId,
+          certificationId: cert.id,
+          certificationCode: cert.code,
+          levelName: cleanLvlName,
+          levelCode: lvl.levelCode || (isFnd ? 'FL' : isExp ? 'EL' : 'PL'),
+          examFee: Number(lvl.examFeeINR || lvl.examFee) || cert.examFee || 4999,
+          examFeeUSD: Number(lvl.examFeeUSD) || cert.examFeeUSD || 59,
+          examDuration: Number(lvl.examDuration) || cert.examDuration || 90,
+          totalQuestions: Number(updates.examPatternConfig?.totalQuestions) || 50,
+          totalMarks: (Number(updates.examPatternConfig?.totalQuestions) || 50) * (Number(updates.examPatternConfig?.questionMarks) || 2),
+          passingPercentage: Number(lvl.passingThreshold) || cert.passingThreshold || 70,
+          allowedAttempts: 3,
+          questionBankId: `qb_${lvlId.replace('lvl_', '')}_${cert.id}`,
+          levelStatus: 'Active',
+          createdAt: existingExamLevel?.createdAt || new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+
+        if (existingExamLevel) {
+          db.updateDoc('examLevels', existingExamLevel.id, examLevelDoc);
+        } else {
+          db.addDoc('examLevels', examLevelDoc);
+        }
+      });
+    }
 
     const updated = db.updateDoc('certifications', cert.id, updates);
 

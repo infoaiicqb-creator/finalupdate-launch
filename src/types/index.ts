@@ -39,6 +39,17 @@ export interface CandidateProfile {
   preferences?: any;
 }
 
+export interface CertificationLevelConfig {
+  id?: string;
+  levelName: string;
+  levelCode?: string;
+  examFeeINR?: number;
+  examFeeUSD?: number;
+  examFee?: number;
+  examDuration?: number;
+  passingThreshold?: number;
+}
+
 export interface Certification {
   id: string;
   code: string;
@@ -49,6 +60,14 @@ export interface Certification {
   domainSlug: string;
   level: string;
   levelId?: string;
+  levels?: CertificationLevelConfig[];
+  examPatternConfig?: {
+    pattern?: string;
+    totalQuestions?: number;
+    questionMarks?: number;
+    enableNegativeMarking?: boolean;
+    negativeMarksPercentage?: number;
+  };
   description: string;
   learningObjectives: string[];
   syllabus: { title: string; hours: number; topics: string[] }[];

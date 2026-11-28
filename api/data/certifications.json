@@ -3,8 +3,8 @@
     "id": "cert_aiicqb_st_cp_001",
     "certificationId": "cert_aiicqb_st_cp_001",
     "certificationCode": "AIICQB-ST-CP-001",
-    "name": "AIICQB-Playwright-Automation-Testing",
-    "certificationName": "AIICQB-Playwright-Automation-Testing",
+    "name": "AIICQB-Playwright Automation Testing",
+    "certificationName": "AIICQB-Playwright Automation Testing",
     "code": "AIICQB-ST-CP-001",
     "domain": "Software Testing & Quality Engineering",
     "domainId": "dom_software_testing",
@@ -55,7 +55,36 @@
     "availableLevels": [
       "Foundation Level",
       "Professional Level",
-      "Expert Level"
+      "Advanced Level"
+    ],
+    "levels": [
+      {
+        "id": "lvl_st_1",
+        "levelName": "Foundation Level",
+        "levelCode": "AT-FL",
+        "examFeeINR": 4999,
+        "examFeeUSD": 59.00,
+        "examDuration": 90,
+        "passingThreshold": 70
+      },
+      {
+        "id": "lvl_st_2",
+        "levelName": "Professional Level",
+        "levelCode": "AT-PL",
+        "examFeeINR": 9999,
+        "examFeeUSD": 117.64,
+        "examDuration": 120,
+        "passingThreshold": 70
+      },
+      {
+        "id": "lvl_st_3",
+        "levelName": "Advanced Level",
+        "levelCode": "AT-AL",
+        "examFeeINR": 14999,
+        "examFeeUSD": 176.47,
+        "examDuration": 150,
+        "passingThreshold": 75
+      }
     ],
     "isDeleted": false,
     "tags": [],
@@ -68,10 +97,10 @@
   {
     "id": "cert_aiicqb_wd_cp_001",
     "certificationId": "cert_aiicqb_wd_cp_001",
-    "certificationCode": "AIICQB-WD-CP-001",
+    "certificationCode": "AIICQB-JD-CP-001",
     "name": "AIICQB Java Developer",
     "certificationName": "AIICQB Java Developer",
-    "code": "AIICQB-WD-CP-001",
+    "code": "AIICQB-JD-CP-001",
     "domain": "Web Development",
     "domainId": "dom_web_dev",
     "domainCode": "WD",
@@ -119,9 +148,38 @@
     "status": "Active",
     "certificationStatus": "Active",
     "availableLevels": [
-      "Foundation Level",
+      "Associate Level",
       "Professional Level",
       "Expert Level"
+    ],
+    "levels": [
+      {
+        "id": "lvl_jd_1",
+        "levelName": "Associate Level",
+        "levelCode": "JD-AL",
+        "examFeeINR": 5999,
+        "examFeeUSD": 70.59,
+        "examDuration": 90,
+        "passingThreshold": 70
+      },
+      {
+        "id": "lvl_jd_2",
+        "levelName": "Professional Level",
+        "levelCode": "JD-PL",
+        "examFeeINR": 11999,
+        "examFeeUSD": 141.18,
+        "examDuration": 120,
+        "passingThreshold": 70
+      },
+      {
+        "id": "lvl_jd_3",
+        "levelName": "Expert Level",
+        "levelCode": "JD-EL",
+        "examFeeINR": 16999,
+        "examFeeUSD": 200.00,
+        "examDuration": 150,
+        "passingThreshold": 75
+      }
     ],
     "isDeleted": false,
     "tags": [],
