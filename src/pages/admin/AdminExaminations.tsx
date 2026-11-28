@@ -1774,7 +1774,7 @@ export const AdminExaminations: React.FC = () => {
                 <option value="All">All Exam Levels</option>
                 <option value="Foundation Level">Foundation Level Only</option>
                 <option value="Professional Level">Professional Level Only</option>
-                <option value="Advanced Level">Advanced Level Only</option>
+                <option value="Expert Level">Expert Level Only</option>
               </select>
 
               {/* Status Filter */}
@@ -2780,7 +2780,7 @@ export const AdminExaminations: React.FC = () => {
                   >
                     <option value="Foundation Level">Foundation Level</option>
                     <option value="Professional Level">Professional Level</option>
-                    <option value="Advanced Level">Advanced Level</option>
+                    <option value="Expert Level">Expert Level</option>
                   </select>
                 </div>
 
@@ -2973,7 +2973,7 @@ export const AdminExaminations: React.FC = () => {
                 <option value="All">All Registered Levels</option>
                 <option value="Foundation Level">Foundation Level</option>
                 <option value="Professional Level">Professional Level</option>
-                <option value="Advanced Level">Advanced Level</option>
+                <option value="Expert Level">Expert Level</option>
               </select>
             </div>
 

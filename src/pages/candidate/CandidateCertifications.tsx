@@ -466,7 +466,7 @@ export const CandidateCertifications: React.FC = () => {
                         <span>Expert Level</span>
                       </div>
                       <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-[#E9D5FF] text-[#6B21A8]">
-                        Advanced
+                        Expert
                       </span>
                     </button>
                   </div>
@@ -633,7 +633,7 @@ export const CandidateCertifications: React.FC = () => {
                           : selectedLevelFilter === 'professional'
                             ? 'Professional Level'
                             : (selectedLevelFilter === 'advanced' || selectedLevelFilter === 'expert')
-                              ? 'Advanced Level'
+                              ? 'Expert Level'
                               : cert.level || 'Professional Level'}
                       </span>
                     </button>

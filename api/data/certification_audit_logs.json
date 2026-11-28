@@ -220,7 +220,7 @@
       "domain": "Cybersecurity",
       "domainCode": "CY",
       "domainSlug": "cybersecurity",
-      "level": "Advanced Level",
+      "level": "Expert Level",
       "description": "Master threat intelligence, penetration testing principles, zero-trust architecture, and incident response.",
       "learningObjectives": [
         "Network security defense and intrusion detection systems",
@@ -281,7 +281,7 @@
       "domain": "Cybersecurity",
       "domainCode": "CY",
       "domainSlug": "cybersecurity",
-      "level": "Advanced Level",
+      "level": "Expert Level",
       "description": "Master threat intelligence, penetration testing principles, zero-trust architecture, and incident response.",
       "learningObjectives": [
         "Network security defense and intrusion detection systems",
@@ -586,7 +586,7 @@
       "domain": "Cybersecurity",
       "domainCode": "CY",
       "domainSlug": "cybersecurity",
-      "level": "Advanced Level",
+      "level": "Expert Level",
       "description": "Master threat intelligence, penetration testing principles, zero-trust architecture, and incident response.",
       "learningObjectives": [
         "Network security defense and intrusion detection systems",
@@ -656,7 +656,7 @@
       "domain": "Cybersecurity",
       "domainCode": "CY",
       "domainSlug": "cybersecurity",
-      "level": "Advanced Level",
+      "level": "Expert Level",
       "description": "Master threat intelligence, penetration testing principles, zero-trust architecture, and incident response.",
       "learningObjectives": [
         "Network security defense and intrusion detection systems",
@@ -739,7 +739,7 @@
       "domain": "Cybersecurity",
       "domainCode": "CY",
       "domainSlug": "cybersecurity",
-      "level": "Advanced Level",
+      "level": "Expert Level",
       "description": "Master threat intelligence, penetration testing principles, zero-trust architecture, and incident response.",
       "learningObjectives": [
         "Network security defense and intrusion detection systems",
@@ -809,7 +809,7 @@
       "domain": "Cybersecurity",
       "domainCode": "CY",
       "domainSlug": "cybersecurity",
-      "level": "Advanced Level",
+      "level": "Expert Level",
       "description": "Master threat intelligence, penetration testing principles, zero-trust architecture, and incident response.",
       "learningObjectives": [
         "Network security defense and intrusion detection systems",
@@ -892,7 +892,7 @@
       "domain": "Cybersecurity",
       "domainCode": "CY",
       "domainSlug": "cybersecurity",
-      "level": "Advanced Level",
+      "level": "Expert Level",
       "description": "Master threat intelligence, penetration testing principles, zero-trust architecture, and incident response.",
       "learningObjectives": [
         "Network security defense and intrusion detection systems",
@@ -962,7 +962,7 @@
       "domain": "Cybersecurity",
       "domainCode": "CY",
       "domainSlug": "cybersecurity",
-      "level": "Advanced Level",
+      "level": "Expert Level",
       "description": "Master threat intelligence, penetration testing principles, zero-trust architecture, and incident response.",
       "learningObjectives": [
         "Network security defense and intrusion detection systems",
@@ -1064,7 +1064,7 @@
       "domain": "Cybersecurity",
       "domainCode": "CY",
       "domainSlug": "cybersecurity",
-      "level": "Advanced Level",
+      "level": "Expert Level",
       "description": "Master threat intelligence, penetration testing principles, zero-trust architecture, and incident response.",
       "learningObjectives": [
         "Network security defense and intrusion detection systems",
@@ -1134,7 +1134,7 @@
       "domain": "Cloud Computing",
       "domainCode": "CY",
       "domainSlug": "cybersecurity",
-      "level": "Advanced Level",
+      "level": "Expert Level",
       "description": "Master threat intelligence, penetration testing principles, zero-trust architecture, and incident response.",
       "learningObjectives": [
         "Network security defense and intrusion detection systems",
@@ -1217,7 +1217,7 @@
       "domain": "Cloud Computing",
       "domainCode": "CY",
       "domainSlug": "cybersecurity",
-      "level": "Advanced Level",
+      "level": "Expert Level",
       "description": "Master threat intelligence, penetration testing principles, zero-trust architecture, and incident response.",
       "learningObjectives": [
         "Network security defense and intrusion detection systems",
@@ -1287,7 +1287,7 @@
       "domain": "Cybersecurity",
       "domainCode": "CY",
       "domainSlug": "cybersecurity",
-      "level": "Advanced Level",
+      "level": "Expert Level",
       "description": "Master threat intelligence, penetration testing principles, zero-trust architecture, and incident response.",
       "learningObjectives": [
         "Network security defense and intrusion detection systems",
@@ -1539,7 +1539,7 @@
       "domain": "Cybersecurity",
       "domainCode": "CY",
       "domainSlug": "cybersecurity",
-      "level": "Advanced Level",
+      "level": "Expert Level",
       "description": "Master threat intelligence, penetration testing principles, zero-trust architecture, and incident response.",
       "learningObjectives": [
         "Network security defense and intrusion detection systems",
@@ -2262,5 +2262,24 @@
     "id": "certification_audit_logs_1795883677557_364yw",
     "createdAt": "2026-11-28T16:34:37.557Z",
     "updatedAt": "2026-11-28T16:34:37.557Z"
+  },
+  {
+    "logId": "log_1795886665274_ozblcc",
+    "certificationId": "cert_aiicqb_st_cp_001",
+    "certificationCode": "AIICQB-ST-CP-001",
+    "action": "Candidate Enrolled",
+    "previousData": null,
+    "updatedData": {
+      "enrollmentId": "ENR-AICQB-2026-359529",
+      "candidateName": "Sagar Ingale",
+      "examFee": 9999
+    },
+    "adminId": "usr_1795886610980_nth3jw",
+    "adminEmail": "sagar@gmail.com",
+    "adminName": "Sagar Ingale",
+    "timestamp": "2026-11-28T17:24:25.274Z",
+    "id": "certification_audit_logs_1795886665277_wns73",
+    "createdAt": "2026-11-28T17:24:25.277Z",
+    "updatedAt": "2026-11-28T17:24:25.277Z"
   }
 ]

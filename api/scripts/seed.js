@@ -363,7 +363,7 @@ async function runSeed() {
       domain: 'Cybersecurity',
       domainCode: 'CY',
       domainSlug: 'cybersecurity',
-      level: 'Advanced Level',
+      level: 'Expert Level',
       description: 'Master threat intelligence, penetration testing principles, zero-trust architecture, and incident response.',
       learningObjectives: [
         'Network security defense and intrusion detection systems',

@@ -55,15 +55,15 @@
     "availableLevels": [
       "Foundation Level",
       "Professional Level",
-      "Advanced Level"
+      "Expert Level"
     ],
     "isDeleted": false,
     "tags": [],
-    "enrolledCount": 3,
+    "enrolledCount": 4,
     "createdBy": "pushpak@gmail.com",
     "updatedBy": "pushpak@gmail.com",
     "createdAt": "2026-11-27T18:14:21.959Z",
-    "updatedAt": "2026-11-28T16:33:20.800Z"
+    "updatedAt": "2026-11-28T17:24:25.199Z"
   },
   {
     "id": "cert_aiicqb_wd_cp_001",
@@ -121,7 +121,7 @@
     "availableLevels": [
       "Foundation Level",
       "Professional Level",
-      "Advanced Level"
+      "Expert Level"
     ],
     "isDeleted": false,
     "tags": [],

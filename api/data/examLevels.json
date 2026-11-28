@@ -52,11 +52,11 @@
     "updatedAt": "2026-11-28T22:20:00.000Z"
   },
   {
-    "id": "ex_lvl_adv_st_001",
-    "levelId": "lvl_adv",
+    "id": "ex_lvl_exp_st_001",
+    "levelId": "lvl_exp",
     "certificationId": "cert_aiicqb_st_cp_001",
     "certificationCode": "AIICQB-ST-CP-001",
-    "levelName": "Advanced Level",
+    "levelName": "Expert Level",
     "examFee": 13999,
     "examFeeUSD": 169,
     "examDuration": 120,
@@ -64,7 +64,7 @@
     "totalMarks": 200,
     "passingPercentage": 70,
     "allowedAttempts": 3,
-    "questionBankId": "qb_adv_st_001",
+    "questionBankId": "qb_exp_st_001",
     "levelStatus": "Active",
     "examSyllabus": [
       "Enterprise test framework design and distributed test execution at scale",
@@ -128,11 +128,11 @@
     "updatedAt": "2026-11-28T22:20:00.000Z"
   },
   {
-    "id": "ex_lvl_adv_wd_001",
-    "levelId": "lvl_adv",
+    "id": "ex_lvl_exp_wd_001",
+    "levelId": "lvl_exp",
     "certificationId": "cert_aiicqb_wd_cp_001",
     "certificationCode": "AIICQB-WD-CP-001",
-    "levelName": "Advanced Level",
+    "levelName": "Expert Level",
     "examFee": 13999,
     "examFeeUSD": 169,
     "examDuration": 120,
@@ -140,7 +140,7 @@
     "totalMarks": 200,
     "passingPercentage": 70,
     "allowedAttempts": 3,
-    "questionBankId": "qb_adv_wd_001",
+    "questionBankId": "qb_exp_wd_001",
     "levelStatus": "Active",
     "examSyllabus": [
       "High-throughput low-latency JVM architectures",
@@ -148,7 +148,7 @@
       "Enterprise security, zero-trust services, and cloud-native architecture"
     ],
     "examEligibility": "3+ years enterprise Java engineering experience.",
-    "certificationDetails": "Advanced Java Architect and Specialist credential for distributed enterprise solutions.",
+    "certificationDetails": "Expert Java Architect and Specialist credential for distributed enterprise solutions.",
     "createdAt": "2026-01-15T10:00:00.000Z",
     "updatedAt": "2026-11-28T22:20:00.000Z"
   }

@@ -18,11 +18,11 @@ import {
 } from 'lucide-react';
 
 export interface DynamicExamLevelOption {
-  id: string; // 'foundation' | 'professional' | 'advanced'
+  id: string; // 'foundation' | 'professional' | 'expert' | 'advanced'
   levelId: string;
   name: string;
   badge: string;
-  badgeType: 'foundation' | 'professional' | 'advanced';
+  badgeType: 'foundation' | 'professional' | 'expert' | 'advanced';
   mcqs: number;
   durationMinutes: number;
   passingPercentage: number;
@@ -120,18 +120,18 @@ export const SelectExamLevelModal: React.FC<SelectExamLevelModalProps> = ({
       details: 'Industry standard professional credential validating applied expertise.',
     },
     {
-      id: 'advanced',
-      levelId: 'lvl_adv',
-      name: 'Advanced Level',
-      badge: 'Advanced',
-      badgeType: 'advanced',
+      id: 'expert',
+      levelId: 'lvl_exp',
+      name: 'Expert Level',
+      badge: 'Expert',
+      badgeType: 'expert',
       mcqs: 100,
       durationMinutes: 120,
       passingPercentage: 70,
       allowedAttempts: 3,
-      difficulty: 'Advanced',
-      certificateSuffix: 'CA',
-      certificateTitle: 'Certified Advanced',
+      difficulty: 'Expert',
+      certificateSuffix: 'CE',
+      certificateTitle: 'Certified Expert',
       feeINR: 13999,
       feeUSD: 169,
       syllabus: ['Enterprise Scaling', 'Zero-Trust Security', 'Architectural Governance'],
@@ -147,7 +147,7 @@ export const SelectExamLevelModal: React.FC<SelectExamLevelModalProps> = ({
     if (!id) return 'professional';
     const l = id.toLowerCase();
     if (l.includes('found')) return 'foundation';
-    if (l.includes('adv') || l.includes('exp')) return 'advanced';
+    if (l.includes('exp') || l.includes('adv')) return 'expert';
     return 'professional';
   };
 
@@ -170,32 +170,32 @@ export const SelectExamLevelModal: React.FC<SelectExamLevelModalProps> = ({
           const mapped: DynamicExamLevelOption[] = res.levels.map((item: any) => {
             const nameLower = (item.levelName || '').toLowerCase();
             const isFnd = nameLower.includes('foundation');
-            const isAdv = nameLower.includes('advanced') || nameLower.includes('expert');
-            const idKey = isFnd ? 'foundation' : isAdv ? 'advanced' : 'professional';
+            const isExp = nameLower.includes('expert') || nameLower.includes('advanced');
+            const idKey = isFnd ? 'foundation' : isExp ? 'expert' : 'professional';
 
             return {
               id: idKey,
-              levelId: item.levelId || (isFnd ? 'lvl_fnd' : isAdv ? 'lvl_adv' : 'lvl_prf'),
-              name: item.levelName || (isFnd ? 'Foundation Level' : isAdv ? 'Advanced Level' : 'Professional Level'),
-              badge: isFnd ? 'Beginner' : isAdv ? 'Advanced' : '★ Most Popular',
-              badgeType: isFnd ? 'foundation' : isAdv ? 'advanced' : 'professional',
-              mcqs: Number(item.totalQuestions) || (isFnd ? 50 : isAdv ? 100 : 75),
-              durationMinutes: Number(item.examDuration) || (isFnd ? 60 : isAdv ? 120 : 90),
+              levelId: item.levelId || (isFnd ? 'lvl_fnd' : isExp ? 'lvl_exp' : 'lvl_prf'),
+              name: item.levelName || (isFnd ? 'Foundation Level' : isExp ? 'Expert Level' : 'Professional Level'),
+              badge: isFnd ? 'Beginner' : isExp ? 'Expert' : '★ Most Popular',
+              badgeType: isFnd ? 'foundation' : isExp ? 'expert' : 'professional',
+              mcqs: Number(item.totalQuestions) || (isFnd ? 50 : isExp ? 100 : 75),
+              durationMinutes: Number(item.examDuration) || (isFnd ? 60 : isExp ? 120 : 90),
               passingPercentage: Number(item.passingPercentage) || 70,
               allowedAttempts: Number(item.allowedAttempts) || 3,
-              difficulty: isFnd ? 'Easy' : isAdv ? 'Advanced' : 'Medium',
-              certificateSuffix: isFnd ? 'CF' : isAdv ? 'CA' : 'CP',
-              certificateTitle: isFnd ? 'Certified Foundation' : isAdv ? 'Certified Advanced' : 'Certified Professional',
-              feeINR: Number(item.examFee) || (isFnd ? 4500 : isAdv ? 13999 : defaultProfessionalFee),
-              feeUSD: Number(item.examFeeUSD) || (isFnd ? 59 : isAdv ? 169 : defaultProfessionalFeeUSD),
+              difficulty: isFnd ? 'Easy' : isExp ? 'Expert' : 'Medium',
+              certificateSuffix: isFnd ? 'CF' : isExp ? 'CE' : 'CP',
+              certificateTitle: isFnd ? 'Certified Foundation' : isExp ? 'Certified Expert' : 'Certified Professional',
+              feeINR: Number(item.examFee) || (isFnd ? 4500 : isExp ? 13999 : defaultProfessionalFee),
+              feeUSD: Number(item.examFeeUSD) || (isFnd ? 59 : isExp ? 169 : defaultProfessionalFeeUSD),
               syllabus: Array.isArray(item.examSyllabus) ? item.examSyllabus : ['Comprehensive Syllabus & Objectives'],
               eligibility: item.examEligibility || 'Open to all candidates.',
               details: item.certificationDetails || 'AICQB Official Examination.',
             };
           });
 
-          // Ensure standard order: Foundation -> Professional -> Advanced
-          const order = ['foundation', 'professional', 'advanced'];
+          // Ensure standard order: Foundation -> Professional -> Expert
+          const order = ['foundation', 'professional', 'expert', 'advanced'];
           mapped.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
           setLevelOptions(mapped);
         }
@@ -301,7 +301,7 @@ export const SelectExamLevelModal: React.FC<SelectExamLevelModalProps> = ({
                       ? 'border-2 border-[#F47716] bg-[#FFF8F3] shadow-xs'
                       : lvl.id === 'foundation'
                       ? 'border-blue-200 bg-white hover:border-blue-300 hover:bg-blue-50/20'
-                      : lvl.id === 'advanced'
+                      : (lvl.id === 'expert' || lvl.id === 'advanced')
                       ? 'border-purple-200 bg-white hover:border-purple-300 hover:bg-purple-50/20'
                       : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'
                   }`}
@@ -338,7 +338,7 @@ export const SelectExamLevelModal: React.FC<SelectExamLevelModalProps> = ({
                             {lvl.name}
                           </span>
 
-                          {/* Level Badges matching UI/UX requirements: Foundation = Blue, Professional = Orange, Advanced = Purple */}
+                          {/* Level Badges matching UI/UX requirements: Foundation = Blue, Professional = Orange, Expert = Purple */}
                           {lvl.badgeType === 'foundation' && (
                             <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
                               Foundation (Blue)
@@ -349,9 +349,9 @@ export const SelectExamLevelModal: React.FC<SelectExamLevelModalProps> = ({
                               Professional (Orange)
                             </span>
                           )}
-                          {lvl.badgeType === 'advanced' && (
+                          {(lvl.badgeType === 'expert' || lvl.badgeType === 'advanced') && (
                             <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                              Advanced (Purple)
+                              Expert (Purple)
                             </span>
                           )}
                         </div>

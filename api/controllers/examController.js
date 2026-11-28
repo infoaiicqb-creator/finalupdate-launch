@@ -1792,11 +1792,11 @@ export async function getExamLevels(req, res) {
             certificationDetails: 'Industry standard professional credential validating applied expertise.',
           },
           {
-            id: `ex_lvl_adv_${certificationId}`,
-            levelId: 'lvl_adv',
+            id: `ex_lvl_exp_${certificationId}`,
+            levelId: 'lvl_exp',
             certificationId,
-            certificationCode: cert?.code || 'AICQB-ADV',
-            levelName: 'Advanced Level',
+            certificationCode: cert?.code || 'AICQB-EXP',
+            levelName: 'Expert Level',
             examFee: 13999,
             examFeeUSD: 169,
             examDuration: 120,
@@ -1804,7 +1804,7 @@ export async function getExamLevels(req, res) {
             totalMarks: 200,
             passingPercentage: 70,
             allowedAttempts: 3,
-            questionBankId: `qb_adv_${certificationId}`,
+            questionBankId: `qb_exp_${certificationId}`,
             levelStatus: 'Active',
             examSyllabus: [
               'Enterprise-scale system design, containerization, and distributed grids',
@@ -1856,8 +1856,8 @@ export async function createExamLevel(req, res) {
     const cleanLevelName = levelName.trim();
     const levelId = cleanLevelName.toLowerCase().includes('foundation')
       ? 'lvl_fnd'
-      : cleanLevelName.toLowerCase().includes('advanced')
-      ? 'lvl_adv'
+      : (cleanLevelName.toLowerCase().includes('expert') || cleanLevelName.toLowerCase().includes('advanced'))
+      ? 'lvl_exp'
       : 'lvl_prf';
 
     const newId = `ex_lvl_${Date.now().toString().slice(-6)}`;

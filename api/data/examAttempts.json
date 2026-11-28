@@ -2174,5 +2174,417 @@
     ],
     "lastAlertAt": "2026-11-28T16:35:54.734Z",
     "totalAlertsCount": 1
+  },
+  {
+    "id": "att_1795886706781_tzh5zq",
+    "attemptId": "att_1795886706781_tzh5zq",
+    "scheduleId": "SCH-AICQB-665207",
+    "candidateUid": "usr_1795886610980_nth3jw",
+    "candidateId": "AICQB-1004702",
+    "candidateName": "Sagar Ingale",
+    "certificationId": "cert_aiicqb_st_cp_001",
+    "certificationName": "AIICQB-Playwright-Automation-Testing",
+    "certificationCode": "AIICQB-ST-CP-001",
+    "levelId": "lvl_prf",
+    "levelName": "Professional Level",
+    "attemptNumber": 1,
+    "startTime": "2026-11-28T17:25:06.781Z",
+    "durationMinutes": 90,
+    "totalQuestions": 51,
+    "status": "exited",
+    "answers": {
+      "q_imp_1795883381497_35": 0,
+      "q_imp_1795883381497_30": 0,
+      "q_imp_1795883381497_45": 0,
+      "q_imp_1795883381497_33": 1,
+      "q_imp_1795883381497_8": 1
+    },
+    "questionMap": {
+      "q_imp_1795883381497_27": {
+        "correctOptionIndex": 1,
+        "originalCorrectAnswer": 2,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_40": {
+        "correctOptionIndex": 0,
+        "originalCorrectAnswer": 3,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_21": {
+        "correctOptionIndex": 3,
+        "originalCorrectAnswer": 0,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_44": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 3,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_26": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 1,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_35": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 2,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_45": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 0,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_33": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 0,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_8": {
+        "correctOptionIndex": 3,
+        "originalCorrectAnswer": 3,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_46": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 1,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_37": {
+        "correctOptionIndex": 0,
+        "originalCorrectAnswer": 0,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_12": {
+        "correctOptionIndex": 1,
+        "originalCorrectAnswer": 3,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_4": {
+        "correctOptionIndex": 3,
+        "originalCorrectAnswer": 3,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_5": {
+        "correctOptionIndex": 3,
+        "originalCorrectAnswer": 0,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_3": {
+        "correctOptionIndex": 1,
+        "originalCorrectAnswer": 2,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_32": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 3,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_10": {
+        "correctOptionIndex": 1,
+        "originalCorrectAnswer": 1,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_16": {
+        "correctOptionIndex": 0,
+        "originalCorrectAnswer": 3,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_29": {
+        "correctOptionIndex": 0,
+        "originalCorrectAnswer": 0,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_39": {
+        "correctOptionIndex": 3,
+        "originalCorrectAnswer": 2,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_50": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 1,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_23": {
+        "correctOptionIndex": 1,
+        "originalCorrectAnswer": 2,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_30": {
+        "correctOptionIndex": 3,
+        "originalCorrectAnswer": 1,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_17": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 0,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_19": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 2,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_24": {
+        "correctOptionIndex": 0,
+        "originalCorrectAnswer": 3,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_49": {
+        "correctOptionIndex": 0,
+        "originalCorrectAnswer": 0,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_15": {
+        "correctOptionIndex": 0,
+        "originalCorrectAnswer": 2,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_1": {
+        "correctOptionIndex": 0,
+        "originalCorrectAnswer": 0,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_48": {
+        "correctOptionIndex": 1,
+        "originalCorrectAnswer": 3,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_36": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 3,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_41": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 0,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_47": {
+        "correctOptionIndex": 3,
+        "originalCorrectAnswer": 2,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_22": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 1,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_14": {
+        "correctOptionIndex": 1,
+        "originalCorrectAnswer": 1,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_42": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 1,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_31": {
+        "correctOptionIndex": 3,
+        "originalCorrectAnswer": 2,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_6": {
+        "correctOptionIndex": 0,
+        "originalCorrectAnswer": 1,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_2": {
+        "correctOptionIndex": 0,
+        "originalCorrectAnswer": 1,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_7": {
+        "correctOptionIndex": 1,
+        "originalCorrectAnswer": 2,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_38": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 1,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_43": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 2,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_25": {
+        "correctOptionIndex": 0,
+        "originalCorrectAnswer": 0,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_9": {
+        "correctOptionIndex": 3,
+        "originalCorrectAnswer": 0,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_51": {
+        "correctOptionIndex": 1,
+        "originalCorrectAnswer": 2,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_13": {
+        "correctOptionIndex": 3,
+        "originalCorrectAnswer": 0,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_20": {
+        "correctOptionIndex": 3,
+        "originalCorrectAnswer": 3,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_34": {
+        "correctOptionIndex": 0,
+        "originalCorrectAnswer": 1,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_11": {
+        "correctOptionIndex": 1,
+        "originalCorrectAnswer": 2,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_18": {
+        "correctOptionIndex": 0,
+        "originalCorrectAnswer": 1,
+        "points": 2,
+        "questionType": "mcq"
+      },
+      "q_imp_1795883381497_28": {
+        "correctOptionIndex": 2,
+        "originalCorrectAnswer": 3,
+        "points": 2,
+        "questionType": "mcq"
+      }
+    },
+    "questionOrder": [
+      "q_imp_1795883381497_27",
+      "q_imp_1795883381497_40",
+      "q_imp_1795883381497_21",
+      "q_imp_1795883381497_44",
+      "q_imp_1795883381497_26",
+      "q_imp_1795883381497_35",
+      "q_imp_1795883381497_45",
+      "q_imp_1795883381497_33",
+      "q_imp_1795883381497_8",
+      "q_imp_1795883381497_46",
+      "q_imp_1795883381497_37",
+      "q_imp_1795883381497_12",
+      "q_imp_1795883381497_4",
+      "q_imp_1795883381497_5",
+      "q_imp_1795883381497_3",
+      "q_imp_1795883381497_32",
+      "q_imp_1795883381497_10",
+      "q_imp_1795883381497_16",
+      "q_imp_1795883381497_29",
+      "q_imp_1795883381497_39",
+      "q_imp_1795883381497_50",
+      "q_imp_1795883381497_23",
+      "q_imp_1795883381497_30",
+      "q_imp_1795883381497_17",
+      "q_imp_1795883381497_19",
+      "q_imp_1795883381497_24",
+      "q_imp_1795883381497_49",
+      "q_imp_1795883381497_15",
+      "q_imp_1795883381497_1",
+      "q_imp_1795883381497_48",
+      "q_imp_1795883381497_36",
+      "q_imp_1795883381497_41",
+      "q_imp_1795883381497_47",
+      "q_imp_1795883381497_22",
+      "q_imp_1795883381497_14",
+      "q_imp_1795883381497_42",
+      "q_imp_1795883381497_31",
+      "q_imp_1795883381497_6",
+      "q_imp_1795883381497_2",
+      "q_imp_1795883381497_7",
+      "q_imp_1795883381497_38",
+      "q_imp_1795883381497_43",
+      "q_imp_1795883381497_25",
+      "q_imp_1795883381497_9",
+      "q_imp_1795883381497_51",
+      "q_imp_1795883381497_13",
+      "q_imp_1795883381497_20",
+      "q_imp_1795883381497_34",
+      "q_imp_1795883381497_11",
+      "q_imp_1795883381497_18",
+      "q_imp_1795883381497_28"
+    ],
+    "createdAt": "2026-11-28T17:25:06.782Z",
+    "updatedAt": "2026-11-28T17:27:59.237Z",
+    "lastSavedAt": "2026-11-28T17:27:59.135Z",
+    "proctoringEvents": [
+      {
+        "id": "proc_1795886785369_g51x2q",
+        "eventType": "Periodic Verification Snapshot",
+        "details": "Routine AI proctoring verification snapshot captured during exam.",
+        "timestamp": "2026-11-28T17:26:25.366Z"
+      },
+      {
+        "id": "proc_1795886845377_rpfniw",
+        "eventType": "Periodic Verification Snapshot",
+        "details": "Routine AI proctoring verification snapshot captured during exam.",
+        "timestamp": "2026-11-28T17:27:25.375Z"
+      },
+      {
+        "id": "proc_1795886879225_o0ywru",
+        "eventType": "Fullscreen Exited",
+        "details": "Candidate exited full-screen examination mode.",
+        "timestamp": "2026-11-28T17:27:59.156Z"
+      }
+    ],
+    "lastAlertAt": "2026-11-28T17:27:59.156Z",
+    "totalAlertsCount": 3,
+    "exitTime": "2026-11-28T17:27:59.135Z"
   }
 ]

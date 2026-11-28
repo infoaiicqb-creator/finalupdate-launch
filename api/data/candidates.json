@@ -22,5 +22,29 @@
     "coursesInProgressCount": 0,
     "createdAt": "2026-11-28T11:01:25.215Z",
     "updatedAt": "2026-11-28T11:01:48.382Z"
+  },
+  {
+    "id": "usr_1795886610980_nth3jw",
+    "uid": "usr_1795886610980_nth3jw",
+    "candidateId": "AICQB-1004702",
+    "fullName": "Sagar Ingale",
+    "email": "sagar@gmail.com",
+    "phoneNumber": "+91 9420385682",
+    "country": "India",
+    "organization": "",
+    "employeeId": "",
+    "address": "",
+    "gender": "Not specified",
+    "dateOfBirth": "",
+    "aboutMe": "",
+    "profileCompletion": 45,
+    "emailVerified": true,
+    "rewardPoints": 0,
+    "activeCertificationsCount": 2,
+    "upcomingExamsCount": 2,
+    "certificatesEarnedCount": 0,
+    "coursesInProgressCount": 0,
+    "createdAt": "2026-11-28T17:23:31.476Z",
+    "updatedAt": "2026-11-28T17:24:25.242Z"
   }
 ]

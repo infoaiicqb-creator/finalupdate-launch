@@ -12069,5 +12069,57 @@
     "id": "auditLogs_1795884374003_umjau",
     "createdAt": "2026-11-28T16:46:14.003Z",
     "updatedAt": "2026-11-28T16:46:14.003Z"
+  },
+  {
+    "userId": "system",
+    "userEmail": "system",
+    "userRole": "System",
+    "action": "REGISTRATION",
+    "module": "Candidate Management",
+    "details": "New candidate registered: Sagar Ingale (AICQB-1004702)",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-28T17:23:31.494Z",
+    "id": "auditLogs_1795886611518_i316l",
+    "createdAt": "2026-11-28T17:23:31.518Z",
+    "updatedAt": "2026-11-28T17:23:31.519Z"
+  },
+  {
+    "userId": "system",
+    "userEmail": "system",
+    "userRole": "System",
+    "action": "QR_SCAN_PAYMENT_SUCCESS",
+    "module": "Finance & Payments",
+    "details": "Test QR code scanned & verified for AIICQB-Playwright-Automation-Testing (13999 INR)",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-28T17:24:25.243Z",
+    "id": "auditLogs_1795886665244_46fko",
+    "createdAt": "2026-11-28T17:24:25.244Z",
+    "updatedAt": "2026-11-28T17:24:25.244Z"
+  },
+  {
+    "userId": "usr_1795886610980_nth3jw",
+    "userEmail": "sagar@gmail.com",
+    "userRole": "Candidate",
+    "action": "Candidate Enrolled",
+    "module": "Certification Management",
+    "details": "Candidate Enrolled: AIICQB-ST-CP-001",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-28T17:24:25.280Z",
+    "id": "auditLogs_1795886665282_ztc16",
+    "createdAt": "2026-11-28T17:24:25.282Z",
+    "updatedAt": "2026-11-28T17:24:25.282Z"
+  },
+  {
+    "userId": "system",
+    "userEmail": "system",
+    "userRole": "System",
+    "action": "LOGIN",
+    "module": "Authentication",
+    "details": "User logged in: admin@aicqb.org (Super Admin)",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-28T17:30:20.606Z",
+    "id": "auditLogs_1795887020608_w0gcy",
+    "createdAt": "2026-11-28T17:30:20.608Z",
+    "updatedAt": "2026-11-28T17:30:20.608Z"
   }
 ]
