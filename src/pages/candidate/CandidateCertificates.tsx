@@ -30,11 +30,11 @@ export const CandidateCertificates: React.FC = () => {
 
       if (resCert.success && resCert.certificates) {
         setCertificates(resCert.certificates);
-        try { localStorage.setItem('aicqb_my_certs', JSON.stringify(resCert.certificates)); } catch (_) {}
+        try { localStorage.setItem('aicqb_my_certs', JSON.stringify(resCert.certificates)); } catch (_) { }
       }
       if (resSched.success && resSched.upcoming) {
         setEnrolledExams(resSched.upcoming);
-        try { localStorage.setItem('aicqb_my_schedules', JSON.stringify(resSched.upcoming)); } catch (_) {}
+        try { localStorage.setItem('aicqb_my_schedules', JSON.stringify(resSched.upcoming)); } catch (_) { }
       }
     } catch (err) {
       console.error('Failed to load certificates:', err);

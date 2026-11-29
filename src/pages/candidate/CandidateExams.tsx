@@ -54,8 +54,8 @@ export const CandidateExams: React.FC = () => {
     const badgeClass = isFnd
       ? 'bg-blue-50 text-blue-700 border-blue-200'
       : isAdv
-      ? 'bg-purple-50 text-purple-700 border-purple-200'
-      : 'bg-orange-50 text-orange-700 border-orange-200';
+        ? 'bg-purple-50 text-purple-700 border-purple-200'
+        : 'bg-orange-50 text-orange-700 border-orange-200';
     const iconColor = isFnd ? 'text-blue-600' : isAdv ? 'text-purple-600' : 'text-[#F47716]';
 
     return (
@@ -96,33 +96,33 @@ export const CandidateExams: React.FC = () => {
         // Enforce real data only: filter out any legacy mock data
         const cleanUpcoming = Array.isArray(res.upcoming)
           ? res.upcoming.filter((item: any) => {
-              const code = (item?.certificationCode || item?.examCode || '').toUpperCase();
-              const name = (item?.examName || item?.certificationName || '').toLowerCase();
-              return (
-                !code.includes('DS-201') &&
-                !code.includes('CY-301') &&
-                !code.includes('PW-CP') &&
-                !code.includes('AICQB-ST-CP') &&
-                !name.includes('data science') &&
-                !name.includes('cybersecurity') &&
-                !name.includes('software tester')
-              );
-            })
+            const code = (item?.certificationCode || item?.examCode || '').toUpperCase();
+            const name = (item?.examName || item?.certificationName || '').toLowerCase();
+            return (
+              !code.includes('DS-201') &&
+              !code.includes('CY-301') &&
+              !code.includes('PW-CP') &&
+              !code.includes('AICQB-ST-CP') &&
+              !name.includes('data science') &&
+              !name.includes('cybersecurity') &&
+              !name.includes('software tester')
+            );
+          })
           : [];
         const cleanCompleted = Array.isArray(res.completed)
           ? res.completed.filter((item: any) => {
-              const code = (item?.certificationCode || item?.examCode || '').toUpperCase();
-              const name = (item?.examName || item?.certificationName || '').toLowerCase();
-              return (
-                !code.includes('DS-201') &&
-                !code.includes('CY-301') &&
-                !code.includes('PW-CP') &&
-                !code.includes('AICQB-ST-CP') &&
-                !name.includes('data science') &&
-                !name.includes('cybersecurity') &&
-                !name.includes('software tester')
-              );
-            })
+            const code = (item?.certificationCode || item?.examCode || '').toUpperCase();
+            const name = (item?.examName || item?.certificationName || '').toLowerCase();
+            return (
+              !code.includes('DS-201') &&
+              !code.includes('CY-301') &&
+              !code.includes('PW-CP') &&
+              !code.includes('AICQB-ST-CP') &&
+              !name.includes('data science') &&
+              !name.includes('cybersecurity') &&
+              !name.includes('software tester')
+            );
+          })
           : [];
         setUpcoming(cleanUpcoming);
         setCompleted(cleanCompleted);

@@ -24,5 +24,70 @@
     "id": "auditLogs_1795924149253_titt0",
     "createdAt": "2026-11-29T03:49:09.253Z",
     "updatedAt": "2026-11-29T03:49:09.253Z"
+  },
+  {
+    "userId": "system",
+    "userEmail": "system",
+    "userRole": "System",
+    "action": "REGISTRATION",
+    "module": "Candidate Management",
+    "details": "New candidate registered: Rushikesh (AICQB-1012242)",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-29T16:51:43.680Z",
+    "id": "auditLogs_1795971103688_d5ptm",
+    "createdAt": "2026-11-29T16:51:43.688Z",
+    "updatedAt": "2026-11-29T16:51:43.688Z"
+  },
+  {
+    "userId": "system",
+    "userEmail": "system",
+    "userRole": "System",
+    "action": "LOGIN",
+    "module": "Authentication",
+    "details": "User logged in: admin@aicqb.org (Super Admin)",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-29T17:15:57.118Z",
+    "id": "auditLogs_1795972557126_lpfhp",
+    "createdAt": "2026-11-29T17:15:57.133Z",
+    "updatedAt": "2026-11-29T17:15:57.133Z"
+  },
+  {
+    "userId": "system",
+    "userEmail": "system",
+    "userRole": "System",
+    "action": "REGISTRATION",
+    "module": "Candidate Management",
+    "details": "New candidate registered: Sagar Ingale (AICQB-1008151)",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-29T17:18:11.316Z",
+    "id": "auditLogs_1795972691322_dkl5u",
+    "createdAt": "2026-11-29T17:18:11.322Z",
+    "updatedAt": "2026-11-29T17:18:11.322Z"
+  },
+  {
+    "userId": "system",
+    "userEmail": "system",
+    "userRole": "System",
+    "action": "LOGIN",
+    "module": "Authentication",
+    "details": "User logged in: admin@aicqb.org (Super Admin)",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-29T17:19:24.487Z",
+    "id": "auditLogs_1795972764501_cpb89",
+    "createdAt": "2026-11-29T17:19:24.501Z",
+    "updatedAt": "2026-11-29T17:19:24.501Z"
+  },
+  {
+    "userId": "system",
+    "userEmail": "system",
+    "userRole": "System",
+    "action": "REGISTRATION",
+    "module": "Candidate Management",
+    "details": "New candidate registered: zzrr (AICQB-1011485)",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-29T17:47:25.771Z",
+    "id": "auditLogs_1795974445777_efify",
+    "createdAt": "2026-11-29T17:47:25.782Z",
+    "updatedAt": "2026-11-29T17:47:25.782Z"
   }
 ]
