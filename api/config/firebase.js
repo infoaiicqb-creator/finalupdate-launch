@@ -96,6 +96,7 @@ export function initFirebase(customConfig = null) {
       firebaseApp = admin.initializeApp({
         credential,
         projectId,
+        databaseURL: process.env.FIREBASE_DATABASE_URL || "https://aiicqb-default-rtdb.firebaseio.com",
       });
 
       firestoreDb = admin.firestore(firebaseApp);
