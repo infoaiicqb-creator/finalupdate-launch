@@ -1,4 +1,5 @@
 import admin from 'firebase-admin';
+import { getFirestore as getAdminFirestore } from 'firebase-admin/firestore';
 import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
@@ -99,7 +100,8 @@ export function initFirebase(customConfig = null) {
         databaseURL: process.env.FIREBASE_DATABASE_URL || "https://aiicqb-default-rtdb.firebaseio.com",
       });
 
-      firestoreDb = admin.firestore(firebaseApp);
+      const firestoreDbId = process.env.FIRESTORE_DATABASE_ID || 'defalut';
+      firestoreDb = getAdminFirestore(firebaseApp, firestoreDbId);
       firebaseAuth = admin.auth(firebaseApp);
 
       connectionStatus.isConfigured = true;

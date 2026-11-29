@@ -24,7 +24,8 @@ export const app: FirebaseApp = !getApps().length ? initializeApp(firebaseConfig
 
 // Firebase Core Services
 export const auth: Auth = getAuth(app);
-export const db: Firestore = getFirestore(app);
+const databaseId = ((import.meta as any)?.env?.VITE_FIRESTORE_DATABASE_ID) || 'defalut';
+export const db: Firestore = getFirestore(app, databaseId);
 export const storage: FirebaseStorage = getStorage(app);
 
 // Safe Analytics initialization
