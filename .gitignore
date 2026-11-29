@@ -20,7 +20,9 @@ server/.env*
 .env.*.local
 *.pem
 serviceAccountKey.json
+api/config/serviceAccountKey.json
 server/src/config/serviceAccountKey.json
+**/serviceAccountKey.json
 
 # Logs & temp
 *.log
