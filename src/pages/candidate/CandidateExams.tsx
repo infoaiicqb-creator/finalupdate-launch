@@ -37,23 +37,9 @@ export const CandidateExams: React.FC = () => {
   const candidateId = user?.candidateId || candidate?.candidateId || (user?.id ? `AICQB-${user.id.slice(0, 6).toUpperCase()}` : '');
 
   const [activeTab, setActiveTab] = useState<'upcoming' | 'completed' | 'all'>('upcoming');
-  const [upcoming, setUpcoming] = useState<any[]>(() => {
-    try {
-      const u = localStorage.getItem('aicqb_my_upcoming');
-      return u ? JSON.parse(u) : [];
-    } catch (_) {
-      return [];
-    }
-  });
-  const [completed, setCompleted] = useState<any[]>(() => {
-    try {
-      const c = localStorage.getItem('aicqb_my_completed');
-      return c ? JSON.parse(c) : [];
-    } catch (_) {
-      return [];
-    }
-  });
-  const [loading, setLoading] = useState(false);
+  const [upcoming, setUpcoming] = useState<any[]>([]);
+  const [completed, setCompleted] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [activeExamSession, setActiveExamSession] = useState<{ id: string; level?: string } | null>(null);
   const [showGuidelinesModal, setShowGuidelinesModal] = useState(false);
   const [selectedExamForGuidelines, setSelectedExamForGuidelines] = useState<any>(null);
@@ -94,22 +80,60 @@ export const CandidateExams: React.FC = () => {
   };
 
   useEffect(() => {
+    try {
+      localStorage.removeItem('aicqb_my_upcoming');
+      localStorage.removeItem('aicqb_my_completed');
+      localStorage.removeItem('aicqb_my_schedules');
+    } catch (_) { }
     loadSchedules();
   }, []);
 
   const loadSchedules = async () => {
     try {
+      setLoading(true);
       const res = await api.getMySchedules();
-      if (res.success) {
-        setUpcoming(res.upcoming || []);
-        setCompleted(res.completed || []);
-        try {
-          localStorage.setItem('aicqb_my_upcoming', JSON.stringify(res.upcoming || []));
-          localStorage.setItem('aicqb_my_completed', JSON.stringify(res.completed || []));
-        } catch (_) { }
+      if (res && res.success) {
+        // Enforce real data only: filter out any legacy mock data
+        const cleanUpcoming = Array.isArray(res.upcoming)
+          ? res.upcoming.filter((item: any) => {
+              const code = (item?.certificationCode || item?.examCode || '').toUpperCase();
+              const name = (item?.examName || item?.certificationName || '').toLowerCase();
+              return (
+                !code.includes('DS-201') &&
+                !code.includes('CY-301') &&
+                !code.includes('PW-CP') &&
+                !code.includes('AICQB-ST-CP') &&
+                !name.includes('data science') &&
+                !name.includes('cybersecurity') &&
+                !name.includes('software tester')
+              );
+            })
+          : [];
+        const cleanCompleted = Array.isArray(res.completed)
+          ? res.completed.filter((item: any) => {
+              const code = (item?.certificationCode || item?.examCode || '').toUpperCase();
+              const name = (item?.examName || item?.certificationName || '').toLowerCase();
+              return (
+                !code.includes('DS-201') &&
+                !code.includes('CY-301') &&
+                !code.includes('PW-CP') &&
+                !code.includes('AICQB-ST-CP') &&
+                !name.includes('data science') &&
+                !name.includes('cybersecurity') &&
+                !name.includes('software tester')
+              );
+            })
+          : [];
+        setUpcoming(cleanUpcoming);
+        setCompleted(cleanCompleted);
+      } else {
+        setUpcoming([]);
+        setCompleted([]);
       }
     } catch (err) {
       console.error('Failed to load schedules:', err);
+      setUpcoming([]);
+      setCompleted([]);
     } finally {
       setLoading(false);
     }

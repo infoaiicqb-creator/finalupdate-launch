@@ -33,22 +33,8 @@ export const CandidateDashboard: React.FC = () => {
   const { user, candidate } = useAuth();
   const navigate = useNavigate();
 
-  const [activeCertificates, setActiveCertificates] = useState<Certificate[]>(() => {
-    try {
-      const c = localStorage.getItem('aicqb_my_certs');
-      return c ? JSON.parse(c) : [];
-    } catch (_) {
-      return [];
-    }
-  });
-  const [upcomingExams, setUpcomingExams] = useState<ExamSchedule[]>(() => {
-    try {
-      const s = localStorage.getItem('aicqb_my_schedules');
-      return s ? JSON.parse(s) : [];
-    } catch (_) {
-      return [];
-    }
-  });
+  const [activeCertificates, setActiveCertificates] = useState<Certificate[]>([]);
+  const [upcomingExams, setUpcomingExams] = useState<ExamSchedule[]>([]);
   const [selectedCert, setSelectedCert] = useState<Certificate | null>(null);
   const [loading, setLoading] = useState(false);
   const [showReferModal, setShowReferModal] = useState(false);

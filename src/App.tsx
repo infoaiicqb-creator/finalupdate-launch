@@ -178,6 +178,27 @@ const ProtectedAdminRoute: React.FC<{ children: React.ReactNode }> = ({ children
 };
 
 export const App: React.FC = () => {
+  React.useEffect(() => {
+    // Purge any legacy mock exam cache from browser localStorage so candidate views real data only
+    try {
+      const keys = ['aicqb_my_upcoming', 'aicqb_my_completed', 'aicqb_my_schedules', 'aicqb_my_certs'];
+      keys.forEach((k) => {
+        const val = localStorage.getItem(k);
+        if (
+          val &&
+          (val.includes('DS-201') ||
+            val.includes('CY-301') ||
+            val.includes('AICQB-ST-CP') ||
+            val.includes('AICQB-PW-CP') ||
+            val.includes('Software Tester') ||
+            val.includes('Cybersecurity') ||
+            val.includes('Data Science'))
+        ) {
+          localStorage.removeItem(k);
+        }
+      });
+    } catch (_) {}
+  }, []);
   return (
     <>
       <ScrollToTop />

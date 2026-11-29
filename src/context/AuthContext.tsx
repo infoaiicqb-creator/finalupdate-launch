@@ -31,11 +31,19 @@ const withTimeout = <T,>(p: Promise<T>, ms: number, fallback: T): Promise<T> => 
 
 export const clearCandidateStorage = () => {
   try {
-    localStorage.removeItem('aicqb_enrolled_cert_ids');
-    localStorage.removeItem('aicqb_completed_cert_ids');
-    localStorage.removeItem('aicqb_my_certs');
-    localStorage.removeItem('aicqb_my_schedules');
-    localStorage.removeItem('aicqb_my_enrollments');
+    const keysToRemove = [
+      'aicqb_enrolled_cert_ids',
+      'aicqb_completed_cert_ids',
+      'aicqb_my_certs',
+      'aicqb_my_schedules',
+      'aicqb_my_enrollments',
+      'aicqb_my_upcoming',
+      'aicqb_my_completed',
+      'aicqb_my_exams',
+      'aicqb_my_all_exams',
+      'aicqb_all_certifications',
+    ];
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
   } catch (_) {}
 };
 

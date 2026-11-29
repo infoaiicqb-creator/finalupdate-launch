@@ -35,39 +35,18 @@ interface CertificationOption {
 
 const CERTIFICATION_OPTIONS: CertificationOption[] = [
   {
-    id: 'cert_aicqb_ai_cp',
-    code: 'AICQB-AI-CP',
-    name: 'AICQB Certified AI Professional',
-    level: 'Professional Level',
-    domainCode: 'AI',
-  },
-  {
-    id: 'cert_aicqb_st_cp',
-    code: 'AICQB-ST-CP',
-    name: 'AICQB Certified Software Tester',
+    id: 'cert_aiicqb_st_cp_001',
+    code: 'AIICQB-ST-CP-001',
+    name: 'AIICQB-Playwright Automation Testing',
     level: 'Professional Level',
     domainCode: 'ST',
   },
   {
-    id: 'cert_aicqb_pw_cp',
-    code: 'AICQB-PW-CP',
-    name: 'AICQB Certified Playwright Automation',
-    level: 'Advance Level',
-    domainCode: 'PW',
-  },
-  {
-    id: 'cert_aicqb_ds_201',
-    code: 'AICQB-DS-201',
-    name: 'AICQB Certified Data Science Professional',
+    id: 'cert_aiicqb_wd_cp_001',
+    code: 'AIICQB-JD-CP-001',
+    name: 'AIICQB Java Developer',
     level: 'Professional Level',
-    domainCode: 'DS',
-  },
-  {
-    id: 'cert_aicqb_cy_301',
-    code: 'AICQB-CY-301',
-    name: 'AICQB Certified Cybersecurity Specialist',
-    level: 'Expert Level',
-    domainCode: 'CY',
+    domainCode: 'JD',
   },
 ];
 

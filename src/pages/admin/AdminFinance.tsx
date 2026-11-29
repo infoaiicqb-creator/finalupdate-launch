@@ -897,11 +897,8 @@ export const AdminFinance: React.FC = () => {
                     onChange={(e) => setFormData({ ...formData, certificationName: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-50 border border-gray-300 rounded-xl font-medium focus:outline-none focus:ring-1 focus:ring-[#F47716]"
                   >
-                    <option value="AICQB Certified AI Professional">AICQB Certified AI Professional</option>
-                    <option value="AICQB Certified Software Tester">AICQB Certified Software Tester</option>
-                    <option value="AICQB Certified Playwright Automation">AICQB Certified Playwright Automation</option>
-                    <option value="AICQB Certified Data Science Professional">AICQB Certified Data Science Professional</option>
-                    <option value="AICQB Certified Cybersecurity Specialist">AICQB Certified Cybersecurity Specialist</option>
+                    <option value="AIICQB-Playwright Automation Testing">AIICQB-Playwright Automation Testing</option>
+                    <option value="AIICQB Java Developer">AIICQB Java Developer</option>
                   </select>
                 </div>
                 <div>

@@ -8,22 +8,8 @@ import { Award, Download, Share2, Eye, CheckCircle2, ShieldCheck, Loader2, Chevr
 
 export const CandidateCertificates: React.FC = () => {
   const { user, candidate } = useAuth();
-  const [certificates, setCertificates] = useState<Certificate[]>(() => {
-    try {
-      const c = localStorage.getItem('aicqb_my_certs');
-      return c ? JSON.parse(c) : [];
-    } catch (_) {
-      return [];
-    }
-  });
-  const [enrolledExams, setEnrolledExams] = useState<any[]>(() => {
-    try {
-      const s = localStorage.getItem('aicqb_my_schedules');
-      return s ? JSON.parse(s) : [];
-    } catch (_) {
-      return [];
-    }
-  });
+  const [certificates, setCertificates] = useState<Certificate[]>([]);
+  const [enrolledExams, setEnrolledExams] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedCert, setSelectedCert] = useState<Certificate | null>(null);
   const [activeTab, setActiveTab] = useState<'earned' | 'progress'>('earned');
