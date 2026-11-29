@@ -1,19 +1,22 @@
+/// <reference types="vite/client" />
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth, Auth } from 'firebase/auth';
 import { getFirestore, Firestore } from 'firebase/firestore';
 import { getStorage, FirebaseStorage } from 'firebase/storage';
 import { getAnalytics, isSupported, Analytics } from 'firebase/analytics';
 
+const metaEnv = (import.meta as any)?.env || {};
+
 // Official Firebase Web Configuration for AIICQB Project
 export const firebaseConfig = {
-  apiKey: "AIzaSyDNEP9BQ0WDwiVm7tgyZg5cGHwTz4zBFwg",
-  authDomain: "aiicqb.firebaseapp.com",
-  databaseURL: "https://aiicqb-default-rtdb.firebaseio.com",
-  projectId: "aiicqb",
-  storageBucket: "aiicqb.firebasestorage.app",
-  messagingSenderId: "264513188105",
-  appId: "1:264513188105:web:898df76665fde15ee7a3d8",
-  measurementId: "G-TJLMTN5XT5"
+  apiKey: metaEnv.VITE_FIREBASE_API_KEY || "AIzaSyDNEP9BQ0WDwiVm7tgyZg5cGHwTz4zBFwg",
+  authDomain: metaEnv.VITE_FIREBASE_AUTH_DOMAIN || "aiicqb.firebaseapp.com",
+  databaseURL: metaEnv.VITE_FIREBASE_DATABASE_URL || "https://aiicqb-default-rtdb.firebaseio.com",
+  projectId: metaEnv.VITE_FIREBASE_PROJECT_ID || "aiicqb",
+  storageBucket: metaEnv.VITE_FIREBASE_STORAGE_BUCKET || "aiicqb.firebasestorage.app",
+  messagingSenderId: metaEnv.VITE_FIREBASE_MESSAGING_SENDER_ID || "264513188105",
+  appId: metaEnv.VITE_FIREBASE_APP_ID || "1:264513188105:web:898df76665fde15ee7a3d8",
+  measurementId: metaEnv.VITE_FIREBASE_MEASUREMENT_ID || "G-TJLMTN5XT5"
 };
 
 // Initialize Firebase App instance singleton
@@ -31,7 +34,7 @@ if (typeof window !== 'undefined') {
     if (supported) {
       analyticsInstance = getAnalytics(app);
     }
-  }).catch(() => {});
+  }).catch(() => { });
 }
 export const analytics = analyticsInstance;
 

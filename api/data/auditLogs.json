@@ -1,1 +1,28 @@
-[]
+[
+  {
+    "userId": "system",
+    "userEmail": "system",
+    "userRole": "System",
+    "action": "LOGIN",
+    "module": "Authentication",
+    "details": "User logged in: admin@aicqb.org (Super Admin)",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-29T03:35:44.530Z",
+    "id": "auditLogs_1795923344534_lqaih",
+    "createdAt": "2026-11-29T03:35:44.537Z",
+    "updatedAt": "2026-11-29T03:35:44.537Z"
+  },
+  {
+    "userId": "system",
+    "userEmail": "system",
+    "userRole": "System",
+    "action": "LOGIN",
+    "module": "Authentication",
+    "details": "User logged in: admin@aicqb.org (Super Admin)",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-29T03:49:09.245Z",
+    "id": "auditLogs_1795924149253_titt0",
+    "createdAt": "2026-11-29T03:49:09.253Z",
+    "updatedAt": "2026-11-29T03:49:09.253Z"
+  }
+]

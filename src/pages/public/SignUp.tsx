@@ -169,7 +169,8 @@ export const SignUp: React.FC = () => {
         setError(regRes?.message || 'Registration failed. Please try again.');
       }
     } catch (err: any) {
-      setError(err?.message || 'Registration failed. An account with this email may already exist.');
+      console.error('[Registration Error]:', err);
+      setError(err?.message || 'Registration failed. Please check your information and try again.');
     } finally {
       setLoading(false);
     }

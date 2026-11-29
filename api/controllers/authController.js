@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import db from '../config/db.js';
 import { logAudit } from '../middleware/auth.js';
+import { getAuth } from '../config/firebase.js';
 
 function getJwtSecret() {
   return process.env.JWT_SECRET || 'aicqb_production_jwt_secret_key_2026_international_auth';
@@ -76,11 +77,37 @@ export async function register(req, res) {
     const existingUser = db.findOne('users', u => u.email.toLowerCase() === cleanEmail);
 
     if (existingUser) {
+      if (req.body.uid && existingUser.uid === req.body.uid) {
+        return res.status(200).json({
+          success: true,
+          message: 'Account synchronized successfully!',
+          user: existingUser,
+        });
+      }
       return res.status(400).json({ success: false, message: 'An account with this email already exists. Please log in.' });
     }
 
-    const uid = `usr_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
-    const candidateId = generateCandidateId();
+    let uid = req.body.uid || req.body.id;
+    if (!uid) {
+      try {
+        const fbAuth = getAuth();
+        if (fbAuth) {
+          const fbUser = await fbAuth.createUser({
+            email: cleanEmail,
+            password: password,
+            displayName: fullName.trim(),
+          });
+          uid = fbUser.uid;
+        }
+      } catch (fbAdminErr) {
+        console.warn('[Firebase Admin] register createUser notice:', fbAdminErr.message);
+      }
+    }
+    if (!uid) {
+      uid = `usr_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+    }
+
+    const candidateId = req.body.candidateId || generateCandidateId();
     const formattedPhone = phoneNumber ? `${countryCode} ${phoneNumber.trim()}` : '';
     const assignedOrg = organization || companyName || '';
     const assignedEmpId = employeeId || '';

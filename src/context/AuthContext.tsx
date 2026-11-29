@@ -255,98 +255,135 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const registerWithFirebase = async (formData: any, originalErr?: any) => {
-    try {
-      const email = formData.email?.trim().toLowerCase();
-      const userCredential = await createUserWithEmailAndPassword(auth, email, formData.password);
-      if (formData.fullName) {
-        await updateProfile(userCredential.user, { displayName: formData.fullName.trim() }).catch(() => {});
-      }
-      const candidateId = `AICQB-${Math.floor(1004700 + Math.random() * 9000)}`;
-      const newUser: User = {
-        id: userCredential.user.uid,
-        uid: userCredential.user.uid,
-        email,
-        fullName: formData.fullName?.trim() || email.split('@')[0],
-        role: 'Candidate',
-        candidateId,
-        organization: formData.organization || formData.companyName || '',
-        employeeId: formData.employeeId || '',
-        phoneNumber: formData.phoneNumber || '',
-        status: 'Active',
-        emailVerified: userCredential.user.emailVerified,
-      };
-      const newCand: CandidateProfile = {
-        id: userCredential.user.uid,
-        uid: userCredential.user.uid,
-        candidateId,
-        fullName: newUser.fullName,
-        email,
-        country: formData.country || 'India',
-        phoneNumber: newUser.phoneNumber || '',
-        address: '',
-        gender: '',
-        dateOfBirth: '',
-        aboutMe: '',
-        profileCompletion: 80,
-        emailVerified: userCredential.user.emailVerified,
-        rewardPoints: 100,
-        activeCertificationsCount: formData.selectedCertificationId ? 1 : 0,
-        upcomingExamsCount: 0,
-        certificatesEarnedCount: 0,
-        coursesInProgressCount: 0,
-        organization: newUser.organization,
-        employeeId: newUser.employeeId,
-      };
-
-      try {
-        await Promise.all([
-          setDoc(doc(db, 'users', userCredential.user.uid), newUser),
-          setDoc(doc(db, 'candidates', userCredential.user.uid), newCand),
-        ]);
-      } catch (firestoreErr) {
-        console.warn('Firestore user doc sync warning:', firestoreErr);
-      }
-
-      const token = await userCredential.user.getIdToken();
-      setAuthToken(token);
-      setUser(newUser);
-      setCandidate(newCand);
-      localStorage.setItem('aicqb_user', JSON.stringify(newUser));
-      localStorage.setItem('aicqb_candidate', JSON.stringify(newCand));
-
-      clearCandidateStorage();
-      return { success: true, token, user: newUser, candidate: newCand };
-    } catch (fbErr: any) {
-      console.error('Firebase Auth registration error:', fbErr);
-      if (fbErr.code === 'auth/email-already-in-use') {
-        throw new Error('An account with this email already exists. Please log in.');
-      } else if (fbErr.code === 'auth/weak-password') {
-        throw new Error('Password should be at least 6 characters.');
-      } else if (fbErr.code === 'auth/invalid-email') {
-        throw new Error('Please enter a valid email address.');
-      }
-      throw originalErr || fbErr;
+  const registerWithFirebase = async (formData: any) => {
+    const email = formData.email?.trim().toLowerCase();
+    const password = formData.password;
+    if (!email || !password) {
+      throw new Error('Please provide email and password.');
     }
+
+    // Step 1: Execute createUserWithEmailAndPassword in Firebase Authentication (Project: aiicqb)
+    let userCredential;
+    try {
+      userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    } catch (fbErr: any) {
+      console.error('[Firebase Auth] createUserWithEmailAndPassword error:', fbErr.code, fbErr.message);
+      let humanMsg = fbErr.message || 'Registration failed.';
+      if (fbErr.code === 'auth/email-already-in-use') {
+        humanMsg = 'An account with this email address already exists. Please log in.';
+      } else if (fbErr.code === 'auth/weak-password') {
+        humanMsg = 'Password should be at least 6 characters.';
+      } else if (fbErr.code === 'auth/invalid-email') {
+        humanMsg = 'Please enter a valid email address.';
+      } else if (fbErr.code === 'auth/operation-not-allowed') {
+        humanMsg = 'Email/Password registration is not enabled in Firebase Authentication.';
+      } else if (fbErr.code === 'auth/network-request-failed') {
+        humanMsg = 'Network error connecting to Firebase servers. Please verify your connection.';
+      }
+      const customErr = new Error(humanMsg);
+      (customErr as any).code = fbErr.code;
+      throw customErr;
+    }
+
+    const firebaseUser = userCredential.user;
+    const firebaseUid = firebaseUser.uid;
+
+    // Step 2: Set user display name in Firebase Auth
+    if (formData.fullName) {
+      await updateProfile(firebaseUser, { displayName: formData.fullName.trim() }).catch((upErr) => {
+        console.warn('[Firebase Auth] updateProfile warning:', upErr?.message);
+      });
+    }
+
+    // Step 3: Construct local and Firestore user records using the genuine Firebase UID
+    const candidateId = `AICQB-${Math.floor(1004700 + Math.random() * 9000)}`;
+    const formattedPhone = formData.phoneNumber ? `${formData.countryCode || '+91'} ${formData.phoneNumber.trim()}` : '';
+
+    const newUser: User = {
+      id: firebaseUid,
+      uid: firebaseUid,
+      email,
+      fullName: formData.fullName?.trim() || email.split('@')[0],
+      role: 'Candidate',
+      candidateId,
+      organization: formData.organization || formData.companyName || '',
+      employeeId: formData.employeeId || '',
+      phoneNumber: formattedPhone,
+      status: 'Active',
+      emailVerified: firebaseUser.emailVerified,
+    };
+
+    const newCand: CandidateProfile = {
+      id: firebaseUid,
+      uid: firebaseUid,
+      candidateId,
+      fullName: newUser.fullName,
+      email,
+      country: formData.country || 'India',
+      phoneNumber: formattedPhone,
+      address: '',
+      gender: 'Not specified',
+      dateOfBirth: '',
+      aboutMe: '',
+      profileCompletion: 80,
+      emailVerified: firebaseUser.emailVerified,
+      rewardPoints: 100,
+      activeCertificationsCount: formData.selectedCertificationId ? 1 : 0,
+      upcomingExamsCount: 0,
+      certificatesEarnedCount: 0,
+      coursesInProgressCount: 0,
+      organization: newUser.organization,
+      employeeId: newUser.employeeId,
+    };
+
+    // Step 4: Save user profile to Firestore collection 'users' and 'candidates'
+    try {
+      await withTimeout(
+        Promise.all([
+          setDoc(doc(db, 'users', firebaseUid), {
+            ...newUser,
+            createdAt: new Date().toISOString(),
+          }),
+          setDoc(doc(db, 'candidates', firebaseUid), {
+            ...newCand,
+            createdAt: new Date().toISOString(),
+          }),
+        ]),
+        2500,
+        null
+      );
+    } catch (firestoreErr: any) {
+      console.warn('[Firestore] Profile write note:', firestoreErr?.message);
+    }
+
+    // Step 5: Sync with Backend API passing the exact Firebase UID
+    const token = await firebaseUser.getIdToken();
+    try {
+      await api.register({
+        ...formData,
+        uid: firebaseUid,
+        id: firebaseUid,
+        candidateId,
+        firebaseUid,
+      });
+    } catch (apiErr: any) {
+      console.warn('[API Sync] Backend registration sync warning:', apiErr?.message);
+    }
+
+    // Step 6: Set user session
+    setAuthToken(token);
+    setUser(newUser);
+    setCandidate(newCand);
+    localStorage.setItem('aicqb_user', JSON.stringify(newUser));
+    localStorage.setItem('aicqb_candidate', JSON.stringify(newCand));
+
+    clearCandidateStorage();
+    return { success: true, token, user: newUser, candidate: newCand, firebaseUid };
   };
 
   const register = async (formData: any) => {
-    try {
-      const data = await api.register(formData);
-      if (data.success && data.token) {
-        setAuthToken(data.token);
-        setUser(data.user);
-        setCandidate(data.candidate);
-        localStorage.setItem('aicqb_user', JSON.stringify(data.user));
-        if (data.candidate) localStorage.setItem('aicqb_candidate', JSON.stringify(data.candidate));
-        clearCandidateStorage();
-        return data;
-      }
-      return data;
-    } catch (apiErr: any) {
-      console.warn('API registration returned error, attempting Firebase Auth fallback:', apiErr);
-      return await registerWithFirebase(formData, apiErr);
-    }
+    // Primary flow: execute directly via Firebase Authentication
+    return await registerWithFirebase(formData);
   };
 
   const googleLogin = async (googleData: any) => {
