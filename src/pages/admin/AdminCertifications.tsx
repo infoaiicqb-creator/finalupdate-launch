@@ -98,8 +98,8 @@ export const AdminCertifications: React.FC = () => {
       passingThreshold: 70,
     },
     {
-      levelName: 'Advanced Level',
-      levelCode: 'AT-AL',
+      levelName: 'Expert Level',
+      levelCode: 'AT-EL',
       examFeeINR: 14999,
       examFeeUSD: 176.47,
       examDuration: 150,
@@ -420,8 +420,8 @@ export const AdminCertifications: React.FC = () => {
         passingThreshold: 70,
       },
       {
-        levelName: 'Advanced Level',
-        levelCode: `${prefix}-AL`,
+        levelName: 'Expert Level',
+        levelCode: `${prefix}-EL`,
         examFeeINR: 14999,
         examFeeUSD: 176.47,
         examDuration: 150,
@@ -487,8 +487,8 @@ export const AdminCertifications: React.FC = () => {
           passingThreshold: 70,
         },
         {
-          levelName: 'Advanced Level',
-          levelCode: `${prefix}-AL`,
+          levelName: 'Expert Level',
+          levelCode: `${prefix}-EL`,
           examFeeINR: 14999,
           examFeeUSD: 176.47,
           examDuration: 150,
@@ -793,9 +793,7 @@ export const AdminCertifications: React.FC = () => {
           >
             <option value="All">All Levels</option>
             <option value="Foundation Level">Foundation Level</option>
-            <option value="Associate Level">Associate Level</option>
             <option value="Professional Level">Professional Level</option>
-            <option value="Advanced Level">Advanced Level</option>
             <option value="Expert Level">Expert Level</option>
           </select>
 
@@ -1223,9 +1221,7 @@ export const AdminCertifications: React.FC = () => {
                               )}`}
                             >
                               <option value="Foundation Level">Foundation Level</option>
-                              <option value="Associate Level">Associate Level</option>
                               <option value="Professional Level">Professional Level</option>
-                              <option value="Advanced Level">Advanced Level</option>
                               <option value="Expert Level">Expert Level</option>
                             </select>
                           </td>

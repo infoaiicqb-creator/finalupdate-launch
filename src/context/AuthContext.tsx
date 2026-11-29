@@ -29,6 +29,16 @@ const withTimeout = <T,>(p: Promise<T>, ms: number, fallback: T): Promise<T> => 
   ]);
 };
 
+export const clearCandidateStorage = () => {
+  try {
+    localStorage.removeItem('aicqb_enrolled_cert_ids');
+    localStorage.removeItem('aicqb_completed_cert_ids');
+    localStorage.removeItem('aicqb_my_certs');
+    localStorage.removeItem('aicqb_my_schedules');
+    localStorage.removeItem('aicqb_my_enrollments');
+  } catch (_) {}
+};
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -216,6 +226,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.setItem('aicqb_user', JSON.stringify(finalUser));
       localStorage.setItem('aicqb_candidate', JSON.stringify(finalCand));
 
+      clearCandidateStorage();
       return { success: true, token, user: finalUser, candidate: finalCand };
     } catch (fbErr: any) {
       if (fbErr.code === 'auth/user-not-found' || fbErr.code === 'auth/wrong-password' || fbErr.code === 'auth/invalid-credential') {
@@ -234,6 +245,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setCandidate(data.candidate);
         localStorage.setItem('aicqb_user', JSON.stringify(data.user));
         if (data.candidate) localStorage.setItem('aicqb_candidate', JSON.stringify(data.candidate));
+        clearCandidateStorage();
         return data;
       }
       return data;
@@ -303,6 +315,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.setItem('aicqb_user', JSON.stringify(newUser));
       localStorage.setItem('aicqb_candidate', JSON.stringify(newCand));
 
+      clearCandidateStorage();
       return { success: true, token, user: newUser, candidate: newCand };
     } catch (fbErr: any) {
       console.error('Firebase Auth registration error:', fbErr);
@@ -326,6 +339,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setCandidate(data.candidate);
         localStorage.setItem('aicqb_user', JSON.stringify(data.user));
         if (data.candidate) localStorage.setItem('aicqb_candidate', JSON.stringify(data.candidate));
+        clearCandidateStorage();
         return data;
       }
       return data;
@@ -346,6 +360,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (data.candidate) {
           localStorage.setItem('aicqb_candidate', JSON.stringify(data.candidate));
         }
+        clearCandidateStorage();
         return data;
       }
       return data;
@@ -401,6 +416,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCandidate(null);
     localStorage.removeItem('aicqb_user');
     localStorage.removeItem('aicqb_candidate');
+    clearCandidateStorage();
     auth.signOut().catch(() => {});
   };
 
