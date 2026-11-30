@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import db from '../config/db.js';
 import { logAudit } from '../middleware/auth.js';
-import { getAuth } from '../config/firebase.js';
+import { getAuth, syncDocToFirestore } from '../config/firebase.js';
 
 function getJwtSecret() {
   return process.env.JWT_SECRET || 'aicqb_production_jwt_secret_key_2026_international_auth';
@@ -162,6 +162,12 @@ export async function register(req, res) {
     };
 
     db.addDoc('candidates', candidateProfile);
+
+    // Explicitly await Firestore sync so serverless execution (Vercel) does not freeze before write completes
+    await Promise.allSettled([
+      syncDocToFirestore('users', uid, newUser),
+      syncDocToFirestore('candidates', uid, candidateProfile),
+    ]);
 
     logAudit(req, 'REGISTRATION', 'Candidate Management', `New candidate registered: ${fullName.trim()} (${candidateId})`);
 

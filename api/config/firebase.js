@@ -31,28 +31,71 @@ export function initFirebase(customConfig = null) {
       path.resolve(process.cwd(), 'serviceAccountKey.json'),
     ].find(p => fs.existsSync(p)) || path.resolve(__dirname, 'serviceAccountKey.json');
     let credential = null;
-    let projectId = customConfig?.projectId || process.env.FIREBASE_PROJECT_ID || 'aiicqb';
+    let projectId = customConfig?.projectId || process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || 'aiicqb';
     let clientEmail = customConfig?.clientEmail || process.env.FIREBASE_CLIENT_EMAIL || '';
     let privateKey = customConfig?.privateKey || process.env.FIREBASE_PRIVATE_KEY || '';
 
-    // If customConfig has serviceAccountJson string or object
-    if (customConfig?.serviceAccountJson) {
+    // Check for raw or base64 service account JSON in environment variables (Vercel-friendly)
+    const envServiceAccountJson = customConfig?.serviceAccountJson ||
+      process.env.FIREBASE_SERVICE_ACCOUNT ||
+      process.env.FIREBASE_SERVICE_ACCOUNT_KEY ||
+      process.env.FIREBASE_CONFIG;
+
+    if (envServiceAccountJson) {
       try {
-        const saObj = typeof customConfig.serviceAccountJson === 'string'
-          ? JSON.parse(customConfig.serviceAccountJson)
-          : customConfig.serviceAccountJson;
-        
-        fs.writeFileSync(serviceAccountPath, JSON.stringify(saObj, null, 2), 'utf-8');
-        credential = admin.credential.cert(saObj);
-        projectId = saObj.project_id || projectId;
-        clientEmail = saObj.client_email || clientEmail;
+        let saObj = typeof envServiceAccountJson === 'string'
+          ? (envServiceAccountJson.trim().startsWith('{') ? JSON.parse(envServiceAccountJson) : null)
+          : envServiceAccountJson;
+
+        // Try base64 decoding if not direct JSON
+        if (!saObj && typeof envServiceAccountJson === 'string') {
+          try {
+            const decoded = Buffer.from(envServiceAccountJson, 'base64').toString('utf8');
+            if (decoded.trim().startsWith('{')) {
+              saObj = JSON.parse(decoded);
+            }
+          } catch (_) {}
+        }
+
+        if (saObj && (saObj.private_key || saObj.privateKey) && (saObj.client_email || saObj.clientEmail)) {
+          credential = admin.credential.cert({
+            projectId: saObj.project_id || saObj.projectId || projectId,
+            clientEmail: saObj.client_email || saObj.clientEmail,
+            privateKey: (saObj.private_key || saObj.privateKey || '').replace(/\\n/g, '\n'),
+          });
+          projectId = saObj.project_id || saObj.projectId || projectId;
+          clientEmail = saObj.client_email || saObj.clientEmail || clientEmail;
+        }
       } catch (saErr) {
-        console.warn('[Firebase] Failed to parse provided serviceAccountJson:', saErr.message);
+        console.warn('[Firebase] Failed to parse provided service account JSON:', saErr.message);
       }
     }
 
-    // Handle escaped newlines in private key
-    if (privateKey && privateKey.includes('\\n')) {
+    // Check dedicated base64 environment variable
+    if (!credential && process.env.FIREBASE_SERVICE_ACCOUNT_BASE64) {
+      try {
+        const decoded = Buffer.from(process.env.FIREBASE_SERVICE_ACCOUNT_BASE64, 'base64').toString('utf8');
+        const saObj = JSON.parse(decoded);
+        if (saObj && saObj.private_key && saObj.client_email) {
+          credential = admin.credential.cert({
+            projectId: saObj.project_id || projectId,
+            clientEmail: saObj.client_email,
+            privateKey: saObj.private_key.replace(/\\n/g, '\n'),
+          });
+          projectId = saObj.project_id || projectId;
+          clientEmail = saObj.client_email;
+        }
+      } catch (b64Err) {
+        console.warn('[Firebase] Failed to parse FIREBASE_SERVICE_ACCOUNT_BASE64:', b64Err.message);
+      }
+    }
+
+    // Handle escaped newlines and wrapping quotes in private key
+    if (privateKey) {
+      privateKey = privateKey.trim();
+      if ((privateKey.startsWith('"') && privateKey.endsWith('"')) || (privateKey.startsWith("'") && privateKey.endsWith("'"))) {
+        privateKey = privateKey.slice(1, -1);
+      }
       privateKey = privateKey.replace(/\\n/g, '\n');
     }
 
@@ -159,9 +202,10 @@ export function getFirebaseStatus() {
  * Sync a single document to Firebase Firestore in real-time
  */
 export async function syncDocToFirestore(collectionName, docId, data) {
-  if (!firestoreDb || !connectionStatus.isConnected) return false;
+  const dbInstance = getFirestore();
+  if (!dbInstance || !connectionStatus.isConnected) return false;
   try {
-    const docRef = firestoreDb.collection(collectionName).doc(String(docId));
+    const docRef = dbInstance.collection(collectionName).doc(String(docId));
     await docRef.set(
       {
         ...data,
@@ -181,9 +225,10 @@ export async function syncDocToFirestore(collectionName, docId, data) {
  * Delete a document from Firebase Firestore in real-time
  */
 export async function deleteDocFromFirestore(collectionName, docId) {
-  if (!firestoreDb || !connectionStatus.isConnected) return false;
+  const dbInstance = getFirestore();
+  if (!dbInstance || !connectionStatus.isConnected) return false;
   try {
-    await firestoreDb.collection(collectionName).doc(String(docId)).delete();
+    await dbInstance.collection(collectionName).doc(String(docId)).delete();
     return true;
   } catch (err) {
     console.error(`[Firebase] Error deleting ${collectionName}/${docId} from Firestore:`, err.message);

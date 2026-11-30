@@ -357,7 +357,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             createdAt: new Date().toISOString(),
           }),
         ]),
-        2500,
+        8000,
         null
       );
     } catch (firestoreErr: any) {
