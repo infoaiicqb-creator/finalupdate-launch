@@ -218,61 +218,71 @@ export const CandidateLayout: React.FC = () => {
       </div>
 
       {/* Mobile Fixed Bottom Navigation Bar matching Screen 2 Screenshot */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-[#10264B] text-white px-3 py-2 flex items-center justify-around shadow-[0_-5px_25px_rgba(0,0,0,0.3)] border-t border-slate-800">
-        <Link
-          to="/portal/dashboard"
-          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${location.pathname === '/portal/dashboard' || location.pathname === '/portal'
-            ? 'text-[#F47716]'
-            : 'text-slate-300 hover:text-white'
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-[#0B1B36] text-white pt-2.5 pb-1.5 px-3 flex flex-col items-center shadow-[0_-5px_25px_rgba(0,0,0,0.35)] border-t border-slate-800/80">
+        <div className="w-full flex items-center justify-around">
+          <Link
+            to="/portal/dashboard"
+            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-bold transition-all ${
+              location.pathname === '/portal/dashboard' || location.pathname === '/portal'
+                ? 'text-[#F47716]'
+                : 'text-white/90 hover:text-white'
             }`}
-        >
-          <Home className="w-5 h-5 mb-0.5" />
-          <span>Home</span>
-        </Link>
+          >
+            <Home className="w-5 h-5 mb-0.5" />
+            <span>Home</span>
+          </Link>
 
-        <Link
-          to="/portal/exams"
-          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${location.pathname.startsWith('/portal/exams')
-            ? 'text-[#F47716]'
-            : 'text-slate-300 hover:text-white'
+          <Link
+            to="/portal/exams"
+            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium transition-all ${
+              location.pathname.startsWith('/portal/exams')
+                ? 'text-[#F47716] font-bold'
+                : 'text-white/90 hover:text-white'
             }`}
-        >
-          <Calendar className="w-5 h-5 mb-0.5" />
-          <span>Exams</span>
-        </Link>
+          >
+            <Calendar className="w-5 h-5 mb-0.5" />
+            <span>Exams</span>
+          </Link>
 
-        <Link
-          to="/portal/certificates"
-          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${location.pathname.startsWith('/portal/certificates')
-            ? 'text-[#F47716]'
-            : 'text-slate-300 hover:text-white'
+          <Link
+            to="/portal/certificates"
+            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium transition-all ${
+              location.pathname.startsWith('/portal/certificates')
+                ? 'text-[#F47716] font-bold'
+                : 'text-white/90 hover:text-white'
             }`}
-        >
-          <Award className="w-5 h-5 mb-0.5" />
-          <span>Certificates</span>
-        </Link>
+          >
+            <Award className="w-5 h-5 mb-0.5" />
+            <span>Certificates</span>
+          </Link>
 
-        <Link
-          to="/portal/verification"
-          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${location.pathname.startsWith('/portal/verification')
-            ? 'text-[#F47716]'
-            : 'text-slate-300 hover:text-white'
+          <Link
+            to="/portal/verification"
+            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium transition-all ${
+              location.pathname.startsWith('/portal/verification')
+                ? 'text-[#F47716] font-bold'
+                : 'text-white/90 hover:text-white'
             }`}
-        >
-          <ShieldCheck className="w-5 h-5 mb-0.5" />
-          <span>Verify</span>
-        </Link>
+          >
+            <ShieldCheck className="w-5 h-5 mb-0.5" />
+            <span>Verify</span>
+          </Link>
 
-        <Link
-          to="/portal/profile"
-          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${location.pathname.startsWith('/portal/profile')
-            ? 'text-[#F47716]'
-            : 'text-slate-300 hover:text-white'
+          <Link
+            to="/portal/profile"
+            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium transition-all ${
+              location.pathname.startsWith('/portal/profile')
+                ? 'text-[#F47716] font-bold'
+                : 'text-white/90 hover:text-white'
             }`}
-        >
-          <User className="w-5 h-5 mb-0.5" />
-          <span>Profile</span>
-        </Link>
+          >
+            <User className="w-5 h-5 mb-0.5" />
+            <span>Profile</span>
+          </Link>
+        </div>
+
+        {/* iOS Home Indicator Bar matching Screenshot */}
+        <div className="w-36 h-1 bg-white/70 rounded-full mx-auto mt-2 mb-1" />
       </nav>
     </div>
   );

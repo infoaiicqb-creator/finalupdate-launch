@@ -99,19 +99,34 @@ export const CandidateDashboard: React.FC = () => {
   return (
     <div>
       {/* ============================================================ */}
-      {/* MOBILE SCREEN LAYOUT (< md) - EXACT MATCH FOR USER SCREENSHOT 2 */}
+      {/* MOBILE SCREEN LAYOUT (< md) - EXACT MATCH FOR USER REFERENCE */}
       {/* ============================================================ */}
       <div className="md:hidden space-y-4 relative">
-        {/* Subtle background orange gradient wash on upper area */}
-        <div className="absolute -top-6 -left-6 -right-6 h-36 bg-gradient-to-b from-orange-50/60 to-transparent pointer-events-none -z-10" />
+        {/* Subtle organic orange waves matching user screenshot */}
+        <div className="absolute -top-6 -left-6 -right-6 h-48 overflow-hidden pointer-events-none -z-10">
+          <svg viewBox="0 0 400 160" preserveAspectRatio="none" className="w-full h-full opacity-70">
+            <path d="M0,0 L400,0 L400,55 C310,115 160,20 0,75 Z" fill="url(#mobileWaveGrad)" />
+            <defs>
+              <linearGradient id="mobileWaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#FFA654" stopOpacity="0.4" />
+                <stop offset="50%" stopColor="#FF8C1A" stopOpacity="0.2" />
+                <stop offset="100%" stopColor="#FFF9F5" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
 
-        {/* Candidate Profile Welcome Card */}
-        <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.04)] flex items-center space-x-3.5">
-          <div className="w-12 h-12 rounded-full bg-[#10264B] flex items-center justify-center text-white flex-shrink-0 shadow-inner">
-            <User className="w-6 h-6 text-white" />
+        {/* Candidate Profile Welcome Card matching Screenshot */}
+        <div className="bg-white rounded-2xl p-4 border border-gray-100/80 shadow-[0_4px_18px_rgba(0,0,0,0.04)] flex items-center space-x-3.5">
+          <div className="w-12 h-12 rounded-full bg-[#10264B] flex items-center justify-center text-white flex-shrink-0 shadow-inner overflow-hidden">
+            {candidate?.photoUrl || user?.photoUrl ? (
+              <img src={candidate?.photoUrl || user?.photoUrl} alt="Avatar" className="w-full h-full object-cover" />
+            ) : (
+              <User className="w-6 h-6 text-slate-200" />
+            )}
           </div>
           <div>
-            <h2 className="text-base font-bold text-[#10264B] leading-tight">
+            <h2 className="text-[17px] font-bold text-[#10264B] leading-tight">
               Hello, {displayName}
             </h2>
             <p className="text-xs text-gray-500 font-medium mt-0.5">
@@ -120,17 +135,21 @@ export const CandidateDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* 6 Quick Action Grid Cards (2 columns x 3 rows) */}
-        <div className="grid grid-cols-2 gap-3.5">
+        {/* 6 Quick Action Grid Cards (2 columns x 3 rows) matching Screenshot */}
+        <div className="grid grid-cols-2 gap-3.5 sm:gap-4">
           {/* Card 1: My Certifications */}
           <Link
             to="/portal/certifications"
-            className="bg-white rounded-2xl p-4 border border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-md transition-all flex flex-col items-center justify-center text-center space-y-2.5 min-h-[110px]"
+            className="bg-white rounded-2xl p-5 border border-gray-100/70 shadow-[0_4px_18px_rgba(0,0,0,0.04)] hover:shadow-md active:scale-[0.98] transition-all flex flex-col items-center justify-center text-center space-y-3 min-h-[125px]"
           >
-            <div className="w-12 h-12 rounded-2xl bg-orange-50 text-[#F47716] flex items-center justify-center">
-              <Award className="w-7 h-7 stroke-[1.8]" />
+            <div className="w-10 h-10 flex items-center justify-center">
+              <svg viewBox="0 0 24 24" className="w-9 h-9 text-[#F47716]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="8" r="6" />
+                <polygon points="12 5.5 13.2 7.8 15.5 8.2 13.8 9.8 14.2 12.1 12 11 9.8 12.1 10.2 9.8 8.5 8.2 10.8 7.8 12 5.5" fill="#F47716" stroke="none" />
+                <path d="M8.21 13.89L7 22l5-3 5 3-1.21-8.11" />
+              </svg>
             </div>
-            <span className="text-xs font-bold text-[#10264B]">
+            <span className="text-[13px] font-bold text-[#10264B] leading-tight">
               My Certifications
             </span>
           </Link>
@@ -138,12 +157,16 @@ export const CandidateDashboard: React.FC = () => {
           {/* Card 2: Enroll Exam */}
           <Link
             to="/portal/certifications"
-            className="bg-white rounded-2xl p-4 border border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-md transition-all flex flex-col items-center justify-center text-center space-y-2.5 min-h-[110px]"
+            className="bg-white rounded-2xl p-5 border border-gray-100/70 shadow-[0_4px_18px_rgba(0,0,0,0.04)] hover:shadow-md active:scale-[0.98] transition-all flex flex-col items-center justify-center text-center space-y-3 min-h-[125px]"
           >
-            <div className="w-12 h-12 rounded-2xl bg-orange-50 text-[#F47716] flex items-center justify-center">
-              <MonitorPlay className="w-7 h-7 stroke-[1.8]" />
+            <div className="w-10 h-10 flex items-center justify-center">
+              <svg viewBox="0 0 24 24" className="w-9 h-9 text-[#F47716]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="12" rx="2" />
+                <polygon points="10 7 15 10 10 13 10 7" fill="#F47716" stroke="none" />
+                <path d="M2 20h20" />
+              </svg>
             </div>
-            <span className="text-xs font-bold text-[#10264B]">
+            <span className="text-[13px] font-bold text-[#10264B] leading-tight">
               Enroll Exam
             </span>
           </Link>
@@ -151,12 +174,18 @@ export const CandidateDashboard: React.FC = () => {
           {/* Card 3: My Exams */}
           <Link
             to="/portal/exams"
-            className="bg-white rounded-2xl p-4 border border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-md transition-all flex flex-col items-center justify-center text-center space-y-2.5 min-h-[110px]"
+            className="bg-white rounded-2xl p-5 border border-gray-100/70 shadow-[0_4px_18px_rgba(0,0,0,0.04)] hover:shadow-md active:scale-[0.98] transition-all flex flex-col items-center justify-center text-center space-y-3 min-h-[125px]"
           >
-            <div className="w-12 h-12 rounded-2xl bg-orange-50 text-[#F47716] flex items-center justify-center">
-              <ClipboardCheck className="w-7 h-7 stroke-[1.8]" />
+            <div className="w-10 h-10 flex items-center justify-center">
+              <svg viewBox="0 0 24 24" className="w-9 h-9 text-[#F47716]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="5" y="4" width="14" height="17" rx="2" />
+                <path d="M9 2h6a1 1 0 0 1 1 1v2H8V3a1 1 0 0 1 1-1z" />
+                <path d="M9 10h6" />
+                <path d="M9 14h6" />
+                <path d="M9 18h4" />
+              </svg>
             </div>
-            <span className="text-xs font-bold text-[#10264B]">
+            <span className="text-[13px] font-bold text-[#10264B] leading-tight">
               My Exams
             </span>
           </Link>
@@ -164,12 +193,19 @@ export const CandidateDashboard: React.FC = () => {
           {/* Card 4: Certificates */}
           <Link
             to="/portal/certificates"
-            className="bg-white rounded-2xl p-4 border border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-md transition-all flex flex-col items-center justify-center text-center space-y-2.5 min-h-[110px]"
+            className="bg-white rounded-2xl p-5 border border-gray-100/70 shadow-[0_4px_18px_rgba(0,0,0,0.04)] hover:shadow-md active:scale-[0.98] transition-all flex flex-col items-center justify-center text-center space-y-3 min-h-[125px]"
           >
-            <div className="w-12 h-12 rounded-2xl bg-orange-50 text-[#F47716] flex items-center justify-center">
-              <FileCheck2 className="w-7 h-7 stroke-[1.8]" />
+            <div className="w-10 h-10 flex items-center justify-center">
+              <svg viewBox="0 0 24 24" className="w-9 h-9 text-[#F47716]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <circle cx="16" cy="16" r="2.8" />
+                <path d="M14.5 18.5L14 22l2.5-1.5L19 22l-.5-3.5" />
+                <path d="M8 11h4" />
+                <path d="M8 15h3" />
+              </svg>
             </div>
-            <span className="text-xs font-bold text-[#10264B]">
+            <span className="text-[13px] font-bold text-[#10264B] leading-tight">
               Certificates
             </span>
           </Link>
@@ -177,12 +213,15 @@ export const CandidateDashboard: React.FC = () => {
           {/* Card 5: Verification */}
           <Link
             to="/portal/verification"
-            className="bg-white rounded-2xl p-4 border border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-md transition-all flex flex-col items-center justify-center text-center space-y-2.5 min-h-[110px]"
+            className="bg-white rounded-2xl p-5 border border-gray-100/70 shadow-[0_4px_18px_rgba(0,0,0,0.04)] hover:shadow-md active:scale-[0.98] transition-all flex flex-col items-center justify-center text-center space-y-3 min-h-[125px]"
           >
-            <div className="w-12 h-12 rounded-2xl bg-orange-50 text-[#F47716] flex items-center justify-center">
-              <ShieldCheck className="w-7 h-7 stroke-[1.8]" />
+            <div className="w-10 h-10 flex items-center justify-center">
+              <svg viewBox="0 0 24 24" className="w-9 h-9 text-[#F47716]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <polyline points="9 12 11 14 15 10" />
+              </svg>
             </div>
-            <span className="text-xs font-bold text-[#10264B]">
+            <span className="text-[13px] font-bold text-[#10264B] leading-tight">
               Verification
             </span>
           </Link>
@@ -190,37 +229,43 @@ export const CandidateDashboard: React.FC = () => {
           {/* Card 6: Refer & Earn */}
           <button
             onClick={() => setShowReferModal(true)}
-            className="bg-white rounded-2xl p-4 border border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-md transition-all flex flex-col items-center justify-center text-center space-y-2.5 min-h-[110px]"
+            className="bg-white rounded-2xl p-5 border border-gray-100/70 shadow-[0_4px_18px_rgba(0,0,0,0.04)] hover:shadow-md active:scale-[0.98] transition-all flex flex-col items-center justify-center text-center space-y-3 min-h-[125px] cursor-pointer"
           >
-            <div className="w-12 h-12 rounded-2xl bg-orange-50 text-[#F47716] flex items-center justify-center">
-              <Users className="w-7 h-7 stroke-[1.8]" />
+            <div className="w-10 h-10 flex items-center justify-center">
+              <svg viewBox="0 0 24 24" className="w-9 h-9 text-[#F47716]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="9" cy="7" r="4" />
+                <path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" />
+                <circle cx="19" cy="8" r="2.5" />
+                <path d="M19 14v4" />
+                <path d="M17 16h4" />
+              </svg>
             </div>
-            <span className="text-xs font-bold text-[#10264B]">
+            <span className="text-[13px] font-bold text-[#10264B] leading-tight">
               Refer &amp; Earn
             </span>
           </button>
         </div>
 
-        {/* Your Progress Card */}
-        <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.03)] space-y-3">
+        {/* Your Progress Card matching Screenshot */}
+        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-100/70 shadow-[0_4px_18px_rgba(0,0,0,0.04)] space-y-3.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <BarChart2 className="w-5 h-5 text-[#F47716]" />
-              <span className="text-sm font-bold text-[#10264B]">Your Progress</span>
+              <span className="text-[15px] font-bold text-[#10264B]">Your Progress</span>
             </div>
             <span className="text-xs font-medium text-gray-500">
               {earnedCertsCount} of 3 Certifications Completed
             </span>
           </div>
 
-          <div className="flex items-center space-x-3">
-            <div className="flex-1 bg-gray-100 rounded-full h-3 overflow-hidden">
+          <div className="flex items-center space-x-3.5">
+            <div className="flex-1 bg-gray-200/80 rounded-full h-3 overflow-hidden">
               <div
-                className="bg-[#F47716] h-full rounded-full transition-all duration-500 shadow-xs"
-                style={{ width: `${progressPercent}%` }}
+                className="bg-[#F47716] h-full rounded-full transition-all duration-500"
+                style={{ width: `${Math.max(progressPercent, 12)}%` }}
               />
             </div>
-            <span className="text-xs font-bold text-gray-700 w-8 text-right">
+            <span className="text-xs font-bold text-gray-700 w-9 text-right">
               {progressPercent}%
             </span>
           </div>
