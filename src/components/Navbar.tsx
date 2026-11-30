@@ -30,7 +30,6 @@ export const Navbar: React.FC = () => {
     { label: 'Home', path: '/', icon: Home },
     { label: 'Certifications', path: '/certifications', icon: Award },
     { label: 'Exams', path: '/exams', icon: Monitor },
-    { label: 'Learning', path: '/learning', icon: GraduationCap },
     { label: 'About Us', path: '/about', icon: Users },
     { label: 'Support', path: '/support', icon: Headphones },
   ];
@@ -51,7 +50,7 @@ export const Navbar: React.FC = () => {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-1 lg:space-x-4">
+          <nav className="hidden md:flex items-center space-x-2 lg:space-x-6">
             {navLinks.map((item) => (
               <Link
                 key={item.path}

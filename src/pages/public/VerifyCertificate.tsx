@@ -23,7 +23,7 @@ export const VerifyCertificate: React.FC = () => {
           setPublicRegistry(res.certificates);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -67,9 +67,9 @@ export const VerifyCertificate: React.FC = () => {
           <ShieldCheck className="w-4 h-4 text-green-600" />
           <span>Central Certificate Verification Registry</span>
         </div>
-        <h1 className="text-3xl font-extrabold text-[#10264B]">Verify AICQB Certificate</h1>
+        <h1 className="text-3xl font-extrabold text-[#10264B]">Verify AIICQB Certificate</h1>
         <p className="text-xs sm:text-sm text-gray-500 max-w-lg mx-auto">
-          Validate the authenticity and active standing of any AICQB professional credential.
+          Validate the authenticity and active standing of any AIICQB professional credential.
         </p>
       </div>
 
@@ -86,7 +86,7 @@ export const VerifyCertificate: React.FC = () => {
                 type="text"
                 value={certificateId}
                 onChange={(e) => setCertificateId(e.target.value)}
-                placeholder="e.g., AIICQB-AT-FND-2026-000001 or AICQB-1004704"
+                placeholder="e.g., AIICQB-AT-FND-2026-000001 or AIICQB-1004704"
                 className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-gray-300 rounded-xl text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#F47716]"
                 required
               />
@@ -115,11 +115,10 @@ export const VerifyCertificate: React.FC = () => {
                       setCertificateId(id);
                       performVerify(id);
                     }}
-                    className={`text-xs font-mono font-bold px-3 py-1 rounded-full transition-all cursor-pointer border ${
-                      certificateId === id
-                        ? 'bg-orange-50 border-[#F47716] text-[#F47716]'
-                        : 'bg-slate-50 border-gray-200 text-slate-600 hover:border-[#F47716] hover:text-[#F47716]'
-                    }`}
+                    className={`text-xs font-mono font-bold px-3 py-1 rounded-full transition-all cursor-pointer border ${certificateId === id
+                      ? 'bg-orange-50 border-[#F47716] text-[#F47716]'
+                      : 'bg-slate-50 border-gray-200 text-slate-600 hover:border-[#F47716] hover:text-[#F47716]'
+                      }`}
                   >
                     {id}
                   </button>
@@ -208,7 +207,7 @@ export const VerifyCertificate: React.FC = () => {
 
               {/* Legal Verification Notice */}
               <p className="text-[11px] text-gray-400 italic text-center pt-2">
-                This verification check confirms that the credential was awarded by AICQB under its independent professional
+                This verification check confirms that the credential was awarded by AIICQB under its independent professional
                 assessment framework.
               </p>
             </div>
@@ -239,7 +238,7 @@ export const VerifyCertificate: React.FC = () => {
                 <div className="p-3.5 bg-red-50/50 rounded-lg border border-red-200 sm:col-span-2">
                   <span className="text-gray-400 block font-medium">Reason for Revocation</span>
                   <span className="text-sm text-red-700 font-medium">
-                    {(result as any).revocationReason || 'This credential has been formally revoked by the AICQB Ethics & Certification Standards Committee and is invalid.'}
+                    {(result as any).revocationReason || 'This credential has been formally revoked by the AIICQB Ethics & Certification Standards Committee and is invalid.'}
                   </span>
                 </div>
               </div>
@@ -251,7 +250,7 @@ export const VerifyCertificate: React.FC = () => {
               </div>
               <h3 className="text-lg font-bold text-[#10264B]">No Verified Credential Found</h3>
               <p className="text-xs text-gray-600 max-w-md mx-auto">
-                {result.message || 'The specified Certificate ID or Candidate ID does not match any active record in the AICQB central database.'}
+                {result.message || 'The specified Certificate ID or Candidate ID does not match any active record in the AIICQB central database.'}
               </p>
             </div>
           )}

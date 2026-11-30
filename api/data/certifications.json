@@ -88,11 +88,11 @@
     ],
     "isDeleted": false,
     "tags": [],
-    "enrolledCount": 0,
+    "enrolledCount": 1,
     "createdBy": "admin@aicqb.org",
     "updatedBy": "admin@aicqb.org",
     "createdAt": "2026-11-27T18:14:21.959Z",
-    "updatedAt": "2026-11-28T19:13:54.152Z"
+    "updatedAt": "2026-11-30T07:40:27.420Z"
   },
   {
     "id": "cert_aiicqb_wd_cp_001",

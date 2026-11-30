@@ -30,7 +30,7 @@ function generateCandidateId() {
 
   const scan = item => {
     if (item && item.candidateId) {
-      const match = String(item.candidateId).match(/AICQB-(\d+)/);
+      const match = String(item.candidateId).match(/(?:AIICQB|AICQB)-(\d+)/);
       if (match) {
         const num = parseInt(match[1], 10);
         if (num > maxNum) maxNum = num;
@@ -43,7 +43,7 @@ function generateCandidateId() {
   existingResults.forEach(scan);
   existingCerts.forEach(scan);
 
-  return `AICQB-${maxNum + 1}`;
+  return `AIICQB-${maxNum + 1}`;
 }
 
 export async function register(req, res) {
@@ -236,7 +236,7 @@ export async function login(req, res) {
     }
 
     if (user.status === 'Suspended') {
-      return res.status(403).json({ success: false, message: 'Your account has been suspended. Please contact AICQB Support.' });
+      return res.status(403).json({ success: false, message: 'Your account has been suspended. Please contact AIICQB Support.' });
     }
 
     const candidateProfile = db.findOne(

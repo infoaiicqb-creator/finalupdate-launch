@@ -89,5 +89,31 @@
     "id": "auditLogs_1795974445777_efify",
     "createdAt": "2026-11-29T17:47:25.782Z",
     "updatedAt": "2026-11-29T17:47:25.782Z"
+  },
+  {
+    "userId": "U3qnGprksQSoZnGtTpyTPZOlCPt1",
+    "userEmail": "oz@gmail.com",
+    "userRole": "Candidate",
+    "action": "Candidate Enrolled",
+    "module": "Certification Management",
+    "details": "Candidate Enrolled: AIICQB-ST-CP-001",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-30T07:40:27.433Z",
+    "id": "auditLogs_1796024427435_8053u",
+    "createdAt": "2026-11-30T07:40:27.435Z",
+    "updatedAt": "2026-11-30T07:40:27.435Z"
+  },
+  {
+    "userId": "U3qnGprksQSoZnGtTpyTPZOlCPt1",
+    "userEmail": "oz@gmail.com",
+    "userRole": "Candidate",
+    "action": "Candidate Enrolled",
+    "module": "Certification Management",
+    "details": "Candidate Enrolled: AIICQB-ST-CP-001",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-30T07:40:27.469Z",
+    "id": "auditLogs_1796024427469_fv5ay",
+    "createdAt": "2026-11-30T07:40:27.469Z",
+    "updatedAt": "2026-11-30T07:40:27.469Z"
   }
 ]

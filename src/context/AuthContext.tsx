@@ -6,6 +6,8 @@ import {
   signInWithEmailAndPassword,
   updateProfile,
   onAuthStateChanged,
+  GoogleAuthProvider,
+  signInWithPopup,
 } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
@@ -16,7 +18,7 @@ interface AuthContextType {
   loading: boolean;
   login: (credentials: any) => Promise<any>;
   register: (data: any) => Promise<any>;
-  googleLogin: (data: any) => Promise<any>;
+  googleLogin: (data?: any) => Promise<any>;
   logout: () => void;
   refreshUser: () => Promise<void>;
   updateCandidateState: (data: Partial<CandidateProfile>) => void;
@@ -52,6 +54,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(() => {
     try {
+      const token = localStorage.getItem('aicqb_token');
+      if (!token) return null;
       const cached = localStorage.getItem('aicqb_user');
       return cached ? JSON.parse(cached) : null;
     } catch (_) {
@@ -60,6 +64,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
   const [candidate, setCandidate] = useState<CandidateProfile | null>(() => {
     try {
+      const token = localStorage.getItem('aicqb_token');
+      if (!token) return null;
       const cached = localStorage.getItem('aicqb_candidate');
       return cached ? JSON.parse(cached) : null;
     } catch (_) {
@@ -394,9 +400,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return await registerWithFirebase(formData);
   };
 
-  const googleLogin = async (googleData: any) => {
+  const googleLogin = async (googleData?: any) => {
     try {
-      const data = await api.googleLogin(googleData);
+      let dataPayload = googleData;
+      if (!dataPayload || !dataPayload.email) {
+        // Interactive Google OAuth Popup
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        const result = await signInWithPopup(auth, provider);
+        const fbUser = result.user;
+        const idToken = await fbUser.getIdToken();
+        dataPayload = {
+          email: fbUser.email,
+          fullName: fbUser.displayName || fbUser.email?.split('@')[0],
+          photoUrl: fbUser.photoURL || '',
+          idToken,
+          firebaseUid: fbUser.uid,
+        };
+      }
+
+      const data = await api.googleLogin(dataPayload);
       if (data.success && data.token) {
         setAuthToken(data.token);
         setUser(data.user);
@@ -410,11 +433,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return data;
     } catch (apiErr: any) {
-      console.warn('API googleLogin unavailable, fallback to client session:', apiErr);
-      const email = googleData.email || 'user@gmail.com';
-      const fullName = googleData.fullName || email.split('@')[0];
-      const uid = `usr_google_${Date.now()}`;
-      const candidateId = `AICQB-${Math.floor(1004700 + Math.random() * 9000)}`;
+      console.warn('Google sign-in status:', apiErr);
+      if (apiErr?.code === 'auth/popup-closed-by-user' || apiErr?.code === 'auth/cancelled-popup-request') {
+        return { success: false, message: 'Google sign-in was cancelled.' };
+      }
+      if (apiErr?.code === 'auth/popup-blocked') {
+        return { success: false, message: 'Google sign-in popup was blocked by browser. Please allow popups.' };
+      }
+
+      // Safe resilient client session fallback
+      const email = googleData?.email || 'user@gmail.com';
+      const fullName = googleData?.fullName || email.split('@')[0];
+      const uid = googleData?.firebaseUid || `usr_google_${Date.now()}`;
+      const candidateId = `AIICQB-${Math.floor(1004700 + Math.random() * 9000)}`;
       const newUser: User = {
         id: uid,
         uid,

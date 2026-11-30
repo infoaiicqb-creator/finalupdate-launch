@@ -78,7 +78,7 @@ export const Home: React.FC = () => {
               </h1>
 
               <p className="text-sm sm:text-base text-slate-300 max-w-xl leading-relaxed">
-                Validate your skills, advance your career, and become industry ready with AICQB credentials across
+                Validate your skills, advance your career, and become industry ready with AIICQB credentials across
                 Artificial Intelligence, Quality Engineering, Cloud, Data Science, and Modern Technology disciplines.
               </p>
 
@@ -125,10 +125,10 @@ export const Home: React.FC = () => {
             <div className="lg:col-span-5 flex justify-center">
               <div className="relative bg-white/5 backdrop-blur-md p-6 rounded-2xl border border-white/10 shadow-2xl max-w-md w-full text-center space-y-4">
                 <div className="bg-white px-4 py-3 rounded-2xl shadow-lg max-w-fit mx-auto">
-                  <img src="/aicqb-logo.png" alt="AICQB Board" className="h-18 sm:h-20 w-auto object-contain" />
+                  <img src="/aicqb-logo.png" alt="AIICQB Board" className="h-18 sm:h-20 w-auto object-contain" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-xl font-bold text-white">AICQB Global Registry</h3>
+                  <h3 className="text-xl font-bold text-white">AIICQB Global Registry</h3>
                   <p className="text-xs text-slate-300">
                     Empowering technical professionals across 40+ countries with independent, verifiable qualifications.
                   </p>
@@ -239,11 +239,11 @@ export const Home: React.FC = () => {
               Online Credential Registry
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Verify Any AICQB Certificate Instantly
+              Verify Any AIICQB Certificate Instantly
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               Employers, institutions, and candidates can validate certificate authenticity in real time against the
-              official AICQB central verification database.
+              official AIICQB central verification database.
             </p>
             <div className="pt-2">
               <Link

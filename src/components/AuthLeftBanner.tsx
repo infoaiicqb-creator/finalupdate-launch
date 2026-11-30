@@ -90,7 +90,7 @@ export const AuthLeftBanner: React.FC = () => {
   const currentDomain = DOMAINS.find((d) => d.id === selectedDomain) || DOMAINS[1];
 
   return (
-    <div className="hidden lg:flex relative lg:w-[54%] xl:w-[55%] min-h-screen flex-col justify-between p-5 sm:p-8 lg:p-10 select-none text-white z-10">
+    <div className="hidden lg:flex relative lg:w-[54%] xl:w-[55%] h-full max-h-screen flex-col justify-between p-4 sm:p-6 lg:p-7 xl:p-8 select-none text-white z-10 overflow-hidden">
       {/* TOP: Official AIICQB Full White Logo (Optimized for Dark Background) above Global Professional Certification */}
       <div className="flex flex-col items-center text-center pt-2">
         <Link to="/" className="group inline-flex flex-col items-center cursor-pointer">
@@ -407,7 +407,7 @@ export const AuthLeftBanner: React.FC = () => {
             className="inline-flex items-center space-x-1.5 text-xs text-slate-300 hover:text-white transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Return to AICQB Main Website</span>
+            <span>Return to AIICQB Main Website</span>
           </Link>
         </div>
       </div>

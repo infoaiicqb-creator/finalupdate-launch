@@ -16,7 +16,7 @@ export const TermsOfService: React.FC = () => {
             Terms of Service
           </h1>
           <p className="text-sm sm:text-base text-gray-600 max-w-2xl mx-auto">
-            Governing the use of AICQB examinations, certification standards, candidate portals, and professional credential services.
+            Governing the use of AIICQB examinations, certification standards, candidate portals, and professional credential services.
           </p>
           <p className="text-xs text-gray-400">
             Last Updated & Effective Date: November 24, 2026
@@ -33,7 +33,7 @@ export const TermsOfService: React.FC = () => {
             </h2>
             <p>
               By accessing, browsing, registering on, or utilizing the services provided by the{' '}
-              <strong>AI International Certification & Qualification Board (AICQB)</strong>, you acknowledge that you have read,
+              <strong>AI International Certification & Qualification Board (AIICQB)</strong>, you acknowledge that you have read,
               understood, and agree to be bound by these Terms of Service, along with our Privacy Policy and Examination Code of Ethics.
               If you do not agree, you must discontinue the use of our services immediately.
             </p>
@@ -53,7 +53,7 @@ export const TermsOfService: React.FC = () => {
             <ul className="list-disc pl-5 space-y-1.5 text-xs text-gray-600">
               <li>Candidates must be at least 18 years old or possess written parental/guardian consent.</li>
               <li>Government-issued photo identification is required for proctored examination validation.</li>
-              <li>One candidate may maintain only one verified AICQB candidate ID.</li>
+              <li>One candidate may maintain only one verified AIICQB candidate ID.</li>
             </ul>
           </section>
 
@@ -64,7 +64,7 @@ export const TermsOfService: React.FC = () => {
               <span>Examination & Certification Standards</span>
             </h2>
             <p>
-              AICQB awards certifications strictly upon candidate demonstration of competence meeting or exceeding established benchmark
+              AIICQB awards certifications strictly upon candidate demonstration of competence meeting or exceeding established benchmark
               criteria (mandatory 70% passing standard). Examinations are administered through our timed, proctored online testing
               engine. Candidates agree to submit answers generated solely through their own knowledge and skills without automated,
               external, or unauthorized third-party intervention.
@@ -96,7 +96,7 @@ export const TermsOfService: React.FC = () => {
             </h2>
             <p>
               All courseware, examination questions, syllabi, software interfaces, digital certificate templates, gold seals, and
-              the AICQB trademark are the exclusive intellectual property of AICQB. Verified certificates display a tamper-resistant
+              the AIICQB trademark are the exclusive intellectual property of AIICQB. Verified certificates display a tamper-resistant
               cryptographic QR code verifiable via our global registry at <code>aiicqb.org/verify</code>. Any unauthorized duplication or
               alteration constitutes criminal forgery.
             </p>
@@ -109,8 +109,8 @@ export const TermsOfService: React.FC = () => {
               <span>Limitation of Liability & Jurisdiction</span>
             </h2>
             <p>
-              AICQB does not guarantee employment or specific career outcomes resulting from certification attainment. In no event shall
-              AICQB be liable for indirect, incidental, or consequential damages. These Terms shall be governed by and construed under
+              AIICQB does not guarantee employment or specific career outcomes resulting from certification attainment. In no event shall
+              AIICQB be liable for indirect, incidental, or consequential damages. These Terms shall be governed by and construed under
               the laws of India, with exclusive jurisdiction in the competent courts of Pune, Maharashtra.
             </p>
           </section>

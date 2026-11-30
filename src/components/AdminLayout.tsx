@@ -192,7 +192,7 @@ export const AdminLayout: React.FC = () => {
               </div>
               <div className="hidden sm:block text-left">
                 <p className="text-xs font-bold text-[#10264B] leading-none">{user?.fullName || 'Super Admin'}</p>
-                <p className="text-[11px] text-[#F47716] font-semibold leading-none mt-1">AICQB Super Admin</p>
+                <p className="text-[11px] text-[#F47716] font-semibold leading-none mt-1">AIICQB Super Admin</p>
               </div>
             </div>
           </div>

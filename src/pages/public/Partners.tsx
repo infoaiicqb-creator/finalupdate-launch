@@ -77,13 +77,13 @@ export const Partners: React.FC = () => {
           <span className="text-xs font-bold text-[#F47716] uppercase tracking-wider">Partnership Opportunities</span>
           <h2 className="text-2xl sm:text-3xl font-bold">Become an Authorized Training Partner (ATP)</h2>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Deliver official AICQB aligned training curricula, host institutional proctored certification drives, and
+            Deliver official AIICQB aligned training curricula, host institutional proctored certification drives, and
             provide students with globally authenticated credentials.
           </p>
           <div className="space-y-2 text-xs text-slate-300 pt-2">
             <div className="flex items-center space-x-2">
               <CheckCircle2 className="w-4 h-4 text-[#F47716]" />
-              <span>Official AICQB Syllabus and Teaching Assets</span>
+              <span>Official AIICQB Syllabus and Teaching Assets</span>
             </div>
             <div className="flex items-center space-x-2">
               <CheckCircle2 className="w-4 h-4 text-[#F47716]" />

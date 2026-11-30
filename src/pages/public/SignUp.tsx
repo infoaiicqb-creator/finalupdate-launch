@@ -63,44 +63,6 @@ export const SignUp: React.FC = () => {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
-  // Optional Target Certification
-  const [certList, setCertList] = useState<any[]>(() => {
-    try {
-      const c = localStorage.getItem('aicqb_all_certifications');
-      return c ? JSON.parse(c) : [];
-    } catch (_) {
-      return [];
-    }
-  });
-  const [selectedCertificationId, setSelectedCertificationId] = useState('');
-
-  useEffect(() => {
-    loadCertifications();
-  }, []);
-
-  const loadCertifications = async () => {
-    try {
-      const res = await api.getCertifications();
-      if (res.success && res.certifications) {
-        setCertList(res.certifications);
-        const queryCert = searchParams.get('enroll') || searchParams.get('cert') || '';
-        if (queryCert) {
-          const matched = res.certifications.find(
-            (c: any) =>
-              c.id === queryCert ||
-              c.code?.toLowerCase() === queryCert.toLowerCase() ||
-              c.name?.toLowerCase().includes(queryCert.toLowerCase())
-          );
-          if (matched) {
-            setSelectedCertificationId(matched.id);
-          }
-        }
-      }
-    } catch (e) {
-      console.error('Failed to load certifications on signup:', e);
-    }
-  };
-
   const validateForm = () => {
     if (!fullName.trim()) {
       setError('Please provide your Full Name.');
@@ -156,7 +118,6 @@ export const SignUp: React.FC = () => {
         password,
         confirmPassword,
         agreeTerms,
-        selectedCertificationId,
         emailVerified: true,
       });
 
@@ -178,7 +139,7 @@ export const SignUp: React.FC = () => {
 
   return (
     <div
-      className="min-h-screen w-full flex flex-col lg:flex-row items-center justify-center lg:justify-between relative bg-cover bg-center font-sans overflow-x-hidden"
+      className="min-h-screen lg:h-screen lg:max-h-screen w-full flex flex-col lg:flex-row items-center justify-center lg:justify-between relative bg-cover bg-center font-sans overflow-x-hidden lg:overflow-hidden"
       style={{ backgroundImage: `url('/login-bg-clean.jpg')` }}
     >
       {/* Dark Subtle Backdrop Overlay for Perfect Contrast */}
@@ -191,8 +152,8 @@ export const SignUp: React.FC = () => {
       <AuthLeftBanner />
 
       {/* RIGHT COLUMN: Registration Form Container - Mobile First Full Width */}
-      <div className="relative w-full lg:w-[48%] xl:w-[45%] min-h-screen flex items-center justify-center px-3 py-6 sm:px-6 lg:p-8 z-10">
-        <div className="w-full max-w-[460px] bg-white rounded-2xl sm:rounded-3xl shadow-[0_20px_60px_-15px_rgba(10,30,60,0.25)] border border-gray-100 px-4 py-6 sm:p-8 transition-all my-auto backdrop-blur-xs">
+      <div className="relative w-full lg:w-[48%] xl:w-[45%] min-h-screen lg:min-h-0 lg:h-full flex items-center justify-center px-3 py-6 sm:px-6 lg:p-6 z-10 overflow-y-auto overflow-x-hidden">
+        <div className="w-full max-w-[460px] bg-white rounded-2xl sm:rounded-3xl shadow-[0_20px_60px_-15px_rgba(10,30,60,0.25)] border border-gray-100 px-4 py-5 sm:p-7 transition-all my-auto backdrop-blur-xs">
 
           {/* AIICQB Official Logo */}
           <div className="flex flex-col items-center mb-3">
@@ -206,12 +167,12 @@ export const SignUp: React.FC = () => {
           </div>
 
           {/* Heading & Subtitle */}
-          <div className="text-center space-y-1 mb-5">
+          <div className="text-center space-y-1 mb-4">
             <h1 className="text-xl sm:text-2xl font-black text-[#10264B] tracking-tight">
-              Create Your Account.
+              Create Your Account
             </h1>
             <p className="text-xs sm:text-sm text-gray-500 font-medium">
-              Register for your AIICQB certification portal.
+              Register for your AIICQB certification portal
             </p>
           </div>
 
@@ -366,27 +327,6 @@ export const SignUp: React.FC = () => {
                 </button>
               </div>
             </div>
-
-            {/* Optional Target Certification */}
-            {certList.length > 0 && (
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">
-                  Target Certification <span className="text-gray-400 font-normal">(Optional)</span>
-                </label>
-                <select
-                  value={selectedCertificationId}
-                  onChange={(e) => setSelectedCertificationId(e.target.value)}
-                  className="w-full h-10 px-3 text-xs bg-slate-50 border border-gray-300 rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#10264B] cursor-pointer"
-                >
-                  <option value="">Select Target Certification (Optional)</option>
-                  {certList.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
 
             {/* Agree Terms Checkbox */}
             <div className="flex items-start space-x-2 pt-1">

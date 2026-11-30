@@ -43,7 +43,7 @@ export const CandidateLayout: React.FC = () => {
   };
 
   const displayName = user?.fullName || candidate?.fullName || 'Candidate';
-  const candidateId = user?.candidateId || candidate?.candidateId || (user?.id ? `AICQB-${user.id.slice(0, 6).toUpperCase()}` : '');
+  const candidateId = user?.candidateId || candidate?.candidateId || (user?.id ? `AIICQB-${user.id.slice(0, 6).toUpperCase()}` : '');
 
   // Preload all candidate portal modules in background for instant silent clicks
   useEffect(() => {
@@ -125,9 +125,8 @@ export const CandidateLayout: React.FC = () => {
 
       {/* Candidate Left Sidebar: Slide-over drawer on mobile, sticky w-80 on desktop */}
       <aside
-        className={`fixed inset-y-0 left-0 w-80 max-w-[85vw] z-50 bg-[#10264B] text-white flex flex-col justify-between flex-shrink-0 select-none border-r border-slate-800 shadow-2xl transition-transform duration-300 ease-in-out ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        } md:translate-x-0 md:static md:sticky md:top-0 md:h-screen md:w-80 md:shadow-xl`}
+        className={`fixed inset-y-0 left-0 w-80 max-w-[85vw] z-50 bg-[#10264B] text-white flex flex-col justify-between flex-shrink-0 select-none border-r border-slate-800 shadow-2xl transition-transform duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          } md:translate-x-0 md:static md:sticky md:top-0 md:h-screen md:w-80 md:shadow-xl`}
       >
         {/* Top: AICQB Logo Header & Navigation */}
         <div className="flex flex-col flex-1 min-h-0 justify-start">
@@ -158,11 +157,10 @@ export const CandidateLayout: React.FC = () => {
                   key={item.path}
                   to={item.path}
                   onClick={() => setSidebarOpen(false)}
-                  className={`flex items-center space-x-3.5 px-4 py-2.5 rounded-xl text-sm sm:text-[15px] font-semibold transition-all ${
-                    active
-                      ? 'bg-[#F47716] text-white shadow-lg font-bold scale-[1.01]'
-                      : 'text-slate-300 hover:bg-[#1E3A6E] hover:text-white'
-                  }`}
+                  className={`flex items-center space-x-3.5 px-4 py-2.5 rounded-xl text-sm sm:text-[15px] font-semibold transition-all ${active
+                    ? 'bg-[#F47716] text-white shadow-lg font-bold scale-[1.01]'
+                    : 'text-slate-300 hover:bg-[#1E3A6E] hover:text-white'
+                    }`}
                 >
                   <Icon className={`w-5 h-5 flex-shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
                   <span className="truncate tracking-wide">{item.label}</span>
@@ -223,11 +221,10 @@ export const CandidateLayout: React.FC = () => {
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-[#10264B] text-white px-3 py-2 flex items-center justify-around shadow-[0_-5px_25px_rgba(0,0,0,0.3)] border-t border-slate-800">
         <Link
           to="/portal/dashboard"
-          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${
-            location.pathname === '/portal/dashboard' || location.pathname === '/portal'
-              ? 'text-[#F47716]'
-              : 'text-slate-300 hover:text-white'
-          }`}
+          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${location.pathname === '/portal/dashboard' || location.pathname === '/portal'
+            ? 'text-[#F47716]'
+            : 'text-slate-300 hover:text-white'
+            }`}
         >
           <Home className="w-5 h-5 mb-0.5" />
           <span>Home</span>
@@ -235,11 +232,10 @@ export const CandidateLayout: React.FC = () => {
 
         <Link
           to="/portal/exams"
-          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${
-            location.pathname.startsWith('/portal/exams')
-              ? 'text-[#F47716]'
-              : 'text-slate-300 hover:text-white'
-          }`}
+          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${location.pathname.startsWith('/portal/exams')
+            ? 'text-[#F47716]'
+            : 'text-slate-300 hover:text-white'
+            }`}
         >
           <Calendar className="w-5 h-5 mb-0.5" />
           <span>Exams</span>
@@ -247,11 +243,10 @@ export const CandidateLayout: React.FC = () => {
 
         <Link
           to="/portal/certificates"
-          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${
-            location.pathname.startsWith('/portal/certificates')
-              ? 'text-[#F47716]'
-              : 'text-slate-300 hover:text-white'
-          }`}
+          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${location.pathname.startsWith('/portal/certificates')
+            ? 'text-[#F47716]'
+            : 'text-slate-300 hover:text-white'
+            }`}
         >
           <Award className="w-5 h-5 mb-0.5" />
           <span>Certificates</span>
@@ -259,11 +254,10 @@ export const CandidateLayout: React.FC = () => {
 
         <Link
           to="/portal/verification"
-          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${
-            location.pathname.startsWith('/portal/verification')
-              ? 'text-[#F47716]'
-              : 'text-slate-300 hover:text-white'
-          }`}
+          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${location.pathname.startsWith('/portal/verification')
+            ? 'text-[#F47716]'
+            : 'text-slate-300 hover:text-white'
+            }`}
         >
           <ShieldCheck className="w-5 h-5 mb-0.5" />
           <span>Verify</span>
@@ -271,11 +265,10 @@ export const CandidateLayout: React.FC = () => {
 
         <Link
           to="/portal/profile"
-          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${
-            location.pathname.startsWith('/portal/profile')
-              ? 'text-[#F47716]'
-              : 'text-slate-300 hover:text-white'
-          }`}
+          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${location.pathname.startsWith('/portal/profile')
+            ? 'text-[#F47716]'
+            : 'text-slate-300 hover:text-white'
+            }`}
         >
           <User className="w-5 h-5 mb-0.5" />
           <span>Profile</span>

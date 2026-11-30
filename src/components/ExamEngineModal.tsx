@@ -171,19 +171,19 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
         document.documentElement.requestFullscreen().then(() => {
           setIsFullscreen(true);
           hasEnteredFullscreen.current = true;
-        }).catch(() => {});
+        }).catch(() => { });
       } else {
         setIsFullscreen(true);
         hasEnteredFullscreen.current = true;
       }
-    } catch (e) {}
+    } catch (e) { }
 
     return () => {
       try {
         if (document.fullscreenElement) {
-          document.exitFullscreen().catch(() => {});
+          document.exitFullscreen().catch(() => { });
         }
-      } catch (e) {}
+      } catch (e) { }
     };
   }, []);
 
@@ -209,7 +209,7 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
       eventType,
       details,
       timestamp: new Date().toISOString(),
-    }).catch(() => {});
+    }).catch(() => { });
   };
 
   // Monitor screen & browser security during active exam
@@ -355,7 +355,7 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
         } else {
           lookAwayCount = Math.max(0, lookAwayCount - 1);
         }
-      } catch (err) {}
+      } catch (err) { }
     }, 2500);
 
     // B. Periodic verification snapshot (every 60s)
@@ -381,7 +381,7 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
         details: 'Routine AI proctoring verification snapshot captured during exam.',
         snapshot,
         timestamp: new Date().toISOString(),
-      }).catch(() => {});
+      }).catch(() => { });
     }, 60000);
 
     return () => {
@@ -399,7 +399,7 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
         attemptId,
         scheduleId,
         answers,
-      }).catch(() => {});
+      }).catch(() => { });
     }, 12000);
     return () => clearInterval(interval);
   }, [isExamStarted, result, answers, sessionData, scheduleId]);
@@ -426,9 +426,9 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
       document.documentElement.requestFullscreen().then(() => {
         setIsFullscreen(true);
         hasEnteredFullscreen.current = true;
-      }).catch(() => {});
+      }).catch(() => { });
     } else {
-      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => {});
+      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => { });
     }
   };
 
@@ -463,7 +463,7 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
       idCardPhoto: data.idCardPhoto,
       matchScore: data.matchScore,
       verificationStatus: 'Identity Verified',
-    }).catch(() => {});
+    }).catch(() => { });
 
     // Request fullscreen for proctored examination
     if (!document.fullscreenElement) {
@@ -488,14 +488,14 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
         screenStream.getTracks().forEach((t) => t.stop());
       }
       if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
+        document.exitFullscreen().catch(() => { });
       }
       const attemptId = sessionData?.attemptId || `att_${Date.now()}`;
       await api.exitExamSession({
         attemptId,
         scheduleId,
         answers,
-      }).catch(() => {});
+      }).catch(() => { });
     } finally {
       onClose();
       window.location.href = '/portal/dashboard';
@@ -510,7 +510,7 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
       screenStream.getTracks().forEach((t) => t.stop());
     }
     if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
+      document.exitFullscreen().catch(() => { });
     }
     if (result) {
       onExamCompleted();
@@ -605,7 +605,7 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
                 localStorage.setItem('aicqb_my_certs', JSON.stringify([res.results.certificate, ...currentCerts]));
               }
             }
-          } catch (_) {}
+          } catch (_) { }
         }
       } else {
         throw new Error(res?.message || 'Submission failed');
@@ -661,7 +661,7 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
           const currentCompleted = JSON.parse(localStorage.getItem('aicqb_completed_cert_ids') || '[]');
           const updatedCompleted = Array.from(new Set([...currentCompleted, certId, certCode].filter(Boolean)));
           localStorage.setItem('aicqb_completed_cert_ids', JSON.stringify(updatedCompleted));
-        } catch (_) {}
+        } catch (_) { }
       }
     } finally {
       setSubmitting(false);
@@ -681,13 +681,13 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
     );
   }
 
-  const certName = sessionData?.certificationName || sessionData?.schedule?.certificationName || 'AICQB Certified AI Professional';
-  const certCode = sessionData?.certificationCode || sessionData?.schedule?.certificationCode || 'AICQB-AI-CP';
+  const certName = sessionData?.certificationName || sessionData?.schedule?.certificationName || 'AIICQB Certified AI Professional';
+  const certCode = sessionData?.certificationCode || sessionData?.schedule?.certificationCode || 'AIICQB-AI-CP';
   const examCode = sessionData?.examCode || `${certCode}-EXAM`;
   const durationMinutes = sessionData?.durationMinutes || sessionData?.schedule?.durationMinutes || 90;
   const questions = (sessionData?.questions && sessionData.questions.length > 0) ? sessionData.questions : defaultFallbackQuestions;
   const currentQuestion = questions[currentIndex] || questions[0];
-  const candidateId = user?.candidateId || candidate?.candidateId || sessionData?.candidateId || sessionData?.schedule?.candidateId || (user?.id ? `AICQB-${user.id.slice(0, 6).toUpperCase()}` : 'AICQB-CANDIDATE');
+  const candidateId = user?.candidateId || candidate?.candidateId || sessionData?.candidateId || sessionData?.schedule?.candidateId || (user?.id ? `AIICQB-${user.id.slice(0, 6).toUpperCase()}` : 'AIICQB-CANDIDATE');
   const candidateName = user?.fullName || candidate?.fullName || sessionData?.candidateName || sessionData?.schedule?.candidateName || 'Candidate';
   const candidateGrade = result?.grade || (result?.percentage >= 90 ? 'Grade A+ (Distinction)' : result?.percentage >= 80 ? 'Grade A (Merit)' : result?.percentage >= 70 ? 'Grade B (Pass)' : 'Fail');
 
@@ -727,8 +727,8 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
                 const badgeClass = isFnd
                   ? 'bg-blue-600 text-white border-blue-400'
                   : isAdv
-                  ? 'bg-purple-600 text-white border-purple-400'
-                  : 'bg-[#F47716] text-white border-orange-400';
+                    ? 'bg-purple-600 text-white border-purple-400'
+                    : 'bg-[#F47716] text-white border-orange-400';
                 return (
                   <span className={`px-2.5 py-0.5 text-[10px] font-extrabold rounded-md border shadow-xs flex items-center space-x-1 ${badgeClass}`}>
                     <GraduationCap className="w-3 h-3 text-white" />
@@ -764,11 +764,10 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
             <>
               {/* Countdown Timer */}
               <div
-                className={`flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-xl font-mono text-sm font-bold shadow-inner ${
-                  timeLeft < 300
-                    ? 'bg-red-600 text-white animate-pulse'
-                    : 'bg-slate-900 border border-slate-700 text-[#F47716]'
-                }`}
+                className={`flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-xl font-mono text-sm font-bold shadow-inner ${timeLeft < 300
+                  ? 'bg-red-600 text-white animate-pulse'
+                  : 'bg-slate-900 border border-slate-700 text-[#F47716]'
+                  }`}
               >
                 <Clock className="w-4 h-4" />
                 <span>{formatTime(timeLeft)}</span>
@@ -927,8 +926,8 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
               const badgeStyle = isFnd
                 ? 'bg-blue-50 text-blue-700 border-blue-200'
                 : isAdv
-                ? 'bg-purple-50 text-purple-700 border-purple-200'
-                : 'bg-orange-50 text-orange-700 border-orange-200';
+                  ? 'bg-purple-50 text-purple-700 border-purple-200'
+                  : 'bg-orange-50 text-orange-700 border-orange-200';
               return (
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
@@ -1137,11 +1136,10 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
           <div className="relative z-10 bg-white rounded-3xl shadow-2xl max-w-xl w-full p-8 sm:p-10 border border-slate-200 text-center space-y-6 my-auto animate-fadeIn">
             {/* Warning / Success Icon with Halo Ring */}
             <div
-              className={`w-24 h-24 rounded-full mx-auto flex items-center justify-center ring-8 ${
-                result.passed
-                  ? 'bg-emerald-50 text-emerald-600 ring-emerald-100/60'
-                  : 'bg-red-50 text-red-500 ring-red-100/60'
-              }`}
+              className={`w-24 h-24 rounded-full mx-auto flex items-center justify-center ring-8 ${result.passed
+                ? 'bg-emerald-50 text-emerald-600 ring-emerald-100/60'
+                : 'bg-red-50 text-red-500 ring-red-100/60'
+                }`}
             >
               {result.passed ? (
                 <Award className="w-12 h-12 stroke-[2.2]" />
@@ -1153,11 +1151,10 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
             {/* Badge & Heading */}
             <div>
               <span
-                className={`inline-block px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider border ${
-                  result.passed
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-red-50 text-red-600 border-red-100'
-                }`}
+                className={`inline-block px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider border ${result.passed
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-red-50 text-red-600 border-red-100'
+                  }`}
               >
                 {result.passed ? 'RESULT: PASSED (≥ 70% SCORE)' : 'RESULT: FAILED (< 70% SCORE)'}
               </span>
@@ -1341,11 +1338,10 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
 
                 <button
                   onClick={() => toggleFlag(currentQuestion.id)}
-                  className={`inline-flex items-center space-x-1.5 text-xs font-bold px-3.5 py-1.5 rounded-lg border transition-all ${
-                    flagged[currentQuestion.id]
-                      ? 'bg-orange-50 border-[#F47716] text-[#F47716] shadow-sm'
-                      : 'bg-white border-slate-300 text-slate-600 hover:border-[#10264B] hover:text-[#10264B]'
-                  }`}
+                  className={`inline-flex items-center space-x-1.5 text-xs font-bold px-3.5 py-1.5 rounded-lg border transition-all ${flagged[currentQuestion.id]
+                    ? 'bg-orange-50 border-[#F47716] text-[#F47716] shadow-sm'
+                    : 'bg-white border-slate-300 text-slate-600 hover:border-[#10264B] hover:text-[#10264B]'
+                    }`}
                 >
                   <Flag className="w-3.5 h-3.5" />
                   <span>{flagged[currentQuestion.id] ? 'Flagged for Review' : 'Flag Question'}</span>
@@ -1384,19 +1380,17 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
                         <div
                           key={optIdx}
                           onClick={() => handleSelectAnswer(currentQuestion.id, optIdx)}
-                          className={`flex items-start space-x-4 p-4 rounded-xl border-2 cursor-pointer transition-all ${
-                            selected
-                              ? 'border-[#10264B] bg-[#10264B] text-white shadow-md transform scale-[1.008]'
-                              : 'border-slate-200 bg-white hover:border-[#10264B] hover:bg-slate-50/80 text-slate-800'
-                          }`}
+                          className={`flex items-start space-x-4 p-4 rounded-xl border-2 cursor-pointer transition-all ${selected
+                            ? 'border-[#10264B] bg-[#10264B] text-white shadow-md transform scale-[1.008]'
+                            : 'border-slate-200 bg-white hover:border-[#10264B] hover:bg-slate-50/80 text-slate-800'
+                            }`}
                         >
                           {/* Option Badge (A, B, C, D) */}
                           <div
-                            className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs flex-shrink-0 transition-colors ${
-                              selected
-                                ? 'bg-[#F47716] text-white shadow-sm'
-                                : 'bg-slate-100 text-[#10264B] border border-slate-300'
-                            }`}
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs flex-shrink-0 transition-colors ${selected
+                              ? 'bg-[#F47716] text-white shadow-sm'
+                              : 'bg-slate-100 text-[#10264B] border border-slate-300'
+                              }`}
                           >
                             {selected ? <Check className="w-4 h-4" /> : optionLetter}
                           </div>
@@ -1695,31 +1689,27 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
 
                 {/* Unanswered */}
                 <div
-                  className={`border rounded-2xl p-4 sm:p-5 text-center relative overflow-hidden transition-all hover:shadow-xs ${
-                    unansweredCount > 0
-                      ? 'bg-amber-50/70 border-amber-200 text-amber-900'
-                      : 'bg-slate-50 border-slate-200 text-slate-600'
-                  }`}
+                  className={`border rounded-2xl p-4 sm:p-5 text-center relative overflow-hidden transition-all hover:shadow-xs ${unansweredCount > 0
+                    ? 'bg-amber-50/70 border-amber-200 text-amber-900'
+                    : 'bg-slate-50 border-slate-200 text-slate-600'
+                    }`}
                 >
                   <ClipboardList className="w-16 h-16 text-slate-800 opacity-10 absolute -right-2 -bottom-2 pointer-events-none" />
                   <div
-                    className={`w-9 h-9 rounded-full flex items-center justify-center mx-auto mb-2 shadow-xs ${
-                      unansweredCount > 0 ? 'bg-amber-500 text-white' : 'bg-slate-300 text-slate-700'
-                    }`}
+                    className={`w-9 h-9 rounded-full flex items-center justify-center mx-auto mb-2 shadow-xs ${unansweredCount > 0 ? 'bg-amber-500 text-white' : 'bg-slate-300 text-slate-700'
+                      }`}
                   >
                     <AlertCircle className="w-5 h-5 stroke-[2.5]" />
                   </div>
                   <div
-                    className={`text-2xl sm:text-3xl font-black font-mono leading-none ${
-                      unansweredCount > 0 ? 'text-amber-800' : 'text-slate-800'
-                    }`}
+                    className={`text-2xl sm:text-3xl font-black font-mono leading-none ${unansweredCount > 0 ? 'text-amber-800' : 'text-slate-800'
+                      }`}
                   >
                     {unansweredCount}
                   </div>
                   <div
-                    className={`text-[11px] font-black uppercase tracking-wider mt-1.5 ${
-                      unansweredCount > 0 ? 'text-amber-800' : 'text-slate-700'
-                    }`}
+                    className={`text-[11px] font-black uppercase tracking-wider mt-1.5 ${unansweredCount > 0 ? 'text-amber-800' : 'text-slate-700'
+                      }`}
                   >
                     UNANSWERED
                   </div>
@@ -1768,13 +1758,12 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
                           setCurrentIndex(idx);
                           setShowSubmitConfirm(false);
                         }}
-                        className={`h-9 px-3.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs hover:scale-105 ${
-                          isAns
-                            ? 'bg-emerald-600 text-white'
-                            : isFlg
+                        className={`h-9 px-3.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs hover:scale-105 ${isAns
+                          ? 'bg-emerald-600 text-white'
+                          : isFlg
                             ? 'bg-[#F47716] text-white'
                             : 'bg-white text-slate-700 border border-slate-300 hover:border-[#10264B]'
-                        }`}
+                          }`}
                         title={`Question ${idx + 1}: ${isAns ? 'Answered' : 'Unanswered'}${isFlg ? ' (Flagged)' : ''}`}
                       >
                         <span>{idx + 1}</span>
@@ -1887,7 +1876,7 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
               }),
             verificationUrl:
               result?.certificate?.verificationUrl ||
-              `${window.location.origin}/verify?id=${result?.certificate?.certificateNo || 'AICQB-CERT-2026'}`,
+              `${window.location.origin}/verify?id=${result?.certificate?.certificateNo || 'AIICQB-CERT-2026'}`,
             ceoName: result?.certificate?.issuer?.ceo || 'Pushpak Wani',
             directorName: result?.certificate?.issuer?.director || 'Dr. Neha Kulkarni',
           }}

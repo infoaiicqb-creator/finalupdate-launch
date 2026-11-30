@@ -30,7 +30,7 @@ export const Exams: React.FC = () => {
         <span className="text-xs font-bold text-[#F47716] uppercase tracking-wider">Examination Engine</span>
         <h1 className="text-3xl font-extrabold text-[#10264B]">Online Examinations & Qualifications</h1>
         <p className="text-xs sm:text-sm text-gray-500">
-          Register, schedule, and take AICQB certification exams online from anywhere in the world.
+          Register, schedule, and take AIICQB certification exams online from anywhere in the world.
         </p>
       </div>
 
@@ -41,7 +41,7 @@ export const Exams: React.FC = () => {
             1
           </div>
           <h3 className="font-bold text-sm text-[#10264B]">Register</h3>
-          <p className="text-xs text-gray-500">Create your account and receive your unique AICQB Candidate ID.</p>
+          <p className="text-xs text-gray-500">Create your account and receive your unique AIICQB Candidate ID.</p>
         </div>
 
         <div className="bg-white p-6 rounded-xl border border-gray-200 text-center space-y-3 shadow-sm">

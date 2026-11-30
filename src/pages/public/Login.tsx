@@ -24,7 +24,6 @@ export const Login: React.FC = () => {
   const [searchParams] = useSearchParams();
   const redirect = searchParams.get('redirect');
   const message = searchParams.get('message');
-  const certName = searchParams.get('certName');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -37,11 +36,6 @@ export const Login: React.FC = () => {
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotLoading, setForgotLoading] = useState(false);
-
-  // Google OAuth Modal state
-  const [showGoogleModal, setShowGoogleModal] = useState(false);
-  const [googleEmail, setGoogleEmail] = useState('');
-  const [googleName, setGoogleName] = useState('');
 
   // Condition: Do not redirect logged-in users to the login page again
   useEffect(() => {
@@ -121,33 +115,24 @@ export const Login: React.FC = () => {
     }
   };
 
-  const handleGoogleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!googleEmail.trim()) {
-      setError('Please provide your Google email address.');
-      return;
-    }
+  const handleGoogleSignIn = async () => {
     try {
       setGoogleLoading(true);
       setError('');
-      const res = await googleLogin({
-        email: googleEmail.trim(),
-        fullName: googleName.trim() || googleEmail.split('@')[0],
-      });
-      setShowGoogleModal(false);
+      const res = await googleLogin();
       if (res && res.success) {
-        if (res.user.role === 'Super Admin' || res.user.role !== 'Candidate') {
-          navigate('/admin/dashboard');
+        if (res.user?.role === 'Super Admin' || (res.user?.role && res.user.role !== 'Candidate')) {
+          navigate('/admin/dashboard', { replace: true });
         } else if (redirect) {
-          navigate(redirect);
+          navigate(redirect, { replace: true });
         } else {
-          navigate('/portal/dashboard');
+          navigate('/portal/dashboard', { replace: true });
         }
-      } else {
-        setError(res?.message || 'Google sign-in failed. Please try again.');
+      } else if (res && res.message && !res.message.includes('cancelled')) {
+        setError(res.message);
       }
     } catch (err: any) {
-      setError(err.message || 'Google sign-in failed. Please try again.');
+      setError(err?.message || 'Google sign-in failed. Please try again.');
     } finally {
       setGoogleLoading(false);
     }
@@ -172,7 +157,7 @@ export const Login: React.FC = () => {
 
   return (
     <div
-      className="min-h-screen w-full flex flex-col lg:flex-row items-center justify-center lg:justify-between relative bg-[#FFF9F5] lg:bg-cover lg:bg-center font-sans overflow-x-hidden"
+      className="min-h-screen lg:h-screen lg:max-h-screen w-full flex flex-col lg:flex-row items-center justify-center lg:justify-between relative bg-[#FFF9F5] lg:bg-cover lg:bg-center font-sans overflow-x-hidden lg:overflow-hidden"
       style={{ backgroundImage: `url('/login-bg-clean.jpg')` }}
     >
       {/* Dark Subtle Backdrop Overlay on Large Screens */}
@@ -187,8 +172,8 @@ export const Login: React.FC = () => {
       <AuthLeftBanner />
 
       {/* RIGHT COLUMN: Authentication Container - Matching Screenshot exactly on mobile */}
-      <div className="relative w-full lg:w-[48%] xl:w-[45%] min-h-screen flex flex-col items-center justify-between px-5 py-6 sm:px-6 lg:p-8 z-10 bg-white lg:bg-transparent">
-        
+      <div className="relative w-full lg:w-[48%] xl:w-[45%] min-h-screen lg:min-h-0 lg:h-full flex flex-col items-center justify-center px-4 py-6 sm:px-6 lg:px-8 z-10 bg-white lg:bg-transparent overflow-y-auto overflow-x-hidden">
+
         {/* Mobile Decorative Top Curved Orange Waves matching Screenshot */}
         <div className="lg:hidden absolute top-0 left-0 right-0 h-40 overflow-hidden pointer-events-none z-0">
           <svg viewBox="0 0 400 160" preserveAspectRatio="none" className="w-full h-full">
@@ -233,21 +218,21 @@ export const Login: React.FC = () => {
           </svg>
         </div>
 
-        <div className="relative w-full max-w-[390px] sm:max-w-[420px] lg:max-w-[440px] bg-white rounded-3xl lg:shadow-[0_20px_60px_-15px_rgba(10,30,60,0.25)] lg:border lg:border-gray-100 px-4 py-6 sm:p-6 lg:p-8 transition-all my-auto z-10">
-          
+        <div className="relative w-full max-w-[390px] sm:max-w-[420px] lg:max-w-[440px] bg-white rounded-3xl lg:shadow-[0_20px_60px_-15px_rgba(10,30,60,0.25)] lg:border lg:border-gray-100 px-4 py-5 sm:p-6 lg:p-7 transition-all my-auto z-10">
+
           {/* AIICQB Official Logo matching Screenshot */}
-          <div className="flex flex-col items-center mt-2 mb-5">
+          <div className="flex flex-col items-center mt-2 mb-4">
             <Link to="/" className="inline-block transition-transform hover:scale-105">
               <img
                 src="/aiicqb-full-logo.png"
                 alt="AIICQB – AI International Certification & Qualification Board"
-                className="h-16 sm:h-18 w-auto object-contain drop-shadow-xs"
+                className="h-14 sm:h-16 w-auto object-contain drop-shadow-xs"
               />
             </Link>
           </div>
 
           {/* Heading & Subtitle matching Screenshot */}
-          <div className="text-center space-y-1.5 mb-6">
+          <div className="text-center space-y-1 mb-5">
             <h1 className="text-2xl sm:text-3xl font-black text-[#10264B] tracking-tight">
               Welcome Back
             </h1>
@@ -262,11 +247,6 @@ export const Login: React.FC = () => {
               <ShieldAlert className="w-4 h-4 text-[#10264B] flex-shrink-0 mt-0.5" />
               <div className="flex-1 text-xs text-[#10264B]">
                 <p className="font-bold">{message}</p>
-                {certName && (
-                  <p className="text-[11px] text-gray-600 mt-0.5">
-                    Target Certification: <span className="font-semibold">{certName}</span>
-                  </p>
-                )}
               </div>
             </div>
           )}
@@ -385,46 +365,30 @@ export const Login: React.FC = () => {
             </div>
           </div>
 
-          {/* Continue with Google Button matching Screenshot with standard web height */}
+          {/* Continue with Google Button - Real Functional Google Authentication */}
           <div>
             <button
               type="button"
-              onClick={() => setShowGoogleModal(true)}
-              className="w-full h-12 lg:h-14 flex items-center justify-center space-x-2.5 bg-white border border-gray-300 hover:border-gray-400 hover:bg-gray-50 rounded-xl lg:rounded-2xl text-sm lg:text-base font-bold text-[#10264B] shadow-2xs transition-all cursor-pointer"
+              disabled={googleLoading}
+              onClick={handleGoogleSignIn}
+              className="w-full h-12 lg:h-14 flex items-center justify-center space-x-2.5 bg-white border border-gray-300 hover:border-gray-400 hover:bg-gray-50 rounded-xl lg:rounded-2xl text-sm lg:text-base font-bold text-[#10264B] shadow-2xs transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <svg className="w-5 h-5 lg:w-5.5 lg:h-5.5 flex-shrink-0" viewBox="0 0 24 24">
-                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.04h3.88c2.27-2.09 3.665-5.17 3.665-9.14z" />
-                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.04c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.13C3.26 21.36 7.33 24 12 24z" />
-                <path fill="#FBBC05" d="M5.28 14.28c-.25-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28V6.59H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.41l4.03-3.13z" />
-                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.59l4.03 3.13c.95-2.83 3.6-4.97 6.72-4.97z" />
-              </svg>
-              <span>Continue with Google</span>
-            </button>
-          </div>
-
-          {/* Quick Test Demo Logins (Subtle footer row) */}
-          <div className="flex items-center justify-center gap-2 mt-3 pt-2 text-[11px] text-gray-400">
-            <span>Quick fill:</span>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail('candidate@aicqb.org');
-                setPassword('Candidate@123');
-              }}
-              className="text-[#10264B] font-semibold hover:underline cursor-pointer"
-            >
-              Candidate
-            </button>
-            <span>•</span>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail('admin@aicqb.org');
-                setPassword('Admin@123456');
-              }}
-              className="text-[#10264B] font-semibold hover:underline cursor-pointer"
-            >
-              Admin
+              {googleLoading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin text-[#4285F4]" />
+                  <span>Connecting Google Account...</span>
+                </>
+              ) : (
+                <>
+                  <svg className="w-5 h-5 lg:w-5.5 lg:h-5.5 flex-shrink-0" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.04h3.88c2.27-2.09 3.665-5.17 3.665-9.14z" />
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.04c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.13C3.26 21.36 7.33 24 12 24z" />
+                    <path fill="#FBBC05" d="M5.28 14.28c-.25-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28V6.59H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.41l4.03-3.13z" />
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.59l4.03 3.13c.95-2.83 3.6-4.97 6.72-4.97z" />
+                  </svg>
+                  <span>Continue with Google</span>
+                </>
+              )}
             </button>
           </div>
 
@@ -492,74 +456,6 @@ export const Login: React.FC = () => {
         </div>
       )}
 
-      {/* Google OAuth Modal */}
-      {showGoogleModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 animate-scaleUp">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <svg className="w-5 h-5" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.04h3.88c2.27-2.09 3.665-5.17 3.665-9.14z" />
-                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.04c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.13C3.26 21.36 7.33 24 12 24z" />
-                  <path fill="#FBBC05" d="M5.28 14.28c-.25-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28V6.59H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.41l4.03-3.13z" />
-                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.59l4.03 3.13c.95-2.83 3.6-4.97 6.72-4.97z" />
-                </svg>
-                <h3 className="text-sm font-bold text-gray-900">Sign in with Google</h3>
-              </div>
-              <button
-                onClick={() => setShowGoogleModal(false)}
-                className="text-gray-400 hover:text-gray-600 p-1 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-gray-500 leading-relaxed">
-              Authenticate into the AIICQB candidate portal using your Google account.
-            </p>
-            <form onSubmit={handleGoogleSubmit} className="space-y-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Google Email Address
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={googleEmail}
-                  onChange={(e) => setGoogleEmail(e.target.value)}
-                  placeholder="candidate@gmail.com"
-                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#10264B]"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Full Name (optional)
-                </label>
-                <input
-                  type="text"
-                  value={googleName}
-                  onChange={(e) => setGoogleName(e.target.value)}
-                  placeholder="e.g. Rahul Deshmukh"
-                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#10264B]"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={googleLoading}
-                className="w-full py-2.5 bg-[#4285F4] hover:bg-[#3367D6] text-white font-bold text-xs rounded-lg shadow-sm flex items-center justify-center space-x-2 transition-all cursor-pointer"
-              >
-                {googleLoading ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Connecting...</span>
-                  </>
-                ) : (
-                  <span>Continue with Google</span>
-                )}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

@@ -75,7 +75,7 @@ export const Resources: React.FC = () => {
 
               <div className="pt-2">
                 <button
-                  onClick={() => alert(`Accessing: ${res.title}. Included with your AICQB candidate account.`)}
+                  onClick={() => alert(`Accessing: ${res.title}. Included with your AIICQB candidate account.`)}
                   className="w-full py-2 bg-slate-50 hover:bg-[#10264B] hover:text-white text-[#10264B] text-xs font-semibold rounded border border-gray-200 transition-colors"
                 >
                   Access Resource

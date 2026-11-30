@@ -9,7 +9,7 @@ export const Learning: React.FC = () => {
       <div className="bg-gradient-to-r from-[#10264B] to-[#1E3A6E] text-white rounded-2xl p-8 sm:p-12 border border-slate-700 shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-8 space-y-6">
           <span className="text-xs font-bold text-[#F47716] uppercase tracking-wider">LMS & Curriculum</span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">AICQB Learning Hub</h1>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">AIICQB Learning Hub</h1>
           <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed">
             Prepare, practice, and get certified with comprehensive curriculum-aligned study materials, practice questions,
             and interactive hands-on code laboratories.

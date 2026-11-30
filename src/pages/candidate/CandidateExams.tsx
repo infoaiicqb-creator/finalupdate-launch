@@ -122,8 +122,8 @@ export const CandidateExams: React.FC = () => {
         localUpcoming.forEach((lu: any) => {
           const alreadyIn = mergedUpcoming.some(
             (u) => (lu.certificationId && u.certificationId === lu.certificationId) ||
-                   (lu.certificationCode && u.certificationCode === lu.certificationCode) ||
-                   (lu.id && u.id === lu.id)
+              (lu.certificationCode && u.certificationCode === lu.certificationCode) ||
+              (lu.id && u.id === lu.id)
           );
           if (!alreadyIn) {
             mergedUpcoming.push(lu);
@@ -136,7 +136,7 @@ export const CandidateExams: React.FC = () => {
           localStorage.setItem('aicqb_my_upcoming', JSON.stringify(mergedUpcoming));
           localStorage.setItem('aicqb_my_schedules', JSON.stringify(mergedUpcoming));
           localStorage.setItem('aicqb_my_completed', JSON.stringify(cleanCompleted));
-        } catch (_) {}
+        } catch (_) { }
       } else {
         // Retain local schedules if server had transient error or propagation delay
         const localUpcoming = (() => {

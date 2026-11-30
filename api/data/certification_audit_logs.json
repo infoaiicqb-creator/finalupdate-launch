@@ -1,1 +1,40 @@
-[]
+[
+  {
+    "logId": "log_1796024427429_ta38gh",
+    "certificationId": "cert_aiicqb_st_cp_001",
+    "certificationCode": "AIICQB-ST-CP-001",
+    "action": "Candidate Enrolled",
+    "previousData": null,
+    "updatedData": {
+      "enrollmentId": "ENR-AICQB-2026-968623",
+      "candidateName": "zzrr",
+      "examFee": 9999
+    },
+    "adminId": "U3qnGprksQSoZnGtTpyTPZOlCPt1",
+    "adminEmail": "oz@gmail.com",
+    "adminName": "zzrr",
+    "timestamp": "2026-11-30T07:40:27.430Z",
+    "id": "certification_audit_logs_1796024427430_nx48t",
+    "createdAt": "2026-11-30T07:40:27.430Z",
+    "updatedAt": "2026-11-30T07:40:27.430Z"
+  },
+  {
+    "logId": "log_1796024427467_2br9zz",
+    "certificationId": "cert_aiicqb_st_cp_001",
+    "certificationCode": "AIICQB-ST-CP-001",
+    "action": "Candidate Enrolled",
+    "previousData": null,
+    "updatedData": {
+      "enrollmentId": "ENR-AICQB-2026-968623",
+      "candidateName": "zzrr",
+      "examFee": 9999
+    },
+    "adminId": "U3qnGprksQSoZnGtTpyTPZOlCPt1",
+    "adminEmail": "oz@gmail.com",
+    "adminName": "zzrr",
+    "timestamp": "2026-11-30T07:40:27.467Z",
+    "id": "certification_audit_logs_1796024427467_wscyr",
+    "createdAt": "2026-11-30T07:40:27.467Z",
+    "updatedAt": "2026-11-30T07:40:27.467Z"
+  }
+]

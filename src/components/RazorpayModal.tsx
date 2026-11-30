@@ -97,7 +97,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
       if (tz.includes('Calcutta') || tz.includes('Kolkata') || tz.includes('Asia/Kolkata')) {
         return 'India';
       }
-    } catch {}
+    } catch { }
     return 'India';
   };
 
@@ -199,7 +199,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
           if (res && res.success && res.isPaid) {
             handleVerificationSuccess(res);
           }
-        } catch (e) {}
+        } catch (e) { }
       }, 1500);
     }
     return () => {
@@ -232,7 +232,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
             oId = orderRes.order.id;
             setOrderData(orderRes.order);
           }
-        } catch (_) {}
+        } catch (_) { }
       }
 
       let res: any = null;
@@ -251,7 +251,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
             amount: effectiveFee,
             currency: effectiveCurrency,
           });
-        } catch (_) {}
+        } catch (_) { }
       }
 
       // Guarantee backend enrollment & exam scheduling
@@ -280,7 +280,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
             paidAt: new Date().toISOString(),
           },
           enrollment: {
-            enrollmentId: `ENR-AICQB-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
+            enrollmentId: `ENR-AIICQB-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
           },
         });
       }
@@ -301,7 +301,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
           handleVerificationSuccess(enrollRes);
           return;
         }
-      } catch (_) {}
+      } catch (_) { }
       setError(err?.message || 'Failed to verify QR test payment.');
     } finally {
       setVerifying(false);
@@ -463,7 +463,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
                   paidAt: new Date().toISOString(),
                 },
                 enrollment: {
-                  enrollmentId: `ENR-AICQB-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
+                  enrollmentId: `ENR-AIICQB-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
                 },
               });
             }
@@ -476,7 +476,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
                 paidAt: new Date().toISOString(),
               },
               enrollment: {
-                enrollmentId: `ENR-AICQB-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
+                enrollmentId: `ENR-AIICQB-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
               },
             });
           } finally {
@@ -568,14 +568,14 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
 
       const alreadyHas = upcomingList.some(
         (u: any) => (u.certificationId && u.certificationId === certificationId) ||
-                    (u.certificationCode && u.certificationCode === certificationCode)
+          (u.certificationCode && u.certificationCode === certificationCode)
       );
       if (!alreadyHas) {
         const mergedList = [newSchedule, ...upcomingList];
         localStorage.setItem('aicqb_my_upcoming', JSON.stringify(mergedList));
         localStorage.setItem('aicqb_my_schedules', JSON.stringify(mergedList));
       }
-    } catch (_) {}
+    } catch (_) { }
 
     // Ensure server-side enrollment and exam scheduling is persisted
     api.enrollCertification(certificationId, {
@@ -587,7 +587,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
       candidateEmail: candidateEmail.trim() || user?.email || 'candidate@aicqb.org',
       amount: effectiveFee,
       currency: effectiveCurrency,
-    }).catch(() => {});
+    }).catch(() => { });
 
     if (onSuccess) {
       onSuccess(resData.payment || resData);
@@ -660,7 +660,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
                   <span className="font-mono font-bold text-[#0A1D37]">
                     {receiptData?.enrollment?.enrollmentId ||
                       receiptData?.enrollment?.id ||
-                      `ENR-AICQB-2026-00412`}
+                      `ENR-AIICQB-2026-00412`}
                   </span>
                 </div>
                 <div>
@@ -669,7 +669,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
                     {receiptData?.registration?.registrationId ||
                       receiptData?.registration?.id ||
                       receiptData?.schedule?.registrationId ||
-                      `REG-AICQB-2026-00841`}
+                      `REG-AIICQB-2026-00841`}
                   </span>
                 </div>
                 <div>
@@ -742,8 +742,8 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
                     const badgeClass = isFnd
                       ? 'bg-blue-50 text-blue-700 border-blue-200'
                       : isAdv
-                      ? 'bg-purple-50 text-purple-700 border-purple-200'
-                      : 'bg-orange-50 text-orange-700 border-orange-200';
+                        ? 'bg-purple-50 text-purple-700 border-purple-200'
+                        : 'bg-orange-50 text-orange-700 border-orange-200';
                     return (
                       <span className={`px-2 py-0.5 text-[10px] font-bold rounded border ${badgeClass}`}>
                         {certificationLevel || 'Professional Level'}
@@ -783,11 +783,10 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleCountryChange('India')}
-                  className={`py-2 px-3 rounded-lg border text-xs font-bold flex items-center justify-center space-x-2 transition-all cursor-pointer ${
-                    isIndia
+                  className={`py-2 px-3 rounded-lg border text-xs font-bold flex items-center justify-center space-x-2 transition-all cursor-pointer ${isIndia
                       ? 'border-[#F47716] bg-orange-50 text-[#F47716] shadow-2xs ring-1 ring-[#F47716]'
                       : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
-                  }`}
+                    }`}
                 >
                   <span className="text-base">🇮🇳</span>
                   <span>India (INR ₹)</span>
@@ -796,11 +795,10 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleCountryChange('United States')}
-                  className={`py-2 px-3 rounded-lg border text-xs font-bold flex items-center justify-center space-x-2 transition-all cursor-pointer ${
-                    !isIndia
+                  className={`py-2 px-3 rounded-lg border text-xs font-bold flex items-center justify-center space-x-2 transition-all cursor-pointer ${!isIndia
                       ? 'border-[#0A1D37] bg-slate-900 text-white shadow-2xs ring-1 ring-slate-900'
                       : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
-                  }`}
+                    }`}
                 >
                   <Globe2 className="w-4 h-4 text-amber-400" />
                   <span>Outside India (USD $)</span>
@@ -920,11 +918,10 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setActivePaymentMethod('qr')}
-                    className={`flex-1 py-2 px-3 text-xs font-bold rounded-lg flex items-center justify-center space-x-1.5 transition-all cursor-pointer ${
-                      activePaymentMethod === 'qr'
+                    className={`flex-1 py-2 px-3 text-xs font-bold rounded-lg flex items-center justify-center space-x-1.5 transition-all cursor-pointer ${activePaymentMethod === 'qr'
                         ? 'bg-white text-[#0A1D37] shadow-xs'
                         : 'text-slate-500 hover:text-slate-800'
-                    }`}
+                      }`}
                   >
                     <QrCode className="w-3.5 h-3.5 text-[#F47716]" />
                     <span>UPI QR Code (Scan to Pass)</span>
@@ -933,11 +930,10 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setActivePaymentMethod('gateway')}
-                    className={`flex-1 py-2 px-3 text-xs font-bold rounded-lg flex items-center justify-center space-x-1.5 transition-all cursor-pointer ${
-                      activePaymentMethod === 'gateway'
+                    className={`flex-1 py-2 px-3 text-xs font-bold rounded-lg flex items-center justify-center space-x-1.5 transition-all cursor-pointer ${activePaymentMethod === 'gateway'
                         ? 'bg-white text-[#0A1D37] shadow-xs'
                         : 'text-slate-500 hover:text-slate-800'
-                    }`}
+                      }`}
                   >
                     <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
                     <span>Razorpay Popup Checkout</span>

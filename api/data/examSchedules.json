@@ -1,1 +1,44 @@
-[]
+[
+  {
+    "id": "SCH-AICQB-427427",
+    "schedule_id": "SCH-AICQB-427427",
+    "scheduleId": "SCH-AICQB-427427",
+    "candidate_id": "AICQB-1011485",
+    "candidateId": "AICQB-1011485",
+    "candidateUid": "U3qnGprksQSoZnGtTpyTPZOlCPt1",
+    "candidate_name": "zzrr",
+    "candidateName": "zzrr",
+    "candidate_email": "oz@gmail.com",
+    "candidateEmail": "oz@gmail.com",
+    "certification_id": "cert_aiicqb_st_cp_001",
+    "certificationId": "cert_aiicqb_st_cp_001",
+    "certification_name": "AIICQB-Playwright Automation Testing",
+    "certificationName": "AIICQB-Playwright Automation Testing",
+    "certification_level": "Professional Level",
+    "certificationLevel": "Professional Level",
+    "level": "Professional Level",
+    "examLevel": "Professional Level",
+    "certificationCode": "AIICQB-ST-CP-001",
+    "examId": "exam_cert_aiicqb_st_cp_001",
+    "examName": "AIICQB-Playwright Automation Testing",
+    "examCode": "AIICQB-ST-CP-001-EXAM",
+    "scheduledDate": "2026-12-07",
+    "scheduledDateDay": "07",
+    "scheduledDateMonth": "Dec 2026",
+    "scheduledDateFormatted": "07 Dec 2026",
+    "scheduledTime": "10:00 AM – 11:30 AM (IST)",
+    "mode": "Online Proctored",
+    "durationMinutes": 90,
+    "status": "scheduled",
+    "enrollmentId": "ENR-AICQB-2026-968623",
+    "instructions": [
+      "Ensure a stable high-speed internet connection.",
+      "Keep your camera and microphone enabled for AI proctoring.",
+      "No external tabs or notes permitted during the examination.",
+      "Exam will auto-submit when the countdown timer reaches 00:00."
+    ],
+    "createdAt": "2026-11-30T07:40:27.415Z",
+    "created_at": "2026-11-30T07:40:27.415Z",
+    "updatedAt": "2026-11-30T07:40:27.428Z"
+  }
+]

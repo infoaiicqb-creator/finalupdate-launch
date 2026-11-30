@@ -16,7 +16,7 @@ export const SupportHelpCenter: React.FC = () => {
     },
     {
       q: 'How and when do I receive my certificate?',
-      a: 'Examinations with score 70% and above automatically pass. The system instantly generates an official AICQB Professional Certificate featuring unique Certificate ID (e.g. AICQB-AI-2026-000123), verifiable QR code, and signatures. You can download the PDF or share the verification link immediately.',
+      a: 'Examinations with score 70% and above automatically pass. The system instantly generates an official AIICQB Professional Certificate featuring unique Certificate ID (e.g. AIICQB-AI-2026-000123), verifiable QR code, and signatures. You can download the PDF or share the verification link immediately.',
     },
     {
       q: 'What is the retake policy if I score below 70%?',

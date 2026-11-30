@@ -219,7 +219,10 @@ export const App: React.FC = () => {
           <Route path="/code-of-ethics" element={<PublicLayout><ExaminationCodeOfEthics /></PublicLayout>} />
           <Route path="/ethics" element={<Navigate to="/code-of-ethics" replace />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/signin" element={<Login />} />
+          <Route path="/sign-in" element={<Login />} />
           <Route path="/signup" element={<SignUp />} />
+          <Route path="/sign-up" element={<SignUp />} />
           <Route path="/register" element={<SignUp />} />
 
           {/* Aliases for direct URL navigation & refresh */}

@@ -125,7 +125,7 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2 text-xs text-slate-300 w-full text-center md:text-left">
               <li>
                 <Link to="/about" onClick={scrollToTop} className="hover:text-[#F47716] transition-colors">
-                  About AICQB
+                  About AIICQB
                 </Link>
               </li>
               <li>
@@ -135,7 +135,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link to="/careers" onClick={scrollToTop} className="hover:text-[#F47716] transition-colors">
-                  Careers at AICQB
+                  Careers at AIICQB
                 </Link>
               </li>
               <li>

@@ -16,7 +16,7 @@ export const PrivacyPolicy: React.FC = () => {
             Privacy Policy
           </h1>
           <p className="text-sm sm:text-base text-gray-600 max-w-2xl mx-auto">
-            How AICQB collects, safeguards, and handles candidate information, examination records, and verification credentials.
+            How AIICQB collects, safeguards, and handles candidate information, examination records, and verification credentials.
           </p>
           <p className="text-xs text-gray-400">
             Last Updated & Effective Date: November 24, 2026
@@ -32,13 +32,13 @@ export const PrivacyPolicy: React.FC = () => {
               <span>Information We Collect</span>
             </h2>
             <p>
-              To provide international certification standards and authenticated credentials, AICQB collects the following categories of information:
+              To provide international certification standards and authenticated credentials, AIICQB collects the following categories of information:
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-xs text-gray-600">
               <li><strong>Candidate Profile Data:</strong> Full legal name, email address, phone number, physical address, and unique candidate ID.</li>
               <li><strong>Academic & Professional Details:</strong> Educational background, job title, industry domain, and enrolled certification programs.</li>
               <li><strong>Examination Records:</strong> Exam start/end timestamps, question response logs, scores, grade metrics, and verification hash.</li>
-              <li><strong>Billing & Transaction Details:</strong> Invoices, payment transaction IDs, and Razorpay order identifiers (AICQB does not store sensitive card or bank details directly).</li>
+              <li><strong>Billing & Transaction Details:</strong> Invoices, payment transaction IDs, and Razorpay order identifiers (AIICQB does not store sensitive card or bank details directly).</li>
             </ul>
           </section>
 
@@ -80,7 +80,7 @@ export const PrivacyPolicy: React.FC = () => {
               <span>Public Certificate Verification Registry</span>
             </h2>
             <p>
-              To uphold global qualification standards, certificates issued by AICQB are public verifiable documents. Scanning the
+              To uphold global qualification standards, certificates issued by AIICQB are public verifiable documents. Scanning the
               QR code or querying the verification engine displays the candidate's name, certification title, credential number, issue date,
               and validation status. Candidates may request privacy masking of specific personal markers through their candidate portal settings.
             </p>

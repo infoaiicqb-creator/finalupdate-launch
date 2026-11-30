@@ -73,7 +73,7 @@ app.use((req, res, next) => {
 app.get(['/api/health', '/health'], (req, res) => {
   res.json({
     status: 'online',
-    platform: 'AICQB - AI International Certification & Qualification Board',
+    platform: 'AIICQB - AI International Certification & Qualification Board',
     version: '2026.1.0-PROD',
     timestamp: new Date().toISOString(),
   });
