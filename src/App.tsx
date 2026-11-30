@@ -33,6 +33,7 @@ const BlogInsights = lazy(() => import('./pages/public/BlogInsights').then(m => 
 const ContactUs = lazy(() => import('./pages/public/ContactUs').then(m => ({ default: m.ContactUs })));
 const Login = lazy(() => import('./pages/public/Login').then(m => ({ default: m.Login })));
 const SignUp = lazy(() => import('./pages/public/SignUp').then(m => ({ default: m.SignUp })));
+const ResetPassword = lazy(() => import('./pages/public/ResetPassword').then(m => ({ default: m.ResetPassword })));
 const TermsOfService = lazy(() => import('./pages/public/TermsOfService').then(m => ({ default: m.TermsOfService })));
 const PrivacyPolicy = lazy(() => import('./pages/public/PrivacyPolicy').then(m => ({ default: m.PrivacyPolicy })));
 const ExaminationCodeOfEthics = lazy(() => import('./pages/public/ExaminationCodeOfEthics').then(m => ({ default: m.ExaminationCodeOfEthics })));
@@ -224,6 +225,8 @@ export const App: React.FC = () => {
           <Route path="/signup" element={<SignUp />} />
           <Route path="/sign-up" element={<SignUp />} />
           <Route path="/register" element={<SignUp />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/forgot-password" element={<Login />} />
 
           {/* Aliases for direct URL navigation & refresh */}
           <Route path="/dashboard" element={<Navigate to="/portal/dashboard" replace />} />

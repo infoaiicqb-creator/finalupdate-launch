@@ -57,6 +57,8 @@ export const api = {
   sendOtp: (body: { email: string; fullName?: string }) => request('/auth/send-otp', { method: 'POST', body: JSON.stringify(body) }),
   verifyOtp: (body: { email: string; otp: string }) => request('/auth/verify-otp', { method: 'POST', body: JSON.stringify(body) }),
   forgotPassword: (email: string) => request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
+  resetPassword: (body: { email: string; newPassword: string; confirmPassword?: string }) =>
+    request('/auth/reset-password', { method: 'POST', body: JSON.stringify(body) }),
 
   // Certifications
   getCertifications: (params?: {

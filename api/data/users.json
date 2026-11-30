@@ -5,12 +5,12 @@
     "email": "admin@aicqb.org",
     "fullName": "Super Admin",
     "phoneNumber": "98765 00000",
-    "password": "$2b$10$YnelvbV8Mh541eUqtRM7Puc5b/2M3S4cgJ76zYTLYhZ6yVNV.j8x6",
+    "password": "$2b$10$cykilSN2eU9ZUBWFFt8A8eNcdc.yYTY7ZsvEJON8TQkyb3CZI9tKC",
     "role": "Super Admin",
     "status": "Active",
     "emailVerified": true,
     "createdAt": "2026-11-09T14:51:34.911Z",
-    "updatedAt": "2026-11-22T18:47:29.140Z"
+    "updatedAt": "2026-11-30T09:45:11.895Z"
   },
   {
     "uid": "mh19X2vDHzP3A6FemVoi14t8R2Y2",
@@ -90,5 +90,33 @@
     "emailVerified": false,
     "createdAt": "2026-11-30T08:25:24.538Z",
     "updatedAt": "2026-11-30T08:25:24.542Z"
+  },
+  {
+    "uid": "mIYmDPGqtqauFIeiP5xgAxUAIqH2",
+    "id": "mIYmDPGqtqauFIeiP5xgAxUAIqH2",
+    "email": "wanipushpak76@gmail.com",
+    "fullName": "pushpak wani",
+    "role": "Candidate",
+    "candidateId": "AICQB-1010046",
+    "phoneNumber": "",
+    "country": "India",
+    "status": "Active",
+    "emailVerified": true,
+    "createdAt": "2026-11-30T09:13:49.961Z",
+    "updatedAt": "2026-11-30T09:13:49.964Z"
+  },
+  {
+    "uid": "80CQPJzgkbbfXrtyijPKpkFkxoA2",
+    "id": "80CQPJzgkbbfXrtyijPKpkFkxoA2",
+    "email": "aaa@gmail.com",
+    "fullName": "aaa",
+    "role": "Candidate",
+    "candidateId": "AICQB-1008122",
+    "phoneNumber": "",
+    "country": "India",
+    "status": "Active",
+    "emailVerified": false,
+    "createdAt": "2026-11-30T09:16:36.051Z",
+    "updatedAt": "2026-11-30T09:16:36.054Z"
   }
 ]

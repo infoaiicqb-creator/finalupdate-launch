@@ -623,14 +623,94 @@ export async function verifyOtp(req, res) {
 export async function forgotPassword(req, res) {
   try {
     const { email } = req.body;
-    const user = db.findOne('users', u => u.email.toLowerCase() === (email || '').trim().toLowerCase());
-    // Always return success message for security, preventing account enumeration
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Email address is required.' });
+    }
+    const cleanEmail = email.trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid email address.' });
+    }
+
+    const user = db.findOne('users', u => u.email.toLowerCase() === cleanEmail);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        code: 'USER_NOT_FOUND',
+        message: 'No registered account found with this email address.',
+      });
+    }
+
+    // Try generating password reset link via Firebase Admin SDK if configured
+    let resetLink = null;
+    const adminAuth = getAuth();
+    if (adminAuth) {
+      try {
+        const actionCodeSettings = {
+          url: `${process.env.APP_URL || 'https://www.aiicqb.org'}/reset-password`,
+          handleCodeInApp: true,
+        };
+        resetLink = await adminAuth.generatePasswordResetLink(cleanEmail, actionCodeSettings);
+        console.log(`[Firebase Admin] Password reset link for ${cleanEmail}: ${resetLink}`);
+      } catch (fbErr) {
+        console.warn(`[Firebase Admin] generatePasswordResetLink note:`, fbErr.message);
+      }
+    }
+
+    logAudit(req, 'FORGOT_PASSWORD', 'Authentication', `Password reset link requested for: ${cleanEmail}`);
+
     return res.json({
       success: true,
-      message: 'If an account exists with this email address, a password reset link has been dispatched.',
+      message: `Password reset instructions have been dispatched to ${cleanEmail}. Please check your inbox.`,
+      resetLink: resetLink || undefined,
     });
   } catch (err) {
-    return res.status(500).json({ success: false, message: 'Failed to process request' });
+    console.error('Forgot password error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to process password reset request. Please try again.' });
+  }
+}
+
+export async function resetPassword(req, res) {
+  try {
+    const { email, newPassword, confirmPassword } = req.body;
+    if (!email || !newPassword) {
+      return res.status(400).json({ success: false, message: 'Email and new password are required.' });
+    }
+    const cleanEmail = email.trim().toLowerCase();
+    if (newPassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters in length.' });
+    }
+    if (confirmPassword && newPassword !== confirmPassword) {
+      return res.status(400).json({ success: false, message: 'Passwords do not match.' });
+    }
+
+    const user = db.findOne('users', u => u.email.toLowerCase() === cleanEmail);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'No registered account found with this email address.' });
+    }
+
+    // Securely hash password with bcrypt
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    db.updateDoc('users', user.id || user.uid, {
+      password: hashedPassword,
+      updatedAt: new Date().toISOString(),
+    });
+
+    // Synchronize password update with Firebase Firestore
+    syncDocToFirestore('users', user.id || user.uid, {
+      password: hashedPassword,
+      updatedAt: new Date().toISOString(),
+    }).catch(() => {});
+
+    logAudit(req, 'RESET_PASSWORD', 'Authentication', `Password reset completed for: ${cleanEmail}`);
+
+    return res.json({
+      success: true,
+      message: 'Password reset successful! You can now log in with your new credentials.',
+    });
+  } catch (err) {
+    console.error('Reset password error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to reset password. Please try again.' });
   }
 }
 

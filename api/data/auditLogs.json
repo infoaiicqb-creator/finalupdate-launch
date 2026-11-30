@@ -193,5 +193,57 @@
     "id": "auditLogs_1796028069332_car09",
     "createdAt": "2026-11-30T08:41:09.332Z",
     "updatedAt": "2026-11-30T08:41:09.332Z"
+  },
+  {
+    "userId": "system",
+    "userEmail": "system",
+    "userRole": "System",
+    "action": "FORGOT_PASSWORD",
+    "module": "Authentication",
+    "details": "Password reset link requested for: admin@aicqb.org",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-30T09:44:54.335Z",
+    "id": "auditLogs_1796031894340_7by80",
+    "createdAt": "2026-11-30T09:44:54.340Z",
+    "updatedAt": "2026-11-30T09:44:54.340Z"
+  },
+  {
+    "userId": "system",
+    "userEmail": "system",
+    "userRole": "System",
+    "action": "RESET_PASSWORD",
+    "module": "Authentication",
+    "details": "Password reset completed for: admin@aicqb.org",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-30T09:45:11.901Z",
+    "id": "auditLogs_1796031911903_2dfct",
+    "createdAt": "2026-11-30T09:45:11.903Z",
+    "updatedAt": "2026-11-30T09:45:11.903Z"
+  },
+  {
+    "userId": "system",
+    "userEmail": "system",
+    "userRole": "System",
+    "action": "LOGIN",
+    "module": "Authentication",
+    "details": "User logged in: admin@aicqb.org (Super Admin)",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-30T09:45:12.144Z",
+    "id": "auditLogs_1796031912146_5jj4r",
+    "createdAt": "2026-11-30T09:45:12.146Z",
+    "updatedAt": "2026-11-30T09:45:12.146Z"
+  },
+  {
+    "userId": "system",
+    "userEmail": "system",
+    "userRole": "System",
+    "action": "LOGIN",
+    "module": "Authentication",
+    "details": "User logged in: admin@aicqb.org (Super Admin)",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-30T09:47:04.811Z",
+    "id": "auditLogs_1796032024812_bl2x4",
+    "createdAt": "2026-11-30T09:47:04.813Z",
+    "updatedAt": "2026-11-30T09:47:04.813Z"
   }
 ]
