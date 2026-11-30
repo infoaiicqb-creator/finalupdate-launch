@@ -416,8 +416,8 @@ export const SelectExamLevelModal: React.FC<SelectExamLevelModalProps> = ({
           </div>
         )}
 
-        {/* 4 Feature Strip Icons with Dividers */}
-        <div className="mt-3 pt-2.5 border-t border-slate-100 grid grid-cols-4 divide-x divide-slate-200 text-center">
+        {/* 4 Feature Strip Icons */}
+        <div className="mt-3 pt-2.5 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-0 sm:divide-x divide-slate-200 text-center">
           <div className="px-1 space-y-0.5">
             <div className="w-5 h-5 mx-auto text-[#F47716] flex items-center justify-center">
               <ShieldCheck className="w-4 h-4 stroke-[2.2]" />

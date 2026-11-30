@@ -220,38 +220,39 @@ export const CandidateCertifications: React.FC = () => {
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-[#10264B]">Certifications</h1>
           <p className="text-xs text-gray-500 mt-0.5">
-            Explore and enroll in AICQB professional certifications.
+            Explore and enroll in AIICQB professional certifications.
           </p>
         </div>
       </div>
 
       {/* Real-time Enrolled & Exam Added Alert Banner */}
       {enrolledSuccessBanner && (
-        <div className="bg-emerald-50 border border-emerald-300 rounded-xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+        <div className="bg-emerald-50 border border-emerald-300 rounded-2xl sm:rounded-xl p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center space-x-3">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0 mt-0.5 sm:mt-0">
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <div>
               <p className="text-sm font-bold text-emerald-950">
                 Payment Confirmed & Exam Scheduled!
               </p>
-              <p className="text-xs text-emerald-800">
+              <p className="text-xs text-emerald-800 leading-relaxed mt-0.5">
                 You are enrolled in <span className="font-bold">{enrolledSuccessBanner.name} ({enrolledSuccessBanner.code})</span>. The examination has been automatically added to your <strong>My Exams</strong> section!
               </p>
             </div>
           </div>
-          <div className="flex items-center space-x-2 flex-shrink-0">
+          <div className="flex items-center space-x-2 flex-shrink-0 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-emerald-200">
             <button
               onClick={() => navigate('/portal/exams')}
-              className="px-4 py-2 bg-[#10264B] hover:bg-[#1E3A6E] text-white text-xs font-bold rounded-lg shadow-sm transition-all flex items-center space-x-1.5 cursor-pointer"
+              className="flex-1 sm:flex-initial px-4 py-2.5 sm:py-2 bg-[#10264B] hover:bg-[#1E3A6E] text-white text-xs font-bold rounded-xl sm:rounded-lg shadow-sm transition-all flex items-center justify-center space-x-1.5 cursor-pointer"
             >
               <span>View in My Exams</span>
               <ChevronRight className="w-4 h-4 text-[#F47716]" />
             </button>
             <button
               onClick={() => setEnrolledSuccessBanner(null)}
-              className="p-1.5 text-emerald-700 hover:text-emerald-900 rounded-lg cursor-pointer"
+              className="p-2 sm:p-1.5 text-emerald-700 hover:text-emerald-900 rounded-lg cursor-pointer"
+              aria-label="Dismiss banner"
             >
               <X className="w-4 h-4" />
             </button>
@@ -260,22 +261,22 @@ export const CandidateCertifications: React.FC = () => {
       )}
 
       {/* Search and Filters matching Image 2 #3 */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row gap-3">
+      <div className="bg-white rounded-2xl sm:rounded-xl border border-gray-200 p-3.5 sm:p-4 shadow-sm space-y-3 sm:space-y-4">
+        <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
+            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5 sm:top-3" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search certifications by name, code, domain..."
-              className="w-full pl-10 pr-3.5 py-2 text-xs bg-slate-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#F47716]"
+              className="w-full pl-10 pr-3.5 py-2.5 sm:py-2 text-xs sm:text-sm bg-slate-50 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-1 focus:ring-[#F47716]"
             />
           </div>
           <select
             value={selectedDomain}
             onChange={(e) => setSelectedDomain(e.target.value)}
-            className="px-3.5 py-2 text-xs bg-slate-50 border border-gray-300 rounded-lg focus:outline-none font-medium text-gray-700 sm:w-64 cursor-pointer"
+            className="px-3.5 py-2.5 sm:py-2 text-xs sm:text-sm bg-slate-50 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none font-medium text-gray-700 sm:w-64 cursor-pointer"
           >
             {domainOptions.map((d) => (
               <option key={d} value={d}>
@@ -285,11 +286,11 @@ export const CandidateCertifications: React.FC = () => {
           </select>
         </div>
 
-        {/* Tab Pills matching Image 2 #3 - 100% Dynamic Counts & Real Filtering */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
+        {/* Tab Pills with horizontal touch scroll */}
+        <div className="flex items-center gap-2 pt-2 border-t border-gray-100 overflow-x-auto no-scrollbar flex-nowrap whitespace-nowrap pb-1">
           <button
             onClick={() => setActiveTab('all')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeTab === 'all'
+            className={`flex-shrink-0 px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer ${activeTab === 'all'
               ? 'bg-[#F47716] text-white shadow-sm'
               : 'bg-slate-100 text-gray-600 hover:bg-slate-200'
               }`}
@@ -298,7 +299,7 @@ export const CandidateCertifications: React.FC = () => {
           </button>
           <button
             onClick={() => setActiveTab('enrolled')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 ${activeTab === 'enrolled'
+            className={`flex-shrink-0 px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 ${activeTab === 'enrolled'
               ? 'bg-[#10264B] text-white shadow-sm'
               : 'bg-slate-100 text-gray-600 hover:bg-slate-200'
               }`}
@@ -313,7 +314,7 @@ export const CandidateCertifications: React.FC = () => {
           </button>
           <button
             onClick={() => setActiveTab('completed')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 ${activeTab === 'completed'
+            className={`flex-shrink-0 px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 ${activeTab === 'completed'
               ? 'bg-emerald-700 text-white shadow-sm'
               : 'bg-slate-100 text-gray-600 hover:bg-slate-200'
               }`}
@@ -328,11 +329,11 @@ export const CandidateCertifications: React.FC = () => {
           </button>
 
           {/* Level of Exam Button */}
-          <div className="relative">
+          <div className="relative flex-shrink-0">
             <button
               type="button"
               onClick={() => setShowLevelMenu(!showLevelMenu)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 border shadow-2xs ${selectedLevelFilter !== 'All'
+              className={`px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 border shadow-2xs ${selectedLevelFilter !== 'All'
                 ? 'bg-gradient-to-r from-[#F47716] to-[#FF8C38] text-white border-orange-600'
                 : 'bg-slate-100 text-[#10264B] border-slate-200 hover:bg-slate-200'
                 }`}
@@ -356,7 +357,7 @@ export const CandidateCertifications: React.FC = () => {
                   className="fixed inset-0 z-20"
                   onClick={() => setShowLevelMenu(false)}
                 />
-                <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-64 bg-white rounded-xl shadow-xl border border-gray-200 p-2 z-30 animate-scaleUp">
+                <div className="absolute right-0 sm:left-auto sm:right-0 mt-1.5 w-64 max-w-[calc(100vw-2.5rem)] bg-white rounded-xl shadow-xl border border-gray-200 p-2 z-30 animate-scaleUp">
                   <div className="px-2.5 py-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider flex items-center justify-between border-b border-gray-100 pb-1.5">
                     <span>Filter by Exam Level</span>
                     {selectedLevelFilter !== 'All' && (
@@ -535,28 +536,28 @@ export const CandidateCertifications: React.FC = () => {
             return (
               <div
                 key={cert.id}
-                className={`bg-white rounded-xl border p-5 shadow-xs hover:shadow-md transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 ${completed
+                className={`bg-white rounded-2xl sm:rounded-xl border p-4 sm:p-5 shadow-xs hover:shadow-md transition-all flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4 ${completed
                   ? 'border-emerald-200 bg-emerald-50/10'
                   : enrolled
                     ? 'border-blue-200 bg-blue-50/10'
                     : 'border-gray-200'
                   }`}
               >
-                <div className="flex items-start space-x-4">
+                <div className="flex items-start space-x-3 sm:space-x-4">
                   <div
-                    className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${completed
+                    className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5 sm:mt-0 ${completed
                       ? 'bg-emerald-100 text-emerald-700'
                       : enrolled
                         ? 'bg-blue-100 text-[#10264B]'
                         : 'bg-slate-100 text-[#10264B]'
                       }`}
                   >
-                    <Award className="w-6 h-6 text-[#F47716]" />
+                    <Award className="w-5 h-5 sm:w-6 sm:h-6 text-[#F47716]" />
                   </div>
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-bold text-[#10264B]">{cert.name}</h3>
-                      <span className="text-[11px] font-mono text-gray-500 font-semibold">
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                      <h3 className="text-sm sm:text-base font-bold text-[#10264B] leading-snug">{cert.name}</h3>
+                      <span className="text-[10px] sm:text-[11px] font-mono text-gray-500 font-semibold">
                         ({cert.code})
                       </span>
                       {completed ? (
@@ -585,141 +586,146 @@ export const CandidateCertifications: React.FC = () => {
                 </div>
 
                 {/* Right Side: Level, Price & Action */}
-                <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100">
-                  {enrolled ? (
-                    <div
-                      title="Enrolled & Paid Exam Level (Locked)"
-                      className={`px-2.5 py-1 text-[11px] font-bold rounded-md border flex items-center space-x-1.5 shadow-2xs cursor-default ${lockedPaidLevel.toLowerCase().includes('foundation')
-                        ? 'bg-blue-50 text-blue-700 border-blue-200'
-                        : lockedPaidLevel.toLowerCase().includes('advanced') || lockedPaidLevel.toLowerCase().includes('expert')
-                          ? 'bg-purple-50 text-purple-700 border-purple-200'
-                          : 'bg-orange-50 text-orange-700 border-orange-200'
-                        }`}
-                    >
-                      <GraduationCap className={`w-3.5 h-3.5 ${lockedPaidLevel.toLowerCase().includes('foundation')
-                        ? 'text-blue-600'
-                        : lockedPaidLevel.toLowerCase().includes('advanced') || lockedPaidLevel.toLowerCase().includes('expert')
-                          ? 'text-purple-600'
-                          : 'text-[#F47716]'
-                        }`} />
-                      <span>{lockedPaidLevel}</span>
-                    </div>
-                  ) : completed ? (
-                    <div
-                      title="Completed Credential Level"
-                      className="px-2.5 py-1 bg-emerald-50 text-emerald-800 text-[11px] font-bold rounded-md border border-emerald-300 flex items-center space-x-1.5 shadow-2xs cursor-default"
-                    >
-                      <GraduationCap className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>{matchedCertificate?.credentialLevel || matchedCertificate?.certificationLevel || cert.level}</span>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setInitialLevelModalId(
-                          selectedLevelFilter !== 'All' ? selectedLevelFilter : 'professional'
-                        );
-                        setSelectedForLevelModal(cert);
-                      }}
-                      title="Click to view or choose exam level"
-                      className={`px-2.5 py-1 text-[11px] font-semibold rounded-md border flex items-center space-x-1 transition-colors cursor-pointer ${(selectedLevelFilter === 'foundation')
-                        ? 'bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200'
-                        : (selectedLevelFilter === 'advanced' || selectedLevelFilter === 'expert')
-                          ? 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200'
-                          : 'bg-orange-50 hover:bg-orange-100 text-orange-700 border-orange-200'
-                        }`}
-                    >
-                      <GraduationCap className={`w-3.5 h-3.5 ${(selectedLevelFilter === 'foundation')
-                        ? 'text-blue-600'
-                        : (selectedLevelFilter === 'advanced' || selectedLevelFilter === 'expert')
-                          ? 'text-purple-600'
-                          : 'text-[#F47716]'
-                        }`} />
-                      <span>
-                        {selectedLevelFilter === 'foundation'
-                          ? 'Foundation Level'
-                          : selectedLevelFilter === 'professional'
-                            ? 'Professional Level'
-                            : (selectedLevelFilter === 'advanced' || selectedLevelFilter === 'expert')
-                              ? 'Expert Level'
-                              : cert.level || 'Professional Level'}
-                      </span>
-                    </button>
-                  )}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between sm:justify-end gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100">
+                  <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
+                    {enrolled ? (
+                      <div
+                        title="Enrolled & Paid Exam Level (Locked)"
+                        className={`px-2.5 py-1 text-[11px] font-bold rounded-md border flex items-center space-x-1.5 shadow-2xs cursor-default ${lockedPaidLevel.toLowerCase().includes('foundation')
+                          ? 'bg-blue-50 text-blue-700 border-blue-200'
+                          : lockedPaidLevel.toLowerCase().includes('advanced') || lockedPaidLevel.toLowerCase().includes('expert')
+                            ? 'bg-purple-50 text-purple-700 border-purple-200'
+                            : 'bg-orange-50 text-orange-700 border-orange-200'
+                          }`}
+                      >
+                        <GraduationCap className={`w-3.5 h-3.5 ${lockedPaidLevel.toLowerCase().includes('foundation')
+                          ? 'text-blue-600'
+                          : lockedPaidLevel.toLowerCase().includes('advanced') || lockedPaidLevel.toLowerCase().includes('expert')
+                            ? 'text-purple-600'
+                            : 'text-[#F47716]'
+                          }`} />
+                        <span>{lockedPaidLevel}</span>
+                      </div>
+                    ) : completed ? (
+                      <div
+                        title="Completed Credential Level"
+                        className="px-2.5 py-1 bg-emerald-50 text-emerald-800 text-[11px] font-bold rounded-md border border-emerald-300 flex items-center space-x-1.5 shadow-2xs cursor-default"
+                      >
+                        <GraduationCap className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>{matchedCertificate?.credentialLevel || matchedCertificate?.certificationLevel || cert.level}</span>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInitialLevelModalId(
+                            selectedLevelFilter !== 'All' ? selectedLevelFilter : 'professional'
+                          );
+                          setSelectedForLevelModal(cert);
+                        }}
+                        title="Click to view or choose exam level"
+                        className={`px-2.5 py-1 text-[11px] font-semibold rounded-md border flex items-center space-x-1 transition-colors cursor-pointer ${(selectedLevelFilter === 'foundation')
+                          ? 'bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200'
+                          : (selectedLevelFilter === 'advanced' || selectedLevelFilter === 'expert')
+                            ? 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200'
+                            : 'bg-orange-50 hover:bg-orange-100 text-orange-700 border-orange-200'
+                          }`}
+                      >
+                        <GraduationCap className={`w-3.5 h-3.5 ${(selectedLevelFilter === 'foundation')
+                          ? 'text-blue-600'
+                          : (selectedLevelFilter === 'advanced' || selectedLevelFilter === 'expert')
+                            ? 'text-purple-600'
+                            : 'text-[#F47716]'
+                          }`} />
+                        <span>
+                          {selectedLevelFilter === 'foundation'
+                            ? 'Foundation Level'
+                            : selectedLevelFilter === 'professional'
+                              ? 'Professional Level'
+                              : (selectedLevelFilter === 'advanced' || selectedLevelFilter === 'expert')
+                                ? 'Expert Level'
+                                : cert.level || 'Professional Level'}
+                        </span>
+                      </button>
+                    )}
 
-                  <div className="text-right">
-                    <span className="text-base font-black text-[#10264B]">
-                      ₹{
-                        (enrolled
-                          ? (enrollment?.amount || cert.examFee || 9999)
-                          : selectedLevelFilter === 'foundation'
-                            ? 4500
-                            : selectedLevelFilter === 'expert'
-                              ? 13999
-                              : (cert.examFee || 9999)
-                        ).toLocaleString('en-IN')
-                      }
-                    </span>
+                    <div className="text-right">
+                      <span className="text-[10px] text-gray-400 sm:hidden block font-medium">Exam Fee</span>
+                      <span className="text-base sm:text-lg font-black text-[#10264B]">
+                        ₹{
+                          (enrolled
+                            ? (enrollment?.amount || cert.examFee || 9999)
+                            : selectedLevelFilter === 'foundation'
+                              ? 4500
+                              : selectedLevelFilter === 'expert'
+                                ? 13999
+                                : (cert.examFee || 9999)
+                          ).toLocaleString('en-IN')
+                        }
+                      </span>
+                    </div>
                   </div>
 
-                  {/* Dynamic Action Button depending on Candidate Status */}
-                  {completed ? (
-                    <button
-                      onClick={() => {
-                        const loggedName = user?.fullName || candidate?.fullName || 'Candidate';
-                        const loggedId = user?.candidateId || candidate?.candidateId || 'AICQB-CAND';
-                        const targetCert = matchedCertificate || {
-                          id: `cert_view_${cert.id}`,
-                          certificateNo: `AICQB-${cert.code.replace(/[^A-Z]/g, '')}-2026-001248`,
-                          candidateName: loggedName,
-                          candidateId: loggedId,
-                          certificationId: cert.id,
-                          certificationName: cert.name,
-                          certificationCode: cert.code,
-                          credentialLevel: cert.level,
-                          grade: 'Grade A+ (Distinction)',
-                          score: 90,
-                          status: 'Issued',
-                          issueDateFormatted: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-                          validUntilFormatted: new Date(Date.now() + 86400000 * 365 * 3).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-                          verificationUrl: `${window.location.origin}/verify?id=${encodeURIComponent(`AICQB-${cert.code.replace(/[^A-Z]/g, '')}-2026-001248`)}`,
-                        };
-                        setSelectedCertificateModal({
-                          ...targetCert,
-                          candidateName: loggedName || targetCert.candidateName,
-                          candidateId: loggedId || targetCert.candidateId,
-                        } as any);
-                      }}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shadow-sm transition-all flex items-center space-x-1 cursor-pointer"
-                    >
-                      <FileCheck2 className="w-3.5 h-3.5" />
-                      <span>View Certificate &gt;</span>
-                    </button>
-                  ) : enrolled ? (
-                    <button
-                      onClick={() => {
-                        navigate(`/portal/exams?level=${encodeURIComponent(lockedPaidLevel)}`, {
-                          state: { level: lockedPaidLevel, certificationCode: cert.code }
-                        });
-                      }}
-                      className="px-4 py-2 bg-[#10264B] hover:bg-[#1E3A6E] text-white font-bold text-xs rounded-lg shadow-sm transition-all flex items-center space-x-1 cursor-pointer"
-                    >
-                      <CalendarCheck className="w-3.5 h-3.5 text-[#F47716]" />
-                      <span>Schedule Exam &gt;</span>
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => {
-                        setInitialLevelModalId(
-                          selectedLevelFilter !== 'All' ? selectedLevelFilter : 'professional'
-                        );
-                        setSelectedForLevelModal(cert);
-                      }}
-                      className="px-4 py-2 bg-[#F47716] hover:bg-[#DC660E] text-white font-bold text-xs rounded-lg shadow-sm transition-all cursor-pointer"
-                    >
-                      Enroll Now &gt;
-                    </button>
-                  )}
+                  {/* Dynamic Action Button depending on Candidate Status (full-width on mobile) */}
+                  <div className="w-full sm:w-auto">
+                    {completed ? (
+                      <button
+                        onClick={() => {
+                          const loggedName = user?.fullName || candidate?.fullName || 'Candidate';
+                          const loggedId = user?.candidateId || candidate?.candidateId || 'AICQB-CAND';
+                          const targetCert = matchedCertificate || {
+                            id: `cert_view_${cert.id}`,
+                            certificateNo: `AICQB-${cert.code.replace(/[^A-Z]/g, '')}-2026-001248`,
+                            candidateName: loggedName,
+                            candidateId: loggedId,
+                            certificationId: cert.id,
+                            certificationName: cert.name,
+                            certificationCode: cert.code,
+                            credentialLevel: cert.level,
+                            grade: 'Grade A+ (Distinction)',
+                            score: 90,
+                            status: 'Issued',
+                            issueDateFormatted: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+                            validUntilFormatted: new Date(Date.now() + 86400000 * 365 * 3).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+                            verificationUrl: `${window.location.origin}/verify?id=${encodeURIComponent(`AICQB-${cert.code.replace(/[^A-Z]/g, '')}-2026-001248`)}`,
+                          };
+                          setSelectedCertificateModal({
+                            ...targetCert,
+                            candidateName: loggedName || targetCert.candidateName,
+                            candidateId: loggedId || targetCert.candidateId,
+                          } as any);
+                        }}
+                        className="w-full sm:w-auto px-4 py-2.5 sm:py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl sm:rounded-lg shadow-sm transition-all flex items-center justify-center space-x-1 cursor-pointer"
+                      >
+                        <FileCheck2 className="w-3.5 h-3.5" />
+                        <span>View Certificate &gt;</span>
+                      </button>
+                    ) : enrolled ? (
+                      <button
+                        onClick={() => {
+                          navigate(`/portal/exams?level=${encodeURIComponent(lockedPaidLevel)}`, {
+                            state: { level: lockedPaidLevel, certificationCode: cert.code }
+                          });
+                        }}
+                        className="w-full sm:w-auto px-4 py-2.5 sm:py-2 bg-[#10264B] hover:bg-[#1E3A6E] text-white font-bold text-xs rounded-xl sm:rounded-lg shadow-sm transition-all flex items-center justify-center space-x-1 cursor-pointer"
+                      >
+                        <CalendarCheck className="w-3.5 h-3.5 text-[#F47716]" />
+                        <span>Schedule Exam &gt;</span>
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          setInitialLevelModalId(
+                            selectedLevelFilter !== 'All' ? selectedLevelFilter : 'professional'
+                          );
+                          setSelectedForLevelModal(cert);
+                        }}
+                        className="w-full sm:w-auto px-4 py-2.5 sm:py-2 bg-[#F47716] hover:bg-[#DC660E] text-white font-bold text-xs rounded-xl sm:rounded-lg shadow-sm transition-all flex items-center justify-center cursor-pointer"
+                      >
+                        Enroll Now &gt;
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             );

@@ -91,37 +91,37 @@ export const Certifications: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6 sm:space-y-8">
       {/* Title */}
       <div className="text-center max-w-2xl mx-auto space-y-2">
-        <h1 className="text-3xl font-extrabold text-[#10264B]">Explore Our Certifications</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#10264B]">Explore Our Certifications</h1>
         <p className="text-xs sm:text-sm text-gray-500">
           Industry-aligned professional certifications for IT, AI, Testing, Data and more.
         </p>
       </div>
 
       {/* Search & Domain Filter Bar */}
-      <div className="space-y-4">
+      <div className="space-y-3 sm:space-y-4">
         <div className="relative max-w-2xl mx-auto">
-          <Search className="w-5 h-5 text-gray-400 absolute left-4 top-3.5" />
+          <Search className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-gray-400 absolute left-3.5 sm:left-4 top-3 sm:top-3.5" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search certifications (e.g., Playwright, AI, Testing, Cloud)..."
-            className="w-full pl-12 pr-4 py-3 bg-white border border-gray-300 rounded-xl shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-[#F47716]"
+            className="w-full pl-10 sm:pl-12 pr-4 py-2.5 sm:py-3 bg-white border border-gray-300 rounded-xl shadow-sm text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#F47716]"
           />
         </div>
 
-        {/* Filter Pills matching Image 3 #3 */}
-        <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+        {/* Filter Pills with horizontal scroll on mobile */}
+        <div className="flex items-center sm:justify-center gap-2 pt-1 sm:pt-2 overflow-x-auto no-scrollbar flex-nowrap whitespace-nowrap px-1 pb-1">
           {domainTabs.map((tab) => {
             const active = selectedDomain === tab.value;
             return (
               <button
                 key={tab.value}
                 onClick={() => setSelectedDomain(tab.value)}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                className={`flex-shrink-0 px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
                   active
                     ? 'bg-[#F47716] text-white shadow-sm'
                     : 'bg-white border border-gray-300 text-gray-600 hover:border-gray-400'
@@ -141,7 +141,7 @@ export const Certifications: React.FC = () => {
           <p className="text-xs text-gray-500 mt-2">Loading certification catalog...</p>
         </div>
       ) : certifications.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center max-w-md mx-auto space-y-3">
+        <div className="bg-white rounded-2xl sm:rounded-xl border border-gray-200 p-8 sm:p-12 text-center max-w-md mx-auto space-y-3">
           <Award className="w-12 h-12 text-gray-300 mx-auto" />
           <h3 className="font-bold text-gray-700">No certifications found</h3>
           <p className="text-xs text-gray-500">Try adjusting your search terms or selecting a different category filter.</p>
@@ -156,13 +156,13 @@ export const Certifications: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {certifications.map((cert) => (
             <div
               key={cert.id}
-              className="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all p-6 flex flex-col justify-between"
+              className="bg-white rounded-2xl sm:rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all p-4 sm:p-6 flex flex-col justify-between"
             >
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold px-2.5 py-1 bg-orange-50 text-[#F47716] rounded-md font-mono">
                     {cert.code}
@@ -173,7 +173,7 @@ export const Certifications: React.FC = () => {
                 </div>
 
                 <div>
-                  <h3 className="text-base font-bold text-[#10264B] leading-snug">{cert.name}</h3>
+                  <h3 className="text-sm sm:text-base font-bold text-[#10264B] leading-snug">{cert.name}</h3>
                   <p className="text-xs text-gray-500 mt-1.5 line-clamp-2">{cert.description}</p>
                 </div>
 
@@ -189,21 +189,21 @@ export const Certifications: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-6 mt-4 border-t border-gray-100 flex items-center justify-between">
+              <div className="pt-4 sm:pt-6 mt-4 border-t border-gray-100 flex items-center justify-between gap-2">
                 <div>
                   <span className="text-[10px] text-gray-400 block font-medium">Exam Fee</span>
-                  <span className="text-xl font-black text-[#10264B]">₹{cert.examFee.toLocaleString('en-IN')}</span>
+                  <span className="text-lg sm:text-xl font-black text-[#10264B]">₹{cert.examFee.toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Link
                     to={`/certifications/${cert.code || cert.id}`}
-                    className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-md transition-colors"
+                    className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl sm:rounded-md transition-colors"
                   >
                     Details
                   </Link>
                   <button
                     onClick={() => handleEnrollClick(cert)}
-                    className="px-4 py-2 bg-[#F47716] hover:bg-[#DC660E] text-white font-bold text-xs rounded-md shadow-sm transition-colors cursor-pointer flex items-center space-x-1"
+                    className="px-3.5 sm:px-4 py-2 bg-[#F47716] hover:bg-[#DC660E] text-white font-bold text-xs rounded-xl sm:rounded-md shadow-sm transition-colors cursor-pointer flex items-center space-x-1"
                   >
                     <span>Enroll Now &gt;</span>
                   </button>
