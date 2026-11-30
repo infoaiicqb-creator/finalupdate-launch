@@ -102,20 +102,23 @@ export const CandidateDashboard: React.FC = () => {
       {/* MOBILE SCREEN LAYOUT (< md) - EXACT MATCH FOR USER REFERENCE */}
       {/* ============================================================ */}
       <div className="md:hidden space-y-4 relative w-full overflow-y-auto">
-        {/* Candidate Profile Welcome Card matching Screenshot */}
-        <div className="bg-white rounded-2xl p-4 border border-gray-100/80 shadow-[0_4px_18px_rgba(0,0,0,0.04)] flex items-center space-x-3.5">
-          <div className="w-12 h-12 rounded-full bg-[#10264B] flex items-center justify-center text-white flex-shrink-0 shadow-inner overflow-hidden">
+        {/* Candidate Profile Welcome Card with Background Image */}
+        <div
+          className="rounded-2xl p-4 border border-orange-100/80 shadow-[0_4px_18px_rgba(0,0,0,0.04)] flex items-center space-x-3.5 bg-cover bg-right relative overflow-hidden"
+          style={{ backgroundImage: `url('/candidate-welcome-bg.jpg')` }}
+        >
+          <div className="w-12 h-12 rounded-full bg-[#10264B] flex items-center justify-center text-white flex-shrink-0 shadow-md ring-2 ring-white/90 overflow-hidden z-10">
             {candidate?.photoUrl || user?.photoUrl ? (
               <img src={candidate?.photoUrl || user?.photoUrl} alt="Avatar" className="w-full h-full object-cover" />
             ) : (
               <User className="w-6 h-6 text-slate-200" />
             )}
           </div>
-          <div>
+          <div className="z-10">
             <h2 className="text-[17px] font-bold text-[#10264B] leading-tight">
               Hello, {displayName}
             </h2>
-            <p className="text-xs text-gray-500 font-medium mt-0.5">
+            <p className="text-xs text-gray-600 font-medium mt-0.5">
               Candidate Portal
             </p>
           </div>
@@ -262,14 +265,19 @@ export const CandidateDashboard: React.FC = () => {
       {/* DESKTOP SCREEN LAYOUT (>= md) - FULL POWER USER DASHBOARD     */}
       {/* ============================================================ */}
       <div className="hidden md:block space-y-6">
-        {/* Welcome Banner matching Image 2 #1 */}
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black text-[#10264B]">
-            Welcome Back, {displayName}
-          </h1>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Manage your certifications, exams, learning and certificates in one place.
-          </p>
+        {/* Welcome Banner with Uploaded Background */}
+        <div
+          className="rounded-2xl p-6 sm:p-7 border border-orange-100/70 shadow-sm bg-cover bg-right bg-no-repeat relative overflow-hidden flex items-center justify-between"
+          style={{ backgroundImage: `url('/candidate-welcome-bg.jpg')` }}
+        >
+          <div className="space-y-1 z-10 max-w-xl">
+            <h1 className="text-xl sm:text-2xl font-black text-[#10264B] tracking-tight">
+              Welcome Back, {displayName}
+            </h1>
+            <p className="text-xs text-gray-600 font-medium">
+              Manage your certifications, exams, learning and certificates in one place.
+            </p>
+          </div>
         </div>
 
         {/* 4 Top Stat Cards matching Image 2 #1 */}
