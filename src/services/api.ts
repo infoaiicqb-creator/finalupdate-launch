@@ -75,8 +75,8 @@ export const api = {
   },
   getCertificationById: (id: string) => request(`/certifications/${id}`),
   getCandidateCertificationStatus: () => request('/certifications/candidate-status'),
-  enrollCertification: (certificationId: string) =>
-    request('/certifications/enroll', { method: 'POST', body: JSON.stringify({ certificationId }) }),
+  enrollCertification: (certificationId: string, extraData?: any) =>
+    request('/certifications/enroll', { method: 'POST', body: JSON.stringify({ certificationId, ...extraData }) }),
 
   // Payments (Razorpay)
   createPaymentOrder: (payload: {
@@ -93,11 +93,35 @@ export const api = {
     const body = typeof payload === 'string' ? { certificationId: payload, planType } : payload;
     return request('/payment/create-order', { method: 'POST', body: JSON.stringify(body) });
   },
-  verifyPayment: (payload: { razorpayOrderId: string; razorpayPaymentId: string; razorpaySignature: string; paymentId: string }) =>
-    request('/payment/verify', { method: 'POST', body: JSON.stringify(payload) }),
+  verifyPayment: (payload: {
+    razorpayOrderId: string;
+    razorpayPaymentId: string;
+    razorpaySignature: string;
+    paymentId: string;
+    certificationId?: string;
+    certificationName?: string;
+    certificationCode?: string;
+    certificationLevel?: string;
+    candidateName?: string;
+    candidateEmail?: string;
+    candidatePhone?: string;
+    amount?: number;
+    currency?: string;
+  }) => request('/payment/verify', { method: 'POST', body: JSON.stringify(payload) }),
   checkPaymentStatus: (paymentId: string) => request(`/payment/status/${paymentId}`),
-  triggerTestQrScan: (payload: { paymentId?: string; orderId?: string }) =>
-    request('/payment/test-qr-scan', { method: 'POST', body: JSON.stringify(payload) }),
+  triggerTestQrScan: (payload: {
+    paymentId?: string;
+    orderId?: string;
+    certificationId?: string;
+    certificationName?: string;
+    certificationCode?: string;
+    certificationLevel?: string;
+    candidateName?: string;
+    candidateEmail?: string;
+    candidatePhone?: string;
+    amount?: number;
+    currency?: string;
+  }) => request('/payment/test-qr-scan', { method: 'POST', body: JSON.stringify(payload) }),
   getCandidatePayments: (candidateId: string) => request(`/payments/candidate/${candidateId}`),
   getPaymentById: (paymentId: string) => request(`/payments/${paymentId}`),
 

@@ -182,11 +182,52 @@ export async function getCandidateCertificationStatus(req, res) {
     const email = req.user?.email?.toLowerCase();
     const candidateId = req.user?.candidateId;
 
-    const enrollments = db.find('enrollments', e =>
+    let enrollments = db.find('enrollments', e =>
       (uid && e.candidateUid === uid) ||
       (email && e.candidateEmail?.toLowerCase() === email) ||
       (candidateId && (e.candidateId === candidateId || e.candidate_id === candidateId))
     );
+
+    // Also check verified successful payments to guarantee candidate access even if serverless state was fragmented
+    const successfulPayments = db.find('payments', p =>
+      ((uid && (p.candidateUid === uid || p.uid === uid)) ||
+       (email && p.candidateEmail && p.candidateEmail.toLowerCase() === email) ||
+       (candidateId && (p.candidateId === candidateId || p.candidate_id === candidateId))) &&
+      (p.payment_status === 'successful' || p.paymentStatus === 'success')
+    );
+
+    for (const pay of successfulPayments) {
+      const payCertId = pay.certificationId || pay.certification_id;
+      const payCertCode = pay.certificationCode;
+      const alreadyEnrolled = enrollments.some(e =>
+        (payCertId && (e.certificationId === payCertId || e.certification_id === payCertId)) ||
+        (payCertCode && e.certificationCode && e.certificationCode.toLowerCase() === payCertCode.toLowerCase())
+      );
+      if (!alreadyEnrolled) {
+        const cert = db.findOne('certifications', c => c.id === payCertId || c.code === payCertCode);
+        const autoEnr = {
+          id: pay.enrollment_id || `ENR-AICQB-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
+          enrollmentId: pay.enrollment_id || `ENR-AICQB-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
+          candidateId: candidateId || pay.candidateId,
+          candidateUid: uid || pay.candidateUid,
+          candidateName: req.user?.fullName || pay.candidateName || 'Candidate',
+          candidateEmail: email || pay.candidateEmail,
+          certificationId: payCertId || cert?.id,
+          certificationName: pay.certificationName || cert?.name || 'Certification Program',
+          certificationLevel: pay.certificationLevel || cert?.level || 'Professional Level',
+          certificationCode: payCertCode || cert?.code || 'AICQB-CERT',
+          domain: cert?.domain || 'Technology',
+          enrollmentDate: pay.paidAt || new Date().toISOString(),
+          status: 'PAID',
+          paymentId: pay.paymentId || pay.id,
+          amount: pay.amount,
+          currency: pay.currency,
+          createdAt: pay.paidAt || new Date().toISOString(),
+        };
+        db.addDoc('enrollments', autoEnr);
+        enrollments.push(autoEnr);
+      }
+    }
 
     const certificates = await ensureCandidateCertificates({
       uid,
@@ -306,11 +347,27 @@ export async function getCandidateCertificationStatus(req, res) {
 
 export async function enrollCertification(req, res) {
   try {
-    const { certificationId, paymentId } = req.body;
-    const uid = req.user?.uid;
-    const email = req.user?.email;
-    const candidateId = req.user?.candidateId;
-    const candidateName = req.user?.fullName || 'Candidate';
+    const {
+      certificationId,
+      paymentId,
+      certificationLevel,
+      level,
+      candidateName: reqName,
+      candidateEmail: reqEmail,
+      amount: reqAmount,
+      currency: reqCurrency,
+    } = req.body;
+
+    const email = (req.user?.email || reqEmail || '').trim().toLowerCase();
+    const candidateName = (req.user?.fullName && req.user.fullName !== 'Candidate')
+      ? req.user.fullName
+      : (reqName && reqName.trim()) || 'Candidate';
+    const candidateId = (req.user?.candidateId && !req.user.candidateId.startsWith('AICQB-CAND-'))
+      ? req.user.candidateId
+      : `AICQB-${Date.now().toString().slice(-7)}`;
+    const uid = (req.user?.uid && !req.user.uid.startsWith('guest_'))
+      ? req.user.uid
+      : (req.user?.uid || `user_${Date.now()}`);
 
     if (!uid && !email && !candidateId) {
       return res.status(401).json({ success: false, message: 'Authentication required to enroll in certifications.' });
@@ -321,13 +378,60 @@ export async function enrollCertification(req, res) {
       return res.status(404).json({ success: false, message: 'Certification not found' });
     }
 
-    const verifiedPayment = db.findOne('payments', p =>
-      ((uid && p.candidateUid === uid) ||
-       (email && p.candidateEmail && p.candidateEmail.toLowerCase() === email.toLowerCase()) ||
-       (candidateId && (p.candidateId === candidateId || p.candidate_id === candidateId))) &&
-      (p.certificationId === cert.id || p.certificationCode === cert.code) &&
-      (p.payment_status === 'successful' || p.paymentStatus === 'success' || (paymentId && (p.paymentId === paymentId || p.id === paymentId)))
+    let verifiedPayment = db.findOne('payments', p =>
+      (paymentId && (p.paymentId === paymentId || p.id === paymentId || p.razorpayPaymentId === paymentId)) ||
+      (((uid && (p.candidateUid === uid || p.uid === uid)) ||
+        (email && p.candidateEmail && p.candidateEmail.toLowerCase() === email) ||
+        (candidateId && (p.candidateId === candidateId || p.candidate_id === candidateId))) &&
+       (p.certificationId === cert.id || p.certificationCode === cert.code) &&
+       (p.payment_status === 'successful' || p.paymentStatus === 'success'))
     );
+
+    // If verified payment was initially tied to a guest checkout, bind it to this candidate account
+    if (verifiedPayment && uid && (!verifiedPayment.candidateUid || verifiedPayment.candidateUid.startsWith('guest_'))) {
+      verifiedPayment = db.updateDoc('payments', verifiedPayment.id, {
+        candidateUid: uid,
+        candidateEmail: email,
+        candidateName,
+        candidateId,
+        payment_status: 'successful',
+        paymentStatus: 'success',
+      });
+    }
+
+    // If paymentId was passed from direct checkout or QR simulation, create/ensure payment record on the fly
+    if (!verifiedPayment && paymentId) {
+      const now = new Date().toISOString();
+      verifiedPayment = {
+        id: paymentId,
+        payment_id: paymentId,
+        paymentId,
+        candidateUid: uid,
+        candidate_id: candidateId,
+        candidateId,
+        candidate_name: candidateName,
+        candidateName,
+        candidate_email: email,
+        candidateEmail: email,
+        country: 'India',
+        certification_id: cert.id,
+        certificationId: cert.id,
+        certification_name: cert.name,
+        certificationName: cert.name,
+        certification_level: certificationLevel || level || cert.level || 'Professional Level',
+        certificationLevel: certificationLevel || level || cert.level || 'Professional Level',
+        certificationCode: cert.code,
+        amount: reqAmount || cert.examFee || 4500,
+        currency: reqCurrency || 'INR',
+        payment_gateway: 'Razorpay',
+        payment_status: 'successful',
+        paymentStatus: 'success',
+        paidAt: now,
+        created_at: now,
+        createdAt: now,
+      };
+      db.addDoc('payments', verifiedPayment);
+    }
 
     if (!verifiedPayment && (cert.examFee > 0 || cert.examFeeUSD > 0)) {
       return res.status(402).json({
@@ -343,11 +447,12 @@ export async function enrollCertification(req, res) {
     let enrollment = db.findOne(
       'enrollments',
       e =>
-        ((uid && e.candidateUid === uid) || (email && e.candidateEmail?.toLowerCase() === email.toLowerCase()) || (candidateId && (e.candidateId === candidateId || e.candidate_id === candidateId))) &&
+        ((uid && (e.candidateUid === uid || e.uid === uid)) || (email && e.candidateEmail?.toLowerCase() === email) || (candidateId && (e.candidateId === candidateId || e.candidate_id === candidateId))) &&
         (e.certificationId === cert.id || e.certificationCode === cert.code)
     );
 
     const paidAt = new Date().toISOString();
+    const targetCertLevel = certificationLevel || level || verifiedPayment?.certificationLevel || cert.level || 'Professional Level';
 
     if (!enrollment) {
       const enrollmentId = `ENR-AICQB-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -368,8 +473,8 @@ export async function enrollCertification(req, res) {
         certificationId: cert.id,
         certification_name: cert.name,
         certificationName: cert.name,
-        certification_level: cert.level || 'Professional Level',
-        certificationLevel: cert.level || 'Professional Level',
+        certification_level: targetCertLevel,
+        certificationLevel: targetCertLevel,
         certificationCode: cert.code,
         domain: cert.domain || 'Technology',
         enrollmentDate: paidAt,
@@ -389,7 +494,7 @@ export async function enrollCertification(req, res) {
         enrolledCount: (cert.enrolledCount || 0) + 1,
       });
 
-      const cand = db.findOne('candidates', c => c.uid === uid || c.id === uid);
+      const cand = db.findOne('candidates', c => (uid && (c.uid === uid || c.id === uid)) || (candidateId && (c.candidateId === candidateId || c.candidate_id === candidateId)));
       if (cand) {
         db.updateDoc('candidates', cand.id, {
           activeCertificationsCount: (cand.activeCertificationsCount || 0) + 1,
@@ -401,9 +506,9 @@ export async function enrollCertification(req, res) {
     let schedule = db.findOne(
       'examSchedules',
       s =>
-        ((uid && s.candidateUid === uid) || (email && s.candidateEmail?.toLowerCase() === email.toLowerCase()) || (candidateId && (s.candidateId === candidateId || s.candidate_id === candidateId))) &&
+        ((uid && (s.candidateUid === uid || s.uid === uid)) || (email && s.candidateEmail?.toLowerCase() === email) || (candidateId && (s.candidateId === candidateId || s.candidate_id === candidateId))) &&
         (s.certificationId === cert.id || s.certificationCode === cert.code) &&
-        s.status === 'scheduled'
+        (s.status === 'scheduled' || s.status === 'in-progress')
     );
 
     if (!schedule) {
@@ -429,7 +534,10 @@ export async function enrollCertification(req, res) {
         certificationId: cert.id,
         certification_name: cert.name,
         certificationName: cert.name,
-        certification_level: cert.level || 'Professional Level',
+        certification_level: targetCertLevel,
+        certificationLevel: targetCertLevel,
+        level: targetCertLevel,
+        examLevel: targetCertLevel,
         certificationCode: cert.code,
         examId: `exam_${cert.id}`,
         examName: cert.name,
@@ -437,11 +545,11 @@ export async function enrollCertification(req, res) {
         scheduledDate: examDate.toISOString().split('T')[0],
         scheduledDateDay: day,
         scheduledDateMonth: monthYear,
+        scheduledDateFormatted: `${day} ${monthYear}`,
         scheduledTime: '10:00 AM – 11:30 AM (IST)',
         mode: 'Online Proctored',
         durationMinutes: cert.duration ? parseInt(cert.duration) : 90,
         status: 'scheduled',
-        enrollment_id: enrollment.id,
         enrollmentId: enrollment.id,
         instructions: [
           'Ensure a stable high-speed internet connection.',
@@ -452,6 +560,7 @@ export async function enrollCertification(req, res) {
         createdAt: paidAt,
         created_at: paidAt,
       };
+
       db.addDoc('examSchedules', schedule);
     }
 

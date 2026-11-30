@@ -37,8 +37,22 @@ export const CandidateExams: React.FC = () => {
   const candidateId = user?.candidateId || candidate?.candidateId || (user?.id ? `AICQB-${user.id.slice(0, 6).toUpperCase()}` : '');
 
   const [activeTab, setActiveTab] = useState<'upcoming' | 'completed' | 'all'>('upcoming');
-  const [upcoming, setUpcoming] = useState<any[]>([]);
-  const [completed, setCompleted] = useState<any[]>([]);
+  const [upcoming, setUpcoming] = useState<any[]>(() => {
+    try {
+      const raw = localStorage.getItem('aicqb_my_upcoming') || localStorage.getItem('aicqb_my_schedules');
+      return raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      return [];
+    }
+  });
+  const [completed, setCompleted] = useState<any[]>(() => {
+    try {
+      const raw = localStorage.getItem('aicqb_my_completed');
+      return raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      return [];
+    }
+  });
   const [loading, setLoading] = useState(true);
   const [activeExamSession, setActiveExamSession] = useState<{ id: string; level?: string } | null>(null);
   const [showGuidelinesModal, setShowGuidelinesModal] = useState(false);
@@ -80,11 +94,6 @@ export const CandidateExams: React.FC = () => {
   };
 
   useEffect(() => {
-    try {
-      localStorage.removeItem('aicqb_my_upcoming');
-      localStorage.removeItem('aicqb_my_completed');
-      localStorage.removeItem('aicqb_my_schedules');
-    } catch (_) { }
     loadSchedules();
   }, []);
 
@@ -93,46 +102,61 @@ export const CandidateExams: React.FC = () => {
       setLoading(true);
       const res = await api.getMySchedules();
       if (res && res.success) {
-        // Enforce real data only: filter out any legacy mock data
+        // Enforce real candidate data: exclude only test fixtures flagged as mock
         const cleanUpcoming = Array.isArray(res.upcoming)
-          ? res.upcoming.filter((item: any) => {
-            const code = (item?.certificationCode || item?.examCode || '').toUpperCase();
-            const name = (item?.examName || item?.certificationName || '').toLowerCase();
-            return (
-              !code.includes('DS-201') &&
-              !code.includes('CY-301') &&
-              !code.includes('PW-CP') &&
-              !code.includes('AICQB-ST-CP') &&
-              !name.includes('data science') &&
-              !name.includes('cybersecurity') &&
-              !name.includes('software tester')
-            );
-          })
+          ? res.upcoming.filter((item: any) => !item.isMock && !item.isSeed && item.id !== 'mock_schedule')
           : [];
         const cleanCompleted = Array.isArray(res.completed)
-          ? res.completed.filter((item: any) => {
-            const code = (item?.certificationCode || item?.examCode || '').toUpperCase();
-            const name = (item?.examName || item?.certificationName || '').toLowerCase();
-            return (
-              !code.includes('DS-201') &&
-              !code.includes('CY-301') &&
-              !code.includes('PW-CP') &&
-              !code.includes('AICQB-ST-CP') &&
-              !name.includes('data science') &&
-              !name.includes('cybersecurity') &&
-              !name.includes('software tester')
-            );
-          })
+          ? res.completed.filter((item: any) => !item.isMock && !item.isSeed && item.id !== 'mock_schedule')
           : [];
-        setUpcoming(cleanUpcoming);
+
+        // Seamlessly merge with any instant locally scheduled exam
+        const localUpcoming = (() => {
+          try {
+            const raw = localStorage.getItem('aicqb_my_upcoming') || localStorage.getItem('aicqb_my_schedules');
+            return raw ? JSON.parse(raw) : [];
+          } catch (_) { return []; }
+        })();
+
+        const mergedUpcoming = [...cleanUpcoming];
+        localUpcoming.forEach((lu: any) => {
+          const alreadyIn = mergedUpcoming.some(
+            (u) => (lu.certificationId && u.certificationId === lu.certificationId) ||
+                   (lu.certificationCode && u.certificationCode === lu.certificationCode) ||
+                   (lu.id && u.id === lu.id)
+          );
+          if (!alreadyIn) {
+            mergedUpcoming.push(lu);
+          }
+        });
+
+        setUpcoming(mergedUpcoming);
         setCompleted(cleanCompleted);
+        try {
+          localStorage.setItem('aicqb_my_upcoming', JSON.stringify(mergedUpcoming));
+          localStorage.setItem('aicqb_my_schedules', JSON.stringify(mergedUpcoming));
+          localStorage.setItem('aicqb_my_completed', JSON.stringify(cleanCompleted));
+        } catch (_) {}
       } else {
-        setUpcoming([]);
+        // Retain local schedules if server had transient error or propagation delay
+        const localUpcoming = (() => {
+          try {
+            const raw = localStorage.getItem('aicqb_my_upcoming') || localStorage.getItem('aicqb_my_schedules');
+            return raw ? JSON.parse(raw) : [];
+          } catch (_) { return []; }
+        })();
+        setUpcoming(localUpcoming);
         setCompleted([]);
       }
     } catch (err) {
       console.error('Failed to load schedules:', err);
-      setUpcoming([]);
+      const localUpcoming = (() => {
+        try {
+          const raw = localStorage.getItem('aicqb_my_upcoming') || localStorage.getItem('aicqb_my_schedules');
+          return raw ? JSON.parse(raw) : [];
+        } catch (_) { return []; }
+      })();
+      setUpcoming(localUpcoming);
       setCompleted([]);
     } finally {
       setLoading(false);

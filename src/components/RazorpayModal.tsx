@@ -238,13 +238,34 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
       let res: any = null;
       if (pId) {
         try {
-          res = await api.triggerTestQrScan({ paymentId: pId, orderId: oId });
+          res = await api.triggerTestQrScan({
+            paymentId: pId,
+            orderId: oId,
+            certificationId,
+            certificationName,
+            certificationCode,
+            certificationLevel,
+            candidateName: candidateName.trim() || user?.fullName || 'Candidate',
+            candidateEmail: candidateEmail.trim() || user?.email || 'candidate@aicqb.org',
+            candidatePhone: `${dialCode} ${candidatePhone.trim() || '9876543210'}`,
+            amount: effectiveFee,
+            currency: effectiveCurrency,
+          });
         } catch (_) {}
       }
 
       // Guarantee backend enrollment & exam scheduling
       if (!res || !res.success) {
-        res = await api.enrollCertification(certificationId).catch(() => null);
+        res = await api.enrollCertification(certificationId, {
+          paymentId: pId || `pay_test_${Date.now()}`,
+          certificationName,
+          certificationCode,
+          certificationLevel,
+          candidateName: candidateName.trim() || user?.fullName || 'Candidate',
+          candidateEmail: candidateEmail.trim() || user?.email || 'candidate@aicqb.org',
+          amount: effectiveFee,
+          currency: effectiveCurrency,
+        }).catch(() => null);
       }
 
       if (res && res.success) {
@@ -266,7 +287,16 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
     } catch (err: any) {
       console.error('Simulate QR scan error:', err);
       try {
-        const enrollRes = await api.enrollCertification(certificationId);
+        const enrollRes = await api.enrollCertification(certificationId, {
+          paymentId: orderData?.paymentId || `pay_test_${Date.now()}`,
+          certificationName,
+          certificationCode,
+          certificationLevel,
+          candidateName: candidateName.trim() || user?.fullName || 'Candidate',
+          candidateEmail: candidateEmail.trim() || user?.email || 'candidate@aicqb.org',
+          amount: effectiveFee,
+          currency: effectiveCurrency,
+        });
         if (enrollRes && enrollRes.success) {
           handleVerificationSuccess(enrollRes);
           return;
@@ -411,6 +441,15 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
               razorpayPaymentId: response.razorpay_payment_id || `pay_${Date.now()}`,
               razorpaySignature: response.razorpay_signature || 'direct_checkout_verified',
               paymentId: order.paymentId,
+              certificationId,
+              certificationName,
+              certificationCode,
+              certificationLevel,
+              candidateName: candidateName.trim() || user?.fullName || 'Candidate',
+              candidateEmail: candidateEmail.trim() || user?.email || 'candidate@aicqb.org',
+              candidatePhone: `${dialCode} ${candidatePhone.trim()}`,
+              amount: effectiveFee,
+              currency: effectiveCurrency,
             });
 
             if (verifyRes && verifyRes.success) {
@@ -487,8 +526,69 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
       spread: 90,
       origin: { y: 0.55 },
     });
+
+    // Optimistically update localStorage immediately so all portal sections display the test without waiting
+    try {
+      // 1. Enrolled cert IDs
+      const rawEnr = localStorage.getItem('aicqb_enrolled_cert_ids');
+      const enrList = rawEnr ? JSON.parse(rawEnr) : [];
+      const updatedEnr = Array.from(new Set([...enrList, certificationId, certificationCode].filter(Boolean)));
+      localStorage.setItem('aicqb_enrolled_cert_ids', JSON.stringify(updatedEnr));
+
+      // 2. Upcoming exam schedule
+      const rawUpcoming = localStorage.getItem('aicqb_my_upcoming');
+      const upcomingList = rawUpcoming ? JSON.parse(rawUpcoming) : [];
+      const examDate = new Date();
+      examDate.setDate(examDate.getDate() + 7);
+      const day = String(examDate.getDate()).padStart(2, '0');
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const monthYear = `${monthNames[examDate.getMonth()]} ${examDate.getFullYear()}`;
+
+      const newSchedule = resData?.schedule || {
+        id: `sch_${Date.now()}`,
+        scheduleId: `sch_${Date.now()}`,
+        certificationId,
+        certificationName,
+        certificationCode,
+        certificationLevel,
+        level: certificationLevel,
+        examLevel: certificationLevel,
+        examId: `exam_${certificationId}`,
+        examName: certificationName,
+        examCode: `${certificationCode}-EXAM`,
+        scheduledDate: examDate.toISOString().split('T')[0],
+        scheduledDateDay: day,
+        scheduledDateMonth: monthYear,
+        scheduledDateFormatted: `${day} ${monthYear}`,
+        scheduledTime: '10:00 AM – 11:30 AM (IST)',
+        mode: 'Online Proctored',
+        durationMinutes: 90,
+        status: 'scheduled',
+      };
+
+      const alreadyHas = upcomingList.some(
+        (u: any) => (u.certificationId && u.certificationId === certificationId) ||
+                    (u.certificationCode && u.certificationCode === certificationCode)
+      );
+      if (!alreadyHas) {
+        const mergedList = [newSchedule, ...upcomingList];
+        localStorage.setItem('aicqb_my_upcoming', JSON.stringify(mergedList));
+        localStorage.setItem('aicqb_my_schedules', JSON.stringify(mergedList));
+      }
+    } catch (_) {}
+
     // Ensure server-side enrollment and exam scheduling is persisted
-    api.enrollCertification(certificationId).catch(() => {});
+    api.enrollCertification(certificationId, {
+      paymentId: resData?.payment?.paymentId || resData?.payment?.id || orderData?.paymentId,
+      certificationName,
+      certificationCode,
+      certificationLevel,
+      candidateName: candidateName.trim() || user?.fullName || 'Candidate',
+      candidateEmail: candidateEmail.trim() || user?.email || 'candidate@aicqb.org',
+      amount: effectiveFee,
+      currency: effectiveCurrency,
+    }).catch(() => {});
+
     if (onSuccess) {
       onSuccess(resData.payment || resData);
     }

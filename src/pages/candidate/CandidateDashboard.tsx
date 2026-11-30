@@ -55,9 +55,29 @@ export const CandidateDashboard: React.FC = () => {
         setActiveCertificates(certRes.certificates);
         try { localStorage.setItem('aicqb_my_certs', JSON.stringify(certRes.certificates)); } catch (_) { }
       }
+      const localUpcoming = (() => {
+        try {
+          const raw = localStorage.getItem('aicqb_my_upcoming') || localStorage.getItem('aicqb_my_schedules');
+          return raw ? JSON.parse(raw) : [];
+        } catch (_) { return []; }
+      })();
+
       if (examRes.success && examRes.upcoming) {
-        setUpcomingExams(examRes.upcoming);
-        try { localStorage.setItem('aicqb_my_schedules', JSON.stringify(examRes.upcoming)); } catch (_) { }
+        const mergedUpcoming = [...examRes.upcoming];
+        localUpcoming.forEach((lu: any) => {
+          const alreadyIn = mergedUpcoming.some(
+            (u) => (lu.certificationId && u.certificationId === lu.certificationId) ||
+              (lu.certificationCode && u.certificationCode === lu.certificationCode) ||
+              (lu.id && u.id === lu.id)
+          );
+          if (!alreadyIn) {
+            mergedUpcoming.push(lu);
+          }
+        });
+        setUpcomingExams(mergedUpcoming);
+        try { localStorage.setItem('aicqb_my_schedules', JSON.stringify(mergedUpcoming)); } catch (_) { }
+      } else if (localUpcoming.length > 0) {
+        setUpcomingExams(localUpcoming);
       }
     } catch (err) {
       console.error('Failed to load candidate dashboard:', err);

@@ -97,7 +97,19 @@ export const CandidateCertifications: React.FC = () => {
       }
 
       if (statusRes.success) {
-        setEnrolledCertIds(statusRes.enrolledCertIds || []);
+        setEnrolledCertIds((prev) => {
+          const fromStorage = (() => {
+            try {
+              const raw = localStorage.getItem('aicqb_enrolled_cert_ids');
+              return raw ? JSON.parse(raw) : [];
+            } catch (_) { return []; }
+          })();
+          const merged = Array.from(new Set([...(statusRes.enrolledCertIds || []), ...prev, ...fromStorage]));
+          try {
+            localStorage.setItem('aicqb_enrolled_cert_ids', JSON.stringify(merged));
+          } catch (_) { }
+          return merged;
+        });
         setCompletedCertIds(statusRes.completedCertIds || []);
         if (Array.isArray(statusRes.enrollments)) {
           setCandidateEnrollments(statusRes.enrollments);
@@ -761,6 +773,9 @@ export const CandidateCertifications: React.FC = () => {
                 name: enrolledItem.name,
                 code: enrolledItem.code,
               });
+
+              // Instantly switch to the 'Enrolled' tab so the test is visible immediately
+              setActiveTab('enrolled');
 
               // Instantly update local enrolled states
               setEnrolledCertIds((prev) => {

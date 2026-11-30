@@ -79,6 +79,65 @@ export async function getCandidateSchedules(req, res) {
       }
     }
 
+    // 2b. Also check verified successful payments to auto-create schedules if enrollment record had propagation delay
+    const successfulPayments = db.find('payments', p =>
+      isMatch(p) && (p.payment_status === 'successful' || p.paymentStatus === 'success')
+    );
+    for (const pay of successfulPayments) {
+      const payCertId = pay.certificationId || pay.certification_id;
+      const payCertCode = pay.certificationCode;
+
+      const alreadyScheduled = schedules.some(
+        s => (payCertId && (s.certificationId === payCertId || s.certification_id === payCertId)) ||
+          (payCertCode && s.certificationCode && normCode(s.certificationCode) === normCode(payCertCode)) ||
+          (payCertId && s.examId === `exam_${payCertId}`)
+      );
+
+      if (!alreadyScheduled) {
+        const cert = db.findOne('certifications', c => c.id === payCertId || c.code === payCertCode);
+        const examDate = new Date();
+        examDate.setDate(examDate.getDate() + 7);
+        const day = String(examDate.getDate()).padStart(2, '0');
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const monthYear = `${monthNames[examDate.getMonth()]} ${examDate.getFullYear()}`;
+        const autoSchedule = {
+          id: `sch_pay_${pay.id || Date.now()}`,
+          scheduleId: `sch_pay_${pay.id || Date.now()}`,
+          candidateUid: req.user.uid || pay.candidateUid,
+          candidateEmail: req.user.email || pay.candidateEmail,
+          candidateId: req.user.candidateId || pay.candidateId || 'AICQB-CAND',
+          candidateName: req.user.fullName || pay.candidateName || 'Candidate',
+          certificationId: payCertId || cert?.id,
+          certificationName: pay.certificationName || cert?.name || 'Certification Exam',
+          certificationCode: payCertCode || cert?.code || 'AICQB-CERT',
+          certificationLevel: pay.certificationLevel || cert?.level || 'Professional Level',
+          level: pay.certificationLevel || cert?.level || 'Professional Level',
+          examLevel: pay.certificationLevel || cert?.level || 'Professional Level',
+          examId: `exam_${payCertId || cert?.id}`,
+          examName: pay.certificationName || cert?.name || 'Certification Exam',
+          examCode: `${payCertCode || cert?.code || 'AICQB'}-EXAM`,
+          scheduledDate: examDate.toISOString().split('T')[0],
+          scheduledDateDay: day,
+          scheduledDateMonth: monthYear,
+          scheduledDateFormatted: `${day} ${monthYear}`,
+          scheduledTime: '10:00 AM – 11:30 AM (IST)',
+          mode: 'Online Proctored',
+          durationMinutes: cert?.duration ? parseInt(cert.duration) : 90,
+          status: 'scheduled',
+          paymentId: pay.paymentId || pay.id,
+          instructions: [
+            'Ensure a stable high-speed internet connection.',
+            'Keep your camera and microphone enabled for AI proctoring.',
+            'No external tabs or notes permitted during the examination.',
+            'Exam will auto-submit when the countdown timer reaches 00:00.',
+          ],
+          createdAt: pay.paidAt || new Date().toISOString(),
+        };
+        db.addDoc('examSchedules', autoSchedule);
+        schedules.push(autoSchedule);
+      }
+    }
+
     // 2. Fetch candidate's enrollments from payments/courses taken
     const enrollments = db.find('enrollments', e => isMatch(e));
     const validEnrollmentStatuses = ['enrolled', 'in-progress', 'PAID', 'paid', 'active', 'success', 'confirmed'];

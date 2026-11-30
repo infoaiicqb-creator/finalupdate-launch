@@ -32,9 +32,29 @@ export const CandidateCertificates: React.FC = () => {
         setCertificates(resCert.certificates);
         try { localStorage.setItem('aicqb_my_certs', JSON.stringify(resCert.certificates)); } catch (_) { }
       }
+      const localUpcoming = (() => {
+        try {
+          const raw = localStorage.getItem('aicqb_my_upcoming') || localStorage.getItem('aicqb_my_schedules');
+          return raw ? JSON.parse(raw) : [];
+        } catch (_) { return []; }
+      })();
+
       if (resSched.success && resSched.upcoming) {
-        setEnrolledExams(resSched.upcoming);
-        try { localStorage.setItem('aicqb_my_schedules', JSON.stringify(resSched.upcoming)); } catch (_) { }
+        const mergedUpcoming = [...resSched.upcoming];
+        localUpcoming.forEach((lu: any) => {
+          const alreadyIn = mergedUpcoming.some(
+            (u) => (lu.certificationId && u.certificationId === lu.certificationId) ||
+                   (lu.certificationCode && u.certificationCode === lu.certificationCode) ||
+                   (lu.id && u.id === lu.id)
+          );
+          if (!alreadyIn) {
+            mergedUpcoming.push(lu);
+          }
+        });
+        setEnrolledExams(mergedUpcoming);
+        try { localStorage.setItem('aicqb_my_schedules', JSON.stringify(mergedUpcoming)); } catch (_) { }
+      } else if (localUpcoming.length > 0) {
+        setEnrolledExams(localUpcoming);
       }
     } catch (err) {
       console.error('Failed to load certificates:', err);
