@@ -782,7 +782,7 @@ export const CandidateSettings: React.FC = () => {
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="Enter your current password"
-                    className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-xs font-medium text-gray-800 focus:outline-none focus:border-[#F47716] focus:bg-white transition-all"
+                    className="w-full pl-9 pr-10 py-3 sm:py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-base sm:text-xs font-medium text-gray-800 focus:outline-none focus:border-[#F47716] focus:bg-white transition-all"
                   />
                   <button
                     type="button"
@@ -809,7 +809,7 @@ export const CandidateSettings: React.FC = () => {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Minimum 6 characters"
-                    className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-xs font-medium text-gray-800 focus:outline-none focus:border-[#F47716] focus:bg-white transition-all"
+                    className="w-full pl-9 pr-10 py-3 sm:py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-base sm:text-xs font-medium text-gray-800 focus:outline-none focus:border-[#F47716] focus:bg-white transition-all"
                   />
                   <button
                     type="button"
@@ -836,7 +836,7 @@ export const CandidateSettings: React.FC = () => {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter your new password"
-                    className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-xs font-medium text-gray-800 focus:outline-none focus:border-[#F47716] focus:bg-white transition-all"
+                    className="w-full pl-9 pr-10 py-3 sm:py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-base sm:text-xs font-medium text-gray-800 focus:outline-none focus:border-[#F47716] focus:bg-white transition-all"
                   />
                   <button
                     type="button"

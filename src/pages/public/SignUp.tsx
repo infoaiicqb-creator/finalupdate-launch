@@ -191,8 +191,8 @@ export const SignUp: React.FC = () => {
       <AuthLeftBanner />
 
       {/* RIGHT COLUMN: Registration Form Container - Mobile First Full Width */}
-      <div className="relative w-full lg:w-[48%] xl:w-[45%] min-h-screen flex items-center justify-center px-4 py-8 sm:px-6 lg:p-8 z-10">
-        <div className="w-full max-w-[460px] bg-white rounded-2xl sm:rounded-3xl shadow-[0_20px_60px_-15px_rgba(10,30,60,0.25)] border border-gray-100 p-6 sm:p-8 transition-all my-auto backdrop-blur-xs">
+      <div className="relative w-full lg:w-[48%] xl:w-[45%] min-h-screen flex items-center justify-center px-3 py-6 sm:px-6 lg:p-8 z-10">
+        <div className="w-full max-w-[460px] bg-white rounded-2xl sm:rounded-3xl shadow-[0_20px_60px_-15px_rgba(10,30,60,0.25)] border border-gray-100 px-4 py-6 sm:p-8 transition-all my-auto backdrop-blur-xs">
 
           {/* AIICQB Official Logo */}
           <div className="flex flex-col items-center mb-3">
@@ -248,7 +248,7 @@ export const SignUp: React.FC = () => {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="e.g. Rahul Deshmukh"
-                  className="w-full pl-10 pr-4 h-11 sm:h-12 text-sm bg-white border border-gray-300 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#10264B] focus:border-transparent transition-all shadow-xs"
+                  className="w-full pl-10 pr-4 h-12 text-base sm:text-sm bg-white border border-gray-300 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#10264B] focus:border-transparent transition-all shadow-xs"
                 />
               </div>
             </div>
@@ -271,7 +271,7 @@ export const SignUp: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="w-full pl-10 pr-4 h-11 sm:h-12 text-sm bg-white border border-gray-300 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#10264B] focus:border-transparent transition-all shadow-xs"
+                  className="w-full pl-10 pr-4 h-12 text-base sm:text-sm bg-white border border-gray-300 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#10264B] focus:border-transparent transition-all shadow-xs"
                 />
               </div>
             </div>
@@ -286,7 +286,7 @@ export const SignUp: React.FC = () => {
                 <select
                   value={countryCode}
                   onChange={(e) => setCountryCode(e.target.value)}
-                  className="h-11 sm:h-12 px-2.5 sm:px-3 text-xs sm:text-sm bg-slate-50 border-r border-gray-200 text-gray-800 font-bold focus:outline-none cursor-pointer"
+                  className="h-12 px-2.5 sm:px-3 text-xs sm:text-sm bg-slate-50 border-r border-gray-200 text-gray-800 font-bold focus:outline-none cursor-pointer flex-shrink-0"
                   aria-label="Country Code"
                 >
                   {COUNTRY_CODES.map((c) => (
@@ -305,7 +305,7 @@ export const SignUp: React.FC = () => {
                     value={mobileNumber}
                     onChange={(e) => setMobileNumber(e.target.value)}
                     placeholder="Mobile Number"
-                    className="w-full pl-3 pr-3 h-11 sm:h-12 text-sm bg-white text-gray-800 placeholder-gray-400 focus:outline-none"
+                    className="w-full pl-3 pr-3 h-12 text-base sm:text-sm bg-white text-gray-800 placeholder-gray-400 focus:outline-none"
                   />
                 </div>
               </div>
@@ -326,7 +326,7 @@ export const SignUp: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Minimum 6 characters"
-                  className="w-full pl-10 pr-11 h-11 sm:h-12 text-sm bg-white border border-gray-300 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#10264B] focus:border-transparent transition-all shadow-xs"
+                  className="w-full pl-10 pr-11 h-12 text-base sm:text-sm bg-white border border-gray-300 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#10264B] focus:border-transparent transition-all shadow-xs"
                 />
                 <button
                   type="button"
@@ -354,7 +354,7 @@ export const SignUp: React.FC = () => {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter password"
-                  className="w-full pl-10 pr-11 h-11 sm:h-12 text-sm bg-white border border-gray-300 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#10264B] focus:border-transparent transition-all shadow-xs"
+                  className="w-full pl-10 pr-11 h-12 text-base sm:text-sm bg-white border border-gray-300 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#10264B] focus:border-transparent transition-all shadow-xs"
                 />
                 <button
                   type="button"

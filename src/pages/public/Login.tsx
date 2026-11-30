@@ -233,7 +233,7 @@ export const Login: React.FC = () => {
           </svg>
         </div>
 
-        <div className="relative w-full max-w-[390px] bg-white rounded-3xl lg:shadow-[0_20px_60px_-15px_rgba(10,30,60,0.25)] lg:border lg:border-gray-100 p-2 sm:p-6 lg:p-8 transition-all my-auto z-10">
+        <div className="relative w-full max-w-[390px] sm:max-w-[420px] lg:max-w-[440px] bg-white rounded-3xl lg:shadow-[0_20px_60px_-15px_rgba(10,30,60,0.25)] lg:border lg:border-gray-100 px-4 py-6 sm:p-6 lg:p-8 transition-all my-auto z-10">
           
           {/* AIICQB Official Logo matching Screenshot */}
           <div className="flex flex-col items-center mt-2 mb-5">
@@ -248,10 +248,10 @@ export const Login: React.FC = () => {
 
           {/* Heading & Subtitle matching Screenshot */}
           <div className="text-center space-y-1.5 mb-6">
-            <h1 className="text-3xl font-black text-[#10264B] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-black text-[#10264B] tracking-tight">
               Welcome Back
             </h1>
-            <p className="text-sm text-gray-500 font-medium">
+            <p className="text-xs sm:text-sm text-gray-500 font-medium">
               Login to your AIICQB account
             </p>
           </div>
@@ -289,7 +289,7 @@ export const Login: React.FC = () => {
 
           {/* Login Form */}
           <form onSubmit={handleSubmit} className="space-y-4 lg:space-y-5" noValidate>
-            {/* Email Address Input - Enhanced standard height on web/desktop (h-14 / 56px) */}
+            {/* Email Address Input - Responsive touch target height (48px mobile, 56px desktop) */}
             <div>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 lg:pl-4 flex items-center pointer-events-none text-gray-500">
@@ -304,12 +304,12 @@ export const Login: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email Address"
-                  className="w-full pl-11 lg:pl-12 pr-4 h-13 lg:h-14 text-sm lg:text-base bg-white border border-gray-300 lg:border-gray-300 rounded-xl lg:rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#F47716] focus:border-transparent transition-all shadow-2xs hover:border-gray-400"
+                  className="w-full pl-11 lg:pl-12 pr-4 h-12 lg:h-14 text-base sm:text-sm lg:text-base bg-white border border-gray-300 rounded-xl lg:rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#F47716] focus:border-transparent transition-all shadow-xs hover:border-gray-400"
                 />
               </div>
             </div>
 
-            {/* Password Input - Enhanced standard height on web/desktop (h-14 / 56px) */}
+            {/* Password Input - Responsive touch target height (48px mobile, 56px desktop) */}
             <div>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 lg:pl-4 flex items-center pointer-events-none text-gray-500">
@@ -321,7 +321,7 @@ export const Login: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Password"
-                  className="w-full pl-11 lg:pl-12 pr-11 lg:pr-12 h-13 lg:h-14 text-sm lg:text-base bg-white border border-gray-300 lg:border-gray-300 rounded-xl lg:rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#F47716] focus:border-transparent transition-all shadow-2xs hover:border-gray-400"
+                  className="w-full pl-11 lg:pl-12 pr-11 lg:pr-12 h-12 lg:h-14 text-base sm:text-sm lg:text-base bg-white border border-gray-300 rounded-xl lg:rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#F47716] focus:border-transparent transition-all shadow-xs hover:border-gray-400"
                 />
                 <button
                   type="button"
