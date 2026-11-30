@@ -76,42 +76,28 @@ export const CandidateLayout: React.FC = () => {
         />
       )}
 
-      {/* Mobile Header matching Screen 2 Screenshot */}
-      <div className="md:hidden bg-white text-gray-800 px-4 pt-3 pb-2.5 flex items-center justify-between sticky top-0 z-40 border-b border-gray-100 shadow-xs relative overflow-hidden">
-        {/* Top Organic Orange Curved Accent Wave matching Screenshot 2 */}
-        <div className="absolute top-0 left-0 right-0 h-10 overflow-hidden pointer-events-none z-0">
-          <svg viewBox="0 0 500 80" preserveAspectRatio="none" className="w-full h-full opacity-90">
-            <path d="M0,0 L500,0 L500,25 C350,65 150,15 0,45 Z" fill="url(#candOrangeGradTop)" />
-            <defs>
-              <linearGradient id="candOrangeGradTop" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#F47716" />
-                <stop offset="50%" stopColor="#FF933B" />
-                <stop offset="100%" stopColor="#FFA654" />
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
-
+      {/* Mobile Header: Clean white background with no orange wave above/behind logo */}
+      <div className="md:hidden bg-white text-gray-800 px-4 py-3 flex items-center justify-between sticky top-0 z-40 border-b border-gray-100 shadow-xs relative">
         {/* Hamburger Menu on Left */}
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="relative z-10 p-2 -ml-1 rounded-xl text-[#10264B] hover:bg-slate-100 active:scale-95 transition-all cursor-pointer"
+          className="p-2 -ml-1 rounded-xl text-[#10264B] hover:bg-slate-100 active:scale-95 transition-all cursor-pointer"
           aria-label="Toggle Navigation Menu"
         >
           {sidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
 
-        {/* Center Logo matching Screenshot */}
-        <Link to="/portal/dashboard" className="relative z-10 flex items-center">
+        {/* Center Logo with pure white clean background */}
+        <Link to="/portal/dashboard" className="flex items-center">
           <img
             src="/aiicqb-full-logo.png"
             alt="AIICQB Logo"
-            className="h-8 sm:h-9 w-auto object-contain drop-shadow-2xs"
+            className="h-8 sm:h-9 w-auto object-contain"
           />
         </Link>
 
-        {/* Right Notification Bell with Red Badge Dot matching Screenshot */}
-        <div className="relative z-10">
+        {/* Right Notification Bell with Red Badge Dot */}
+        <div className="relative">
           <button
             onClick={() => navigate('/portal/support')}
             className="p-2 -mr-1 rounded-xl text-[#10264B] hover:bg-slate-100 transition-colors cursor-pointer"
@@ -210,7 +196,7 @@ export const CandidateLayout: React.FC = () => {
         </header>
 
         {/* Page View Body with Safe Bottom Padding for Mobile Nav */}
-        <main className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-24 md:pb-8">
+        <main className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-32 md:pb-8 w-full overflow-y-auto">
           <Suspense fallback={<div className="h-0.5 w-full bg-gradient-to-r from-transparent via-[#F47716] to-transparent animate-pulse" />}>
             <Outlet />
           </Suspense>

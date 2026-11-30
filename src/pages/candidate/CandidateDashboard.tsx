@@ -101,21 +101,7 @@ export const CandidateDashboard: React.FC = () => {
       {/* ============================================================ */}
       {/* MOBILE SCREEN LAYOUT (< md) - EXACT MATCH FOR USER REFERENCE */}
       {/* ============================================================ */}
-      <div className="md:hidden space-y-4 relative">
-        {/* Subtle organic orange waves matching user screenshot */}
-        <div className="absolute -top-6 -left-6 -right-6 h-48 overflow-hidden pointer-events-none -z-10">
-          <svg viewBox="0 0 400 160" preserveAspectRatio="none" className="w-full h-full opacity-70">
-            <path d="M0,0 L400,0 L400,55 C310,115 160,20 0,75 Z" fill="url(#mobileWaveGrad)" />
-            <defs>
-              <linearGradient id="mobileWaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FFA654" stopOpacity="0.4" />
-                <stop offset="50%" stopColor="#FF8C1A" stopOpacity="0.2" />
-                <stop offset="100%" stopColor="#FFF9F5" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
-
+      <div className="md:hidden space-y-4 relative w-full overflow-y-auto">
         {/* Candidate Profile Welcome Card matching Screenshot */}
         <div className="bg-white rounded-2xl p-4 border border-gray-100/80 shadow-[0_4px_18px_rgba(0,0,0,0.04)] flex items-center space-x-3.5">
           <div className="w-12 h-12 rounded-full bg-[#10264B] flex items-center justify-center text-white flex-shrink-0 shadow-inner overflow-hidden">

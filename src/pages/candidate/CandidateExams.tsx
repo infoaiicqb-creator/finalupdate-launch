@@ -182,7 +182,7 @@ export const CandidateExams: React.FC = () => {
   );
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-4 sm:space-y-6 overflow-y-auto">
       {/* Header */}
       <div>
         <h1 className="text-xl sm:text-2xl font-black text-[#10264B]">My Exams</h1>
@@ -191,11 +191,11 @@ export const CandidateExams: React.FC = () => {
         </p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 pb-3">
+      {/* Responsive Horizontal Scrollable Tabs on Mobile */}
+      <div className="flex items-center gap-2 border-b border-gray-200 pb-3 overflow-x-auto no-scrollbar flex-nowrap sm:flex-wrap -mx-1 px-1">
         <button
           onClick={() => setActiveTab('upcoming')}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeTab === 'upcoming'
+          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex-shrink-0 whitespace-nowrap ${activeTab === 'upcoming'
             ? 'bg-[#F47716] text-white shadow-sm'
             : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
             }`}
@@ -204,7 +204,7 @@ export const CandidateExams: React.FC = () => {
         </button>
         <button
           onClick={() => setActiveTab('completed')}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeTab === 'completed'
+          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex-shrink-0 whitespace-nowrap ${activeTab === 'completed'
             ? 'bg-[#F47716] text-white shadow-sm'
             : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
             }`}
@@ -213,7 +213,7 @@ export const CandidateExams: React.FC = () => {
         </button>
         <button
           onClick={() => setActiveTab('all')}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeTab === 'all'
+          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex-shrink-0 whitespace-nowrap ${activeTab === 'all'
             ? 'bg-[#F47716] text-white shadow-sm'
             : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
             }`}
@@ -234,22 +234,22 @@ export const CandidateExams: React.FC = () => {
             displayUpcoming.map((exam) => (
               <div
                 key={exam.id}
-                className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6 hover:border-slate-300 transition-all"
+                className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 hover:border-slate-300 transition-all"
               >
-                <div className="flex items-start space-x-5">
+                <div className="flex items-start space-x-3.5 sm:space-x-5">
                   {/* Date Square */}
-                  <div className="w-16 h-16 rounded-xl bg-orange-50 border border-orange-200 flex flex-col items-center justify-center text-center flex-shrink-0">
-                    <span className="text-xl font-black text-[#F47716] leading-none">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-orange-50 border border-orange-200 flex flex-col items-center justify-center text-center flex-shrink-0">
+                    <span className="text-lg sm:text-xl font-black text-[#F47716] leading-none">
                       {exam.scheduledDateDay || (exam.scheduledDate ? new Date(exam.scheduledDate).getDate() : '16')}
                     </span>
-                    <span className="text-[10px] font-bold text-gray-600 uppercase mt-0.5">
+                    <span className="text-[9px] sm:text-[10px] font-bold text-gray-600 uppercase mt-0.5">
                       {exam.scheduledDateMonth || (exam.scheduledDate ? new Date(exam.scheduledDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'Nov 2026')}
                     </span>
                   </div>
 
-                  <div className="space-y-2 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm sm:text-base font-bold text-[#10264B]">{exam.examName}</h3>
+                  <div className="space-y-1.5 sm:space-y-2 flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                      <h3 className="text-sm sm:text-base font-bold text-[#10264B] truncate">{exam.examName}</h3>
                       {renderLevelBadge(exam.level || exam.examLevel || exam.certificationLevel)}
                       {exam.isRetake ? (
                         <span className="px-2.5 py-0.5 bg-amber-50 text-amber-800 font-extrabold text-[10px] rounded-full border border-amber-300 shadow-xs">
@@ -268,29 +268,29 @@ export const CandidateExams: React.FC = () => {
                     <p className="text-xs font-mono text-[#F47716] font-semibold">({exam.certificationCode})</p>
 
                     <div className="flex items-center space-x-1.5 text-xs text-gray-500 pt-0.5">
-                      <Clock className="w-3.5 h-3.5 text-gray-400" />
-                      <span>
-                        {(exam.scheduledTime && !exam.scheduledTime.includes('Retake Window Open')) ? exam.scheduledTime : '10:00 AM – 11:30 AM (IST)'} • Duration: {exam.durationMinutes || exam.duration || 90} Minutes • {exam.mode || 'Online Proctored'}
+                      <Clock className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+                      <span className="leading-snug">
+                        {(exam.scheduledTime && !exam.scheduledTime.includes('Retake Window Open')) ? exam.scheduledTime : '10:00 AM – 11:30 AM (IST)'} • Duration: {exam.durationMinutes || exam.duration || 90} Mins • {exam.mode || 'Online Proctored'}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Action Buttons */}
-                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 flex-shrink-0">
+                {/* Action Buttons: Responsive full width on mobile */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 flex-shrink-0 w-full md:w-auto">
                   <button
                     onClick={() => {
                       setSelectedExamForGuidelines(exam);
                       setShowGuidelinesModal(true);
                     }}
-                    className="px-4 py-2.5 border border-gray-300 hover:bg-gray-50 text-[#10264B] text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                    className="w-full sm:w-auto px-4 py-2.5 border border-gray-300 hover:bg-gray-50 text-[#10264B] text-xs font-semibold rounded-xl transition-colors cursor-pointer text-center justify-center flex items-center"
                   >
                     Exam Guidelines
                   </button>
                   {exam.attemptsRemaining === 0 ? (
                     <button
                       disabled
-                      className="px-5 py-2.5 bg-gray-200 text-gray-500 text-xs font-bold rounded-xl cursor-not-allowed opacity-60"
+                      className="w-full sm:w-auto px-5 py-2.5 bg-gray-200 text-gray-500 text-xs font-bold rounded-xl cursor-not-allowed opacity-60 text-center justify-center flex items-center"
                       title="All 3 attempts used"
                     >
                       Attempts Exhausted
@@ -298,7 +298,7 @@ export const CandidateExams: React.FC = () => {
                   ) : (
                     <button
                       onClick={() => handleJoinExam(exam)}
-                      className="px-5 py-2.5 bg-[#F47716] hover:bg-[#DC660E] text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center space-x-1.5 cursor-pointer"
+                      className="w-full sm:w-auto px-5 py-2.5 bg-[#F47716] hover:bg-[#DC660E] text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center justify-center space-x-1.5 cursor-pointer text-center"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />
                       <span>{exam.isRetake ? 'Retake Exam' : 'Start Exam'}</span>
@@ -345,23 +345,23 @@ export const CandidateExams: React.FC = () => {
               return (
                 <div
                   key={comp.id}
-                  className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6 hover:border-slate-300 transition-all"
+                  className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 hover:border-slate-300 transition-all"
                 >
-                  <div className="flex items-start space-x-5">
+                  <div className="flex items-start space-x-3.5 sm:space-x-5">
                     <div
-                      className={`w-16 h-16 rounded-xl flex flex-col items-center justify-center text-center flex-shrink-0 ${isCompPassed
+                      className={`w-14 h-14 sm:w-16 sm:h-16 rounded-xl flex flex-col items-center justify-center text-center flex-shrink-0 ${isCompPassed
                         ? 'bg-emerald-50 border border-emerald-200'
                         : 'bg-red-50 border border-red-200'
                         }`}
                     >
                       {isCompPassed ? (
-                        <Award className="w-8 h-8 text-emerald-600" />
+                        <Award className="w-7 h-7 sm:w-8 sm:h-8 text-emerald-600" />
                       ) : (
-                        <AlertTriangle className="w-8 h-8 text-red-600" />
+                        <AlertTriangle className="w-7 h-7 sm:w-8 sm:h-8 text-red-600" />
                       )}
                     </div>
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
+                    <div className="space-y-1.5 sm:space-y-2 flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                         {renderLevelBadge(comp.level || comp.examLevel || comp.certificationLevel || comp.credentialLevel)}
                         <span
                           className={`px-2.5 py-0.5 font-bold text-[10px] rounded-full border ${isCompPassed
@@ -384,10 +384,10 @@ export const CandidateExams: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      <h3 className="text-base font-bold text-[#10264B]">
+                      <h3 className="text-sm sm:text-base font-bold text-[#10264B] leading-tight">
                         {comp.examName || comp.certificationName} ({comp.certificationCode})
                       </h3>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-gray-500 leading-snug">
                         Completed: {comp.scheduledDateFormatted || comp.scheduledDate || 'Recent'} •{' '}
                         {isCompPassed
                           ? 'Verified Status: Active Credential'
@@ -396,10 +396,11 @@ export const CandidateExams: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center space-x-3 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 flex-shrink-0">
+                  {/* Responsive Action Buttons on Mobile */}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 flex-shrink-0 w-full md:w-auto">
                     <button
                       onClick={() => setShowScoreModal(comp)}
-                      className="px-4 py-2.5 border border-slate-300 hover:bg-slate-50 text-[#10264B] text-xs font-bold rounded-xl transition-colors flex items-center space-x-1.5 cursor-pointer"
+                      className="w-full sm:w-auto px-4 py-2.5 border border-slate-300 hover:bg-slate-50 text-[#10264B] text-xs font-bold rounded-xl transition-colors flex items-center justify-center space-x-1.5 cursor-pointer text-center"
                     >
                       <BarChart3 className="w-3.5 h-3.5 text-[#F47716]" />
                       <span>Score Report</span>
@@ -429,7 +430,7 @@ export const CandidateExams: React.FC = () => {
                             director: 'Dr. Neha Kulkarni',
                           })
                         }
-                        className="px-5 py-2.5 bg-[#10264B] hover:bg-[#1E3A6E] text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center space-x-1.5 cursor-pointer"
+                        className="w-full sm:w-auto px-5 py-2.5 bg-[#10264B] hover:bg-[#1E3A6E] text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center justify-center space-x-1.5 cursor-pointer text-center"
                       >
                         <Award className="w-3.5 h-3.5 text-[#F47716]" />
                         <span>View Certificate</span>
@@ -446,7 +447,7 @@ export const CandidateExams: React.FC = () => {
                             setActiveTab('upcoming');
                           }
                         }}
-                        className="px-5 py-2.5 bg-[#F47716] hover:bg-[#DC660E] text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center space-x-1.5 cursor-pointer"
+                        className="w-full sm:w-auto px-5 py-2.5 bg-[#F47716] hover:bg-[#DC660E] text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center justify-center space-x-1.5 cursor-pointer text-center"
                       >
                         <RotateCcw className="w-3.5 h-3.5 text-white" />
                         <span>Retake Exam (Chance 2 of 2)</span>
@@ -472,12 +473,12 @@ export const CandidateExams: React.FC = () => {
       {/* 3. EXAM GUIDELINES MODAL (All Features Active) */}
       {/* ========================================================================= */}
       {showGuidelinesModal && (
-        <div className="fixed inset-0 z-50 bg-[#10264B]/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-gray-200">
+        <div className="fixed inset-0 z-50 bg-[#10264B]/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-fadeIn overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-4 sm:p-8 space-y-4 sm:space-y-6 shadow-2xl border border-gray-200 max-h-[88vh] overflow-y-auto my-auto">
             {/* Header */}
-            <div className="flex items-start justify-between border-b border-gray-100 pb-4">
+            <div className="flex items-start justify-between border-b border-gray-100 pb-3 sm:pb-4">
               <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-xl bg-orange-100 text-[#F47716] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-orange-100 text-[#F47716] flex items-center justify-center flex-shrink-0">
                   <ShieldAlert className="w-5 h-5" />
                 </div>
                 <div>
@@ -586,8 +587,8 @@ export const CandidateExams: React.FC = () => {
       {/* 4. SCORE DIAGNOSTIC REPORT MODAL */}
       {/* ========================================================================= */}
       {showScoreModal && (
-        <div className="fixed inset-0 z-50 bg-[#10264B]/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-gray-200">
+        <div className="fixed inset-0 z-50 bg-[#10264B]/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-fadeIn overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-8 space-y-4 sm:space-y-6 shadow-2xl border border-gray-200 max-h-[88vh] overflow-y-auto my-auto">
             <div className="flex items-start justify-between border-b border-gray-100 pb-4">
               <div className="flex items-center space-x-3">
                 <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
