@@ -6,7 +6,7 @@ export const Careers: React.FC = () => {
     {
       title: 'Senior Examination Psychometrician & Evaluator',
       department: 'Examination Board',
-      location: 'Pune, India (Hybrid)',
+      location: 'Berlin, Germany (Hybrid)',
       type: 'Full-Time',
     },
     {
@@ -18,13 +18,13 @@ export const Careers: React.FC = () => {
     {
       title: 'Quality Engineering Assessment Specialist',
       department: 'Technical Advisory',
-      location: 'Bengaluru / Pune (Hybrid)',
+      location: 'Berlin, Germany / Remote',
       type: 'Full-Time',
     },
     {
       title: 'Enterprise Partner Success Manager',
       department: 'Institutional Partnerships',
-      location: 'Mumbai / Pune',
+      location: 'Berlin, Germany',
       type: 'Full-Time',
     },
   ];

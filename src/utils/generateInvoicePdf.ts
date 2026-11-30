@@ -196,7 +196,7 @@ export function downloadInvoicePdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(148, 163, 184);
-  doc.text('AIICQB Global Headquarters | Kharadi Central, Pune, Maharashtra - 411014, India | support@aiicqb.org', 105, 287, { align: 'center' });
+  doc.text('AIICQB Global Headquarters | Berlin, Mitte, Federal State of Berlin, Germany | support@aiicqb.org', 105, 287, { align: 'center' });
   doc.text('This is a computer-generated tax invoice. No physical signature is required under Information Technology Act, 2000.', 105, 291, { align: 'center' });
 
   // Save PDF directly to user's downloads

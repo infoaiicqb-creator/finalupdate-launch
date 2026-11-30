@@ -33,7 +33,7 @@ export const ContactUs: React.FC = () => {
         <span className="text-xs font-bold text-[#F47716] uppercase tracking-wider">Direct Advisory</span>
         <h1 className="text-3xl font-extrabold text-[#10264B]">Contact Us</h1>
         <p className="text-xs sm:text-sm text-gray-500">
-          We're here to help. Reach out to the AICQB administrative and certification advisory council.
+          We're here to help. Reach out to the AIICQB administrative and certification advisory council.
         </p>
       </div>
 
@@ -42,7 +42,7 @@ export const ContactUs: React.FC = () => {
         {/* Left Column Contact Details */}
         <div className="lg:col-span-5 bg-[#10264B] text-white p-8 sm:p-10 rounded-2xl shadow-xl border border-slate-700 space-y-8">
           <div>
-            <h3 className="text-xl font-bold">AICQB Headquarters</h3>
+            <h3 className="text-xl font-bold">AIICQB Headquarters</h3>
             <p className="text-xs text-slate-300 mt-1 leading-relaxed">
               Official administrative operations and global certificate registry validation desk.
             </p>
@@ -71,7 +71,7 @@ export const ContactUs: React.FC = () => {
               <div>
                 <p className="text-gray-400 font-semibold uppercase text-[10px]">Support Desk Hours</p>
                 <p className="text-sm font-bold text-white mt-0.5">24/7 Digital Support</p>
-                <p className="text-slate-300">Ticket & Email Support: Mon – Fri (09:00 AM – 06:00 PM IST)</p>
+                <p className="text-slate-300">Ticket & Email Support: Mon – Fri (09:00 AM – 06:00 PM CET)</p>
               </div>
             </div>
 
@@ -81,8 +81,8 @@ export const ContactUs: React.FC = () => {
               </div>
               <div>
                 <p className="text-gray-400 font-semibold uppercase text-[10px]">Office Address</p>
-                <p className="text-sm font-bold text-white mt-0.5">AICQB Headquarters</p>
-                <p className="text-slate-300">Kharadi, Pune, Maharashtra – 411014, India</p>
+                <p className="text-sm font-bold text-white mt-0.5">AIICQB Headquarters</p>
+                <p className="text-slate-300">Berlin, Mitte, Federal State of Berlin, Germany</p>
               </div>
             </div>
           </div>

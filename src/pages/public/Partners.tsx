@@ -139,7 +139,7 @@ export const Partners: React.FC = () => {
                   required
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  placeholder="e.g. Pune, India"
+                  placeholder="e.g. Berlin, Germany"
                   className="w-full p-2.5 border border-gray-300 rounded focus:ring-1 focus:ring-[#F47716] focus:outline-none"
                 />
               </div>

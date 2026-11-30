@@ -856,13 +856,13 @@ export async function getSystemSettings(req, res) {
     if (!settings) {
       settings = {
         id: 'general',
-        boardName: 'AI International Certification & Qualification Board (AICQB)',
+        boardName: 'AI International Certification & Qualification Board (AIICQB)',
         supportEmail: 'support@aiicqb.org',
-        officeAddress: 'AICQB Headquarters, Kharadi, Pune, Maharashtra - 411014, India',
+        officeAddress: 'AIICQB Headquarters, Berlin, Mitte, Federal State of Berlin, Germany',
         portalVersion: '2026.1.0-PROD',
         razorpayLiveMode: false,
         firebaseStatus: 'Configured & Online',
-        certificatePrefix: 'AICQB',
+        certificatePrefix: 'AIICQB',
         ceoName: 'Pushpak Wani',
         ceoTitle: 'Chief Executive Officer (CEO)',
         directorName: 'Dr. Neha Kulkarni',

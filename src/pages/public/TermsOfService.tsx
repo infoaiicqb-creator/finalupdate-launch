@@ -111,7 +111,7 @@ export const TermsOfService: React.FC = () => {
             <p>
               AIICQB does not guarantee employment or specific career outcomes resulting from certification attainment. In no event shall
               AIICQB be liable for indirect, incidental, or consequential damages. These Terms shall be governed by and construed under
-              the laws of India, with exclusive jurisdiction in the competent courts of Pune, Maharashtra.
+              the laws of Germany, with jurisdiction in Berlin, Mitte, Federal State of Berlin, Germany.
             </p>
           </section>
 

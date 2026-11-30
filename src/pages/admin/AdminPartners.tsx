@@ -112,7 +112,7 @@ export const AdminPartners: React.FC = () => {
     setFormData({
       partnerId: `TP${nextNumber}`,
       name: '',
-      location: 'Pune, India',
+      location: 'Berlin, Germany',
       country: 'India',
       programsCount: 5,
       status: 'Active',
@@ -632,7 +632,7 @@ export const AdminPartners: React.FC = () => {
                     value={formData.location}
                     onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                     className="w-full px-3.5 py-2.5 bg-slate-50 border border-gray-300 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#F47716]"
-                    placeholder="e.g. Pune, India"
+                    placeholder="e.g. Berlin, Germany"
                   />
                 </div>
 

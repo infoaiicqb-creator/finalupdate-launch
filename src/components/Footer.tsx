@@ -23,7 +23,7 @@ export const Footer: React.FC = () => {
             <div className="pt-2 text-xs text-slate-400 space-y-1.5 w-full flex flex-col items-center md:items-start">
               <div className="flex items-center justify-center md:justify-start space-x-2">
                 <MapPin className="w-4 h-4 text-[#F47716] flex-shrink-0" />
-                <span>Kharadi, Pune, Maharashtra – 411014, India</span>
+                <span>Berlin, Mitte, Federal State of Berlin, Germany</span>
               </div>
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5">
                 <Mail className="w-4 h-4 text-[#F47716] flex-shrink-0" />
