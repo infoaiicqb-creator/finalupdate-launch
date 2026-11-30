@@ -9,7 +9,7 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
 } from 'firebase/auth';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
 
 interface AuthContextType {
@@ -403,86 +403,203 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const googleLogin = async (googleData?: any) => {
     try {
       let dataPayload = googleData;
+      let fbUser: any = null;
+      let idToken: string = '';
+
       if (!dataPayload || !dataPayload.email) {
-        // Interactive Google OAuth Popup
+        // Step 1: Open Google's official account selection and authentication popup
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
         const result = await signInWithPopup(auth, provider);
-        const fbUser = result.user;
-        const idToken = await fbUser.getIdToken();
+        fbUser = result.user;
+        idToken = await fbUser.getIdToken();
         dataPayload = {
-          email: fbUser.email,
-          fullName: fbUser.displayName || fbUser.email?.split('@')[0],
+          email: fbUser.email?.toLowerCase().trim() || '',
+          fullName: fbUser.displayName || fbUser.email?.split('@')[0] || '',
           photoUrl: fbUser.photoURL || '',
           idToken,
           firebaseUid: fbUser.uid,
+          emailVerified: fbUser.emailVerified ?? true,
         };
       }
 
-      const data = await api.googleLogin(dataPayload);
-      if (data.success && data.token) {
-        setAuthToken(data.token);
-        setUser(data.user);
-        setCandidate(data.candidate);
-        localStorage.setItem('aicqb_user', JSON.stringify(data.user));
-        if (data.candidate) {
-          localStorage.setItem('aicqb_candidate', JSON.stringify(data.candidate));
-        }
-        clearCandidateStorage();
-        return data;
-      }
-      return data;
-    } catch (apiErr: any) {
-      console.warn('Google sign-in status:', apiErr);
-      if (apiErr?.code === 'auth/popup-closed-by-user' || apiErr?.code === 'auth/cancelled-popup-request') {
-        return { success: false, message: 'Google sign-in was cancelled.' };
-      }
-      if (apiErr?.code === 'auth/popup-blocked') {
-        return { success: false, message: 'Google sign-in popup was blocked by browser. Please allow popups.' };
+      const firebaseUid = dataPayload.firebaseUid || (auth.currentUser ? auth.currentUser.uid : '');
+      const cleanEmail = (dataPayload.email || '').toLowerCase().trim();
+      const fullName = dataPayload.fullName || cleanEmail.split('@')[0];
+      const photoUrl = dataPayload.photoUrl || '';
+      const emailVerified = dataPayload.emailVerified ?? true;
+
+      if (!cleanEmail) {
+        throw new Error('Google sign-in did not return a valid email address.');
       }
 
-      // Safe resilient client session fallback
-      const email = googleData?.email || 'user@gmail.com';
-      const fullName = googleData?.fullName || email.split('@')[0];
-      const uid = googleData?.firebaseUid || `usr_google_${Date.now()}`;
-      const candidateId = `AIICQB-${Math.floor(1004700 + Math.random() * 9000)}`;
-      const newUser: User = {
-        id: uid,
-        uid,
-        email,
+      // Step 2: Check whether the user already exists in Firestore
+      let userProfile: User | null = null;
+      let candidateProfile: CandidateProfile | null = null;
+
+      if (firebaseUid) {
+        try {
+          const userDocRef = doc(db, 'users', firebaseUid);
+          const userSnap = await withTimeout(getDoc(userDocRef), 4500, null as any);
+
+          if (userSnap && userSnap.exists()) {
+            // Existing user: update last login timestamp without altering role or candidate ID
+            const existingData = userSnap.data();
+            const updatedFields = {
+              lastLoginAt: new Date().toISOString(),
+              loginMethod: 'google',
+              photoUrl: photoUrl || existingData.photoUrl || '',
+            };
+            await withTimeout(updateDoc(userDocRef, updatedFields), 3000, null).catch(() => {});
+            userProfile = {
+              ...(existingData as any),
+              ...updatedFields,
+              id: firebaseUid,
+              uid: firebaseUid,
+            };
+          } else {
+            // New user: create record in Firestore 'users' collection with default Candidate role
+            const candidateId = `AIICQB-${Math.floor(1004700 + Math.random() * 9000)}`;
+            const newUser: User = {
+              id: firebaseUid,
+              uid: firebaseUid,
+              email: cleanEmail,
+              fullName,
+              photoUrl,
+              role: 'Candidate', // Default Candidate role strictly enforced
+              candidateId,
+              status: 'Active',
+              emailVerified,
+              loginMethod: 'google',
+              createdAt: new Date().toISOString(),
+              lastLoginAt: new Date().toISOString(),
+            };
+
+            const newCand: CandidateProfile = {
+              id: firebaseUid,
+              uid: firebaseUid,
+              candidateId,
+              fullName,
+              email: cleanEmail,
+              phoneNumber: '',
+              country: 'India',
+              address: '',
+              gender: 'Not specified',
+              dateOfBirth: '',
+              aboutMe: '',
+              photoUrl,
+              profileCompletion: 60,
+              emailVerified,
+              rewardPoints: 100,
+              activeCertificationsCount: 0,
+              upcomingExamsCount: 0,
+              certificatesEarnedCount: 0,
+              coursesInProgressCount: 0,
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+              lastLoginAt: new Date().toISOString(),
+            };
+
+            await withTimeout(
+              Promise.all([
+                setDoc(userDocRef, newUser),
+                setDoc(doc(db, 'candidates', firebaseUid), newCand),
+              ]),
+              5000,
+              null
+            ).catch((err) => console.warn('[Firestore] Google user creation warning:', err?.message));
+
+            userProfile = newUser;
+            candidateProfile = newCand;
+          }
+
+          if (!candidateProfile) {
+            const candSnap = await withTimeout(getDoc(doc(db, 'candidates', firebaseUid)), 3000, null as any).catch(() => null);
+            if (candSnap && candSnap.exists()) {
+              candidateProfile = candSnap.data() as CandidateProfile;
+            }
+          }
+        } catch (fsErr: any) {
+          console.warn('[Firestore] Google auth synchronization note:', fsErr?.message);
+        }
+      }
+
+      // Step 3: Synchronize with backend API authentication
+      let backendData: any = null;
+      try {
+        backendData = await withTimeout(api.googleLogin(dataPayload), 4000, null as any);
+      } catch (beErr: any) {
+        console.warn('[API Sync] Backend google login notice:', beErr?.message);
+      }
+
+      const finalToken = backendData?.token || idToken || (auth.currentUser ? await auth.currentUser.getIdToken().catch(() => '') : '');
+      const finalUser: User = backendData?.user || userProfile || {
+        id: firebaseUid,
+        uid: firebaseUid,
+        email: cleanEmail,
         fullName,
+        photoUrl,
         role: 'Candidate',
-        candidateId,
+        candidateId: candidateProfile?.candidateId || `AIICQB-${Math.floor(1004700 + Math.random() * 9000)}`,
         status: 'Active',
-        emailVerified: true,
+        emailVerified,
+        loginMethod: 'google',
       };
-      const newCand: CandidateProfile = {
-        id: uid,
-        uid,
-        candidateId,
-        fullName,
-        email,
+      const finalCand: CandidateProfile = backendData?.candidate || candidateProfile || {
+        id: firebaseUid,
+        uid: firebaseUid,
+        candidateId: finalUser.candidateId || `AIICQB-${Math.floor(1004700 + Math.random() * 9000)}`,
+        fullName: finalUser.fullName,
+        email: cleanEmail,
+        photoUrl,
         phoneNumber: '',
         country: 'India',
         address: '',
-        gender: '',
+        gender: 'Not specified',
         dateOfBirth: '',
         aboutMe: '',
-        profileCompletion: 80,
-        emailVerified: true,
+        profileCompletion: 60,
+        emailVerified,
         rewardPoints: 100,
         activeCertificationsCount: 0,
         upcomingExamsCount: 0,
         certificatesEarnedCount: 0,
         coursesInProgressCount: 0,
       };
-      const token = `firebase_client_token_${Date.now()}`;
-      setAuthToken(token);
-      setUser(newUser);
-      setCandidate(newCand);
-      localStorage.setItem('aicqb_user', JSON.stringify(newUser));
-      localStorage.setItem('aicqb_candidate', JSON.stringify(newCand));
-      return { success: true, token, user: newUser, candidate: newCand };
+
+      if (finalToken) {
+        setAuthToken(finalToken);
+      }
+      setUser(finalUser);
+      setCandidate(finalCand);
+      localStorage.setItem('aicqb_user', JSON.stringify(finalUser));
+      localStorage.setItem('aicqb_candidate', JSON.stringify(finalCand));
+      clearCandidateStorage();
+
+      return {
+        success: true,
+        token: finalToken,
+        user: finalUser,
+        candidate: finalCand,
+      };
+    } catch (apiErr: any) {
+      console.warn('Google sign-in error:', apiErr);
+      if (apiErr?.code === 'auth/popup-closed-by-user' || apiErr?.code === 'auth/cancelled-popup-request') {
+        return { success: false, message: 'Google sign-in was cancelled.' };
+      }
+      if (apiErr?.code === 'auth/popup-blocked') {
+        return { success: false, message: 'Google sign-in popup was blocked by browser. Please allow popups.' };
+      }
+      if (apiErr?.code === 'auth/network-request-failed') {
+        return { success: false, message: 'Network connection error. Please check your internet connection.' };
+      }
+      if (apiErr?.code === 'auth/unauthorized-domain') {
+        return { success: false, message: 'This domain is not authorized in Firebase Console for Google authentication.' };
+      }
+      return {
+        success: false,
+        message: apiErr?.message || 'Google authentication failed. Please try again.',
+      };
     }
   };
 

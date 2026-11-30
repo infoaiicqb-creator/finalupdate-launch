@@ -448,17 +448,17 @@ export async function verifyEmail(req, res) {
 
 export async function googleLogin(req, res) {
   try {
-    const { email, fullName, photoUrl } = req.body;
+    const { email, fullName, photoUrl, firebaseUid, emailVerified } = req.body;
     if (!email) {
       return res.status(400).json({ success: false, message: 'Google account email is required.' });
     }
     const cleanEmail = email.trim().toLowerCase();
-    let user = db.findOne('users', u => u.email.toLowerCase() === cleanEmail);
+    let user = db.findOne('users', u => (firebaseUid && (u.uid === firebaseUid || u.id === firebaseUid)) || u.email.toLowerCase() === cleanEmail);
     let candidate = null;
 
     if (!user) {
       // Create new candidate user from Google profile
-      const uid = `usr_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+      const uid = firebaseUid || `usr_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
       const candidateId = generateCandidateId();
       user = {
         uid,
@@ -466,11 +466,13 @@ export async function googleLogin(req, res) {
         email: cleanEmail,
         fullName: fullName || cleanEmail.split('@')[0],
         photoUrl: photoUrl || '',
-        role: 'Candidate',
+        role: 'Candidate', // Default Candidate role strictly enforced
         candidateId,
         status: 'Active',
-        emailVerified: true,
+        emailVerified: emailVerified ?? true,
+        loginMethod: 'google',
         createdAt: new Date().toISOString(),
+        lastLoginAt: new Date().toISOString(),
       };
       db.addDoc('users', user);
 
@@ -487,8 +489,8 @@ export async function googleLogin(req, res) {
         dateOfBirth: '',
         aboutMe: '',
         photoUrl: photoUrl || '',
-        profileCompletion: 50,
-        emailVerified: true,
+        profileCompletion: 60,
+        emailVerified: emailVerified ?? true,
         rewardPoints: 100,
         activeCertificationsCount: 0,
         upcomingExamsCount: 0,
@@ -496,11 +498,35 @@ export async function googleLogin(req, res) {
         coursesInProgressCount: 0,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
+        lastLoginAt: new Date().toISOString(),
       };
       db.addDoc('candidates', candidate);
+      syncDocToFirestore('users', uid, user).catch(() => {});
+      syncDocToFirestore('candidates', uid, candidate).catch(() => {});
       logAudit(req, 'REGISTER_GOOGLE', 'Authentication', `New candidate registered via Google: ${cleanEmail} (${candidateId})`);
     } else {
-      candidate = db.findOne('candidates', c => c.uid === user.uid || (user.email && c.email.toLowerCase() === user.email.toLowerCase()));
+      // Existing user: update last login timestamp without altering role or candidateId
+      const updateData = {
+        lastLoginAt: new Date().toISOString(),
+        loginMethod: 'google',
+        photoUrl: photoUrl || user.photoUrl || '',
+      };
+      if (firebaseUid && !user.firebaseUid) {
+        updateData.firebaseUid = firebaseUid;
+      }
+      user = db.updateDoc('users', user.id || user.uid, updateData) || { ...user, ...updateData };
+
+      candidate = db.findOne('candidates', c => (firebaseUid && (c.uid === firebaseUid || c.id === firebaseUid)) || c.uid === user.uid || (user.email && c.email.toLowerCase() === user.email.toLowerCase()));
+      if (candidate) {
+        candidate = db.updateDoc('candidates', candidate.id || candidate.uid, {
+          lastLoginAt: new Date().toISOString(),
+          photoUrl: photoUrl || candidate.photoUrl || '',
+        }) || { ...candidate, lastLoginAt: new Date().toISOString() };
+      }
+      syncDocToFirestore('users', user.uid || user.id, user).catch(() => {});
+      if (candidate) {
+        syncDocToFirestore('candidates', candidate.uid || candidate.id, candidate).catch(() => {});
+      }
       logAudit(req, 'LOGIN_GOOGLE', 'Authentication', `User logged in via Google: ${cleanEmail}`);
     }
 
@@ -521,6 +547,8 @@ export async function googleLogin(req, res) {
         role: user.role,
         candidateId: user.candidateId,
         photoUrl: user.photoUrl,
+        emailVerified: user.emailVerified,
+        loginMethod: user.loginMethod || 'google',
       },
       candidate,
     });

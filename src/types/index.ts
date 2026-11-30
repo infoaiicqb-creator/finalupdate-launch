@@ -12,6 +12,12 @@ export interface User {
   employeeId?: string;
   designation?: string;
   preferences?: any;
+  photoUrl?: string;
+  avatar?: string;
+  loginMethod?: string;
+  lastLoginAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CandidateProfile {
@@ -37,6 +43,12 @@ export interface CandidateProfile {
   employeeId?: string;
   designation?: string;
   preferences?: any;
+  photoUrl?: string;
+  avatar?: string;
+  loginMethod?: string;
+  lastLoginAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CertificationLevelConfig {
