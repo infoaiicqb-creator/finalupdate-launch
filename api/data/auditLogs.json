@@ -115,5 +115,83 @@
     "id": "auditLogs_1796024427469_fv5ay",
     "createdAt": "2026-11-30T07:40:27.469Z",
     "updatedAt": "2026-11-30T07:40:27.469Z"
+  },
+  {
+    "userId": "QrbcqaR13kRNyFGmYmnORyPbXz53",
+    "userEmail": "pooja@gmail.com",
+    "userRole": "Candidate",
+    "action": "Candidate Enrolled",
+    "module": "Certification Management",
+    "details": "Candidate Enrolled: AIICQB-ST-CP-001",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-30T08:23:57.104Z",
+    "id": "auditLogs_1796027037109_zmxog",
+    "createdAt": "2026-11-30T08:23:57.109Z",
+    "updatedAt": "2026-11-30T08:23:57.109Z"
+  },
+  {
+    "userId": "QrbcqaR13kRNyFGmYmnORyPbXz53",
+    "userEmail": "pooja@gmail.com",
+    "userRole": "Candidate",
+    "action": "Candidate Enrolled",
+    "module": "Certification Management",
+    "details": "Candidate Enrolled: AIICQB-ST-CP-001",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-30T08:23:57.241Z",
+    "id": "auditLogs_1796027037242_9087i",
+    "createdAt": "2026-11-30T08:23:57.242Z",
+    "updatedAt": "2026-11-30T08:23:57.242Z"
+  },
+  {
+    "userId": "YNFqA1HWmSgfobyz6UzPRcBuie93",
+    "userEmail": "ram@gmail.com",
+    "userRole": "Candidate",
+    "action": "Candidate Enrolled",
+    "module": "Certification Management",
+    "details": "Candidate Enrolled: AIICQB-JD-CP-001",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-30T08:26:04.499Z",
+    "id": "auditLogs_1796027164500_13esk",
+    "createdAt": "2026-11-30T08:26:04.500Z",
+    "updatedAt": "2026-11-30T08:26:04.500Z"
+  },
+  {
+    "userId": "YNFqA1HWmSgfobyz6UzPRcBuie93",
+    "userEmail": "ram@gmail.com",
+    "userRole": "Candidate",
+    "action": "Candidate Enrolled",
+    "module": "Certification Management",
+    "details": "Candidate Enrolled: AIICQB-JD-CP-001",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-30T08:26:04.541Z",
+    "id": "auditLogs_1796027164542_1oxkj",
+    "createdAt": "2026-11-30T08:26:04.542Z",
+    "updatedAt": "2026-11-30T08:26:04.542Z"
+  },
+  {
+    "userId": "YNFqA1HWmSgfobyz6UzPRcBuie93",
+    "userEmail": "ram@gmail.com",
+    "userRole": "Candidate",
+    "action": "Candidate Enrolled",
+    "module": "Certification Management",
+    "details": "Candidate Enrolled: AIICQB-ST-CP-001",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-30T08:41:09.122Z",
+    "id": "auditLogs_1796028069126_rqgwe",
+    "createdAt": "2026-11-30T08:41:09.127Z",
+    "updatedAt": "2026-11-30T08:41:09.127Z"
+  },
+  {
+    "userId": "YNFqA1HWmSgfobyz6UzPRcBuie93",
+    "userEmail": "ram@gmail.com",
+    "userRole": "Candidate",
+    "action": "Candidate Enrolled",
+    "module": "Certification Management",
+    "details": "Candidate Enrolled: AIICQB-ST-CP-001",
+    "ipAddress": "::1",
+    "timestamp": "2026-11-30T08:41:09.329Z",
+    "id": "auditLogs_1796028069332_car09",
+    "createdAt": "2026-11-30T08:41:09.332Z",
+    "updatedAt": "2026-11-30T08:41:09.332Z"
   }
 ]

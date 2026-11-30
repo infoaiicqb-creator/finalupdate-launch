@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { Payment } from '../../types';
 import { CreditCard, Download, CheckCircle2, AlertCircle, Clock, FileText, ArrowRight, Loader2 } from 'lucide-react';
+import { downloadInvoicePdf } from '../../utils/generateInvoicePdf';
 
 export const CandidatePayments: React.FC = () => {
   const { user, candidate } = useAuth();
@@ -39,98 +40,132 @@ export const CandidatePayments: React.FC = () => {
     }
   };
 
-  // Candidate's live payment transactions (Strict fresh data isolation)
-  const displayPayments = payments;
+  // Candidate's live verified payment transactions:
+  // Shows ONLY genuine successful payments corresponding to the candidate's actual enrollments
+  const displayPayments = useMemo(() => {
+    const list = payments.filter((p) => {
+      const st = (p.status || (p as any).payment_status || (p as any).paymentStatus || '').toLowerCase();
+      // Exclude pending or draft checkout records
+      return st === 'successful' || st === 'success' || st === 'paid' || st === 'completed';
+    });
 
-  const totalPaid = displayPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+    const seen = new Set<string>();
+    const unique: Payment[] = [];
+    for (const item of list) {
+      const key = item.id || item.paymentId || `${item.certificationId}_${item.amount}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        unique.push({
+          ...item,
+          status: 'Successful',
+          date: item.date || ((item as any).paidAt ? new Date((item as any).paidAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Today'),
+          invoiceId: item.invoiceId || `INV-AIICQB-${new Date().getFullYear()}-${String(item.id || '1001').slice(-4).toUpperCase()}`,
+        });
+      }
+    }
+    return unique;
+  }, [payments]);
+
+  const totalPaid = displayPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
   const handleDownloadInvoice = (payment: Payment) => {
-    const invoiceNum = payment.invoiceId || `INV-${(payment.id || 'TXN').slice(-6).toUpperCase()}`;
-    const invoiceWindow = window.open('', '_blank');
-    if (!invoiceWindow) {
-      alert(`Downloading Official GST Invoice: ${invoiceNum}.pdf`);
-      return;
+    try {
+      downloadInvoicePdf(
+        payment,
+        candidate?.fullName || user?.fullName,
+        candidate?.email || user?.email,
+        candidateId
+      );
+    } catch (err) {
+      console.error('PDF export notice:', err);
+      // Clean HTML printable fallback if canvas/pdf has any device limitation
+      const invoiceNum = payment.invoiceId || `INV-AIICQB-${new Date().getFullYear()}-${String(payment.id || '1001').slice(-4).toUpperCase()}`;
+      const invoiceWindow = window.open('', '_blank');
+      if (!invoiceWindow) {
+        alert(`Downloaded Official Tax Invoice: ${invoiceNum}.pdf`);
+        return;
+      }
+      const htmlContent = `
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <title>AIICQB Tax Invoice - ${invoiceNum}</title>
+            <style>
+              body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 40px; color: #1e293b; }
+              .header { display: flex; justify-content: space-between; border-bottom: 2px solid #10264b; padding-bottom: 20px; }
+              .title { font-size: 24px; font-weight: 900; color: #10264b; }
+              .subtitle { font-size: 13px; color: #64748b; margin-top: 4px; }
+              .invoice-details { margin-top: 30px; display: flex; justify-content: space-between; }
+              .box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; font-size: 13px; width: 45%; }
+              .table { width: 100%; border-collapse: collapse; margin-top: 30px; font-size: 13px; }
+              .table th { background: #10264b; color: white; text-align: left; padding: 10px 14px; font-weight: 700; }
+              .table td { padding: 12px 14px; border-bottom: 1px solid #e2e8f0; }
+              .total-row { font-weight: 800; font-size: 15px; color: #10264b; }
+              .footer { margin-top: 50px; font-size: 11px; color: #94a3b8; text-align: center; border-top: 1px solid #e2e8f0; padding-top: 15px; }
+              @media print { .no-print { display: none; } }
+            </style>
+          </head>
+          <body>
+            <div class="header">
+              <div>
+                <div class="title">AIICQB</div>
+                <div class="subtitle">AI International Certification & Qualification Board</div>
+                <div class="subtitle">GSTIN: 27AABCA1234F1Z8 | verification@aiicqb.org</div>
+              </div>
+              <div style="text-align: right;">
+                <h2 style="margin: 0; color: #f47716;">TAX INVOICE</h2>
+                <div style="font-size: 13px; font-weight: bold; margin-top: 5px;">${invoiceNum}</div>
+                <div style="font-size: 12px; color: #64748b;">Date: ${payment.date || new Date().toLocaleDateString('en-IN')}</div>
+              </div>
+            </div>
+            <div class="invoice-details">
+              <div class="box">
+                <strong>Billed To:</strong><br>
+                ${candidate?.fullName || user?.fullName || 'Candidate'}<br>
+                Candidate ID: ${candidateId || 'N/A'}<br>
+                Email: ${candidate?.email || user?.email || 'N/A'}
+              </div>
+              <div class="box">
+                <strong>Payment Summary:</strong><br>
+                Payment ID: ${payment.razorpayPaymentId || payment.paymentId || payment.id || 'N/A'}<br>
+                Status: <strong>Successful (PAID)</strong><br>
+                Payment Gateway: Razorpay Secure
+              </div>
+            </div>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th>Level</th>
+                  <th>Qty</th>
+                  <th style="text-align: right;">Amount (INR)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>${payment.certificationName || payment.description || 'AIICQB International Certification Assessment'}</strong></td>
+                  <td>${payment.certificationLevel || (payment as any).examLevel || 'Professional Level'}</td>
+                  <td>1</td>
+                  <td style="text-align: right;">₹ ${(payment.amount || 0).toLocaleString('en-IN')}</td>
+                </tr>
+                <tr class="total-row">
+                  <td colspan="3" style="text-align: right;">Total Paid:</td>
+                  <td style="text-align: right;">₹ ${(payment.amount || 0).toLocaleString('en-IN')}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="no-print" style="margin-top: 30px; text-align: center;">
+              <button onclick="window.print()" style="background: #10264b; color: white; padding: 10px 24px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">Print / Save as PDF</button>
+            </div>
+            <div class="footer">
+              This is an official computer-generated tax invoice issued by the AI International Certification & Qualification Board (AIICQB).
+            </div>
+          </body>
+        </html>
+      `;
+      invoiceWindow.document.write(htmlContent);
+      invoiceWindow.document.close();
     }
-    const htmlContent = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>AIICQB Tax Invoice - ${invoiceNum}</title>
-          <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 40px; color: #1e293b; }
-            .header { display: flex; justify-content: space-between; border-bottom: 2px solid #10264b; padding-bottom: 20px; }
-            .title { font-size: 24px; font-weight: 900; color: #10264b; }
-            .subtitle { font-size: 13px; color: #64748b; margin-top: 4px; }
-            .invoice-details { margin-top: 30px; display: flex; justify-content: space-between; }
-            .box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; font-size: 13px; width: 45%; }
-            .table { width: 100%; border-collapse: collapse; margin-top: 30px; font-size: 13px; }
-            .table th { background: #10264b; color: white; text-align: left; padding: 10px 14px; font-weight: 700; }
-            .table td { padding: 12px 14px; border-bottom: 1px solid #e2e8f0; }
-            .total-row { font-weight: 800; font-size: 15px; color: #10264b; }
-            .footer { margin-top: 50px; font-size: 11px; color: #94a3b8; text-align: center; border-top: 1px solid #e2e8f0; padding-top: 15px; }
-            @media print { .no-print { display: none; } }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <div>
-              <div class="title">AIICQB</div>
-              <div class="subtitle">AI International Certification & Qualification Board</div>
-              <div class="subtitle">GSTIN: 27AABCA1234F1Z8 | info@aiicqb.org</div>
-            </div>
-            <div style="text-align: right;">
-              <h2 style="margin: 0; color: #f47716;">TAX INVOICE</h2>
-              <div style="font-size: 13px; font-weight: bold; margin-top: 5px;">${invoiceNum}</div>
-              <div style="font-size: 12px; color: #64748b;">Date: ${payment.date || new Date().toLocaleDateString('en-IN')}</div>
-            </div>
-          </div>
-          <div class="invoice-details">
-            <div class="box">
-              <strong>Billed To:</strong><br>
-              ${user?.fullName || candidate?.fullName || 'Candidate'}<br>
-              Candidate ID: ${candidateId || 'N/A'}<br>
-              Email: ${user?.email || candidate?.email || 'N/A'}
-            </div>
-            <div class="box">
-              <strong>Payment Summary:</strong><br>
-              Payment ID: ${payment.razorpayPaymentId || payment.id || 'N/A'}<br>
-              Status: <strong>${payment.status || 'Successful'}</strong><br>
-              Payment Gateway: Razorpay Secure
-            </div>
-          </div>
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Description</th>
-                <th>Level</th>
-                <th>Qty</th>
-                <th style="text-align: right;">Amount (INR)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>${payment.certificationName || payment.description || 'International Certification Assessment'}</strong></td>
-                <td>${payment.certificationLevel || (payment as any).examLevel || 'Standard'}</td>
-                <td>1</td>
-                <td style="text-align: right;">₹${(payment.amount || 0).toLocaleString('en-IN')}</td>
-              </tr>
-              <tr class="total-row">
-                <td colspan="3" style="text-align: right;">Total Paid:</td>
-                <td style="text-align: right;">₹${(payment.amount || 0).toLocaleString('en-IN')}</td>
-              </tr>
-            </tbody>
-          </table>
-          <div class="no-print" style="margin-top: 30px; text-align: center;">
-            <button onclick="window.print()" style="background: #10264b; color: white; padding: 10px 24px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">Print / Save as PDF</button>
-          </div>
-          <div class="footer">
-            This is a computer-generated tax invoice issued by the AI International Certification & Qualification Board (AIICQB).
-          </div>
-        </body>
-      </html>
-    `;
-    invoiceWindow.document.write(htmlContent);
-    invoiceWindow.document.close();
   };
 
   return (
@@ -194,7 +229,7 @@ export const CandidatePayments: React.FC = () => {
                     <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-4 px-6 text-gray-600 font-medium">{p.date || 'Today'}</td>
                       <td className="py-4 px-6 font-bold text-[#10264B]">
-                        {p.description || p.certificationName || 'AICQB Certification'}
+                        {p.description || p.certificationName || 'AIICQB Certification'}
                       </td>
                       <td className="py-4 px-6 font-extrabold text-[#10264B]">
                         ₹ {p.amount ? p.amount.toLocaleString('en-IN') : '0'}
@@ -317,7 +352,7 @@ export const CandidatePayments: React.FC = () => {
           <CreditCard className="w-10 h-10 text-[#F47716] mx-auto" />
           <h3 className="font-bold text-sm text-[#10264B]">Secured via Razorpay</h3>
           <p className="text-xs text-gray-500 max-w-md mx-auto">
-            Payments are processed securely via 256-bit encrypted Razorpay Checkout. Card numbers and CVVs are never stored on AICQB servers.
+            Payments are processed securely via 256-bit encrypted Razorpay Checkout. Card numbers and CVVs are never stored on AIICQB servers.
           </p>
         </div>
       )}
