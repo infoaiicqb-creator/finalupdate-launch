@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import db from '../config/db.js';
 import { logAudit } from '../middleware/auth.js';
-import { getAuth, syncDocToFirestore } from '../config/firebase.js';
+import { getAuth, getFirestore, syncDocToFirestore } from '../config/firebase.js';
 
 function getJwtSecret() {
   return process.env.JWT_SECRET || 'aicqb_production_jwt_secret_key_2026_international_auth';
@@ -280,15 +280,86 @@ export async function login(req, res) {
 
 export async function getMe(req, res) {
   try {
-    const user = db.findOne('users', u => u.uid === req.user.uid);
+    const uid = req.user?.uid || req.user?.id;
+    const reqEmail = (req.user?.email || '').toLowerCase().trim();
+
+    let user = db.findOne('users', u => (uid && (u.uid === uid || u.id === uid)) || (reqEmail && u.email?.toLowerCase() === reqEmail));
+
+    // Try fetching directly from Firestore if missing from local cache
+    if (!user && uid) {
+      try {
+        const firestore = getFirestore();
+        if (firestore) {
+          const docSnap = await firestore.collection('users').doc(String(uid)).get();
+          if (docSnap.exists) {
+            user = { id: docSnap.id, ...docSnap.data() };
+            db.setDoc('users', user.id || user.uid, user);
+          }
+        }
+      } catch (fsErr) {
+        console.warn('[getMe] Firestore direct read notice:', fsErr.message);
+      }
+    }
+
+    // Auto-heal / provision valid user from verified token claims if user was registered in Firebase Auth
+    if (!user && uid) {
+      const email = reqEmail || (req.user?.email || '');
+      const fullName = req.user?.fullName || (email ? email.split('@')[0] : 'Candidate');
+      const candidateId = req.user?.candidateId || `AICQB-${Math.floor(1004700 + Math.random() * 9000)}`;
+      const role = (email === 'admin@aicqb.org' || email === 'pushpak@gmail.com') ? 'Super Admin' : (req.user?.role || 'Candidate');
+
+      user = {
+        uid,
+        id: uid,
+        email,
+        fullName,
+        role,
+        candidateId,
+        phoneNumber: req.user?.phoneNumber || '',
+        country: 'India',
+        status: 'Active',
+        emailVerified: req.user?.emailVerified || false,
+        createdAt: new Date().toISOString(),
+      };
+      db.setDoc('users', uid, user);
+      syncDocToFirestore('users', uid, user).catch(() => {});
+    }
+
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    const candidate = db.findOne(
+    let candidate = db.findOne(
       'candidates',
-      c => c.uid === user.uid || (user.email && c.email && c.email.toLowerCase() === user.email.toLowerCase())
+      c => (uid && (c.uid === uid || c.id === uid)) || (user.email && c.email && c.email.toLowerCase() === user.email.toLowerCase())
     );
+
+    if (!candidate && user.role === 'Candidate') {
+      candidate = {
+        id: user.uid,
+        uid: user.uid,
+        candidateId: user.candidateId || `AICQB-${Math.floor(1004700 + Math.random() * 9000)}`,
+        fullName: user.fullName,
+        email: user.email,
+        phoneNumber: user.phoneNumber || '',
+        country: user.country || 'India',
+        address: '',
+        gender: 'Not specified',
+        dateOfBirth: '',
+        aboutMe: '',
+        profileCompletion: 45,
+        emailVerified: user.emailVerified || false,
+        rewardPoints: 100,
+        activeCertificationsCount: 0,
+        upcomingExamsCount: 0,
+        certificatesEarnedCount: 0,
+        coursesInProgressCount: 0,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      db.setDoc('candidates', candidate.uid, candidate);
+      syncDocToFirestore('candidates', candidate.uid, candidate).catch(() => {});
+    }
 
     return res.json({
       success: true,

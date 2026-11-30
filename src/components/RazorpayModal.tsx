@@ -163,7 +163,8 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
 
       if (res && res.success && res.order) {
         setOrderData(res.order);
-        const scanUrl = res.order.qrScanUrl || `http://localhost:5000/api/payment/test-qr-scan?paymentId=${res.order.paymentId}&orderId=${res.order.id}`;
+        const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.aiicqb.org';
+        const scanUrl = res.order.qrScanUrl || `${origin}/api/payment/test-qr-scan?paymentId=${res.order.paymentId}&orderId=${res.order.id}`;
         const dataUrl = await QRCode.toDataURL(scanUrl, {
           width: 260,
           margin: 2,

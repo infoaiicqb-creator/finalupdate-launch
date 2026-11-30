@@ -510,7 +510,7 @@ export async function updateCertificateAdmin(req, res) {
     // Regenerate QR code if certificate number changed or QR missing
     let qrCodeDataUrl = cert.qrCodeDataUrl;
     let verificationUrl = cert.verificationUrl;
-    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5000';
+    const clientUrl = process.env.CLIENT_URL || 'https://www.aiicqb.org';
 
     if (newCertNo !== cert.certificateNo || !qrCodeDataUrl) {
       verificationUrl = `${clientUrl}/verify?id=${encodeURIComponent(newCertNo)}`;
@@ -615,7 +615,7 @@ export async function regenerateQrAdmin(req, res) {
       return res.status(404).json({ success: false, message: 'Certificate not found' });
     }
 
-    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5000';
+    const clientUrl = process.env.CLIENT_URL || 'https://www.aiicqb.org';
     const certNo = cert.certificateNo || cert.id;
     const verificationUrl = `${clientUrl}/verification/${encodeURIComponent(certNo)}`;
     const qrCodeDataUrl = await QRCode.toDataURL(verificationUrl, {
@@ -655,7 +655,7 @@ export async function downloadCertificatePdf(req, res) {
     if (!cert) {
       return res.status(404).json({ success: false, message: 'Certificate not found' });
     }
-    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5000';
+    const clientUrl = process.env.CLIENT_URL || 'https://www.aiicqb.org';
     return res.redirect(`${clientUrl}/verification/${encodeURIComponent(cert.certificateNo || cert.id)}?download=true`);
   } catch (err) {
     return res.status(500).json({ success: false, message: 'Failed to process certificate download' });

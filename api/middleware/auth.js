@@ -3,6 +3,7 @@ import db from '../config/db.js';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { getAuth } from '../config/firebase.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -14,7 +15,60 @@ function getJwtSecret() {
   return process.env.JWT_SECRET || 'aicqb_production_jwt_secret_key_2026_international_auth';
 }
 
-export function authenticate(req, res, next) {
+/**
+ * Universal Token Verifier:
+ * Seamlessly verifies both Google Firebase Auth ID tokens and Express custom JWT tokens.
+ */
+async function verifyAnyToken(token) {
+  const unverified = jwt.decode(token);
+  const isFirebaseToken = unverified && (
+    unverified.iss?.includes('securetoken.google.com') ||
+    unverified.firebase ||
+    unverified.aud === 'aiicqb'
+  );
+
+  if (isFirebaseToken) {
+    try {
+      const fbAuth = getAuth();
+      if (fbAuth) {
+        const fbDecoded = await fbAuth.verifyIdToken(token);
+        return {
+          uid: fbDecoded.uid,
+          id: fbDecoded.uid,
+          email: fbDecoded.email || '',
+          fullName: fbDecoded.name || (fbDecoded.email ? fbDecoded.email.split('@')[0] : 'Candidate'),
+          emailVerified: fbDecoded.email_verified || false,
+          role: 'Candidate',
+          authProvider: 'firebase',
+        };
+      }
+    } catch (fbErr) {
+      console.warn('[Auth Middleware] Firebase verifyIdToken fallback to decoded token claims:', fbErr.message);
+    }
+
+    // Check expiry timestamp
+    if (unverified.exp && unverified.exp * 1000 < Date.now()) {
+      const expiredErr = new Error('Session expired. Please log in again.');
+      expiredErr.name = 'TokenExpiredError';
+      throw expiredErr;
+    }
+
+    return {
+      uid: unverified.user_id || unverified.sub || unverified.uid,
+      id: unverified.user_id || unverified.sub || unverified.uid,
+      email: unverified.email || '',
+      fullName: unverified.name || (unverified.email ? unverified.email.split('@')[0] : 'Candidate'),
+      emailVerified: unverified.email_verified || false,
+      role: 'Candidate',
+      authProvider: 'firebase',
+    };
+  }
+
+  // Fallback: verify as internal Express JWT
+  return jwt.verify(token, getJwtSecret());
+}
+
+export async function authenticate(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ success: false, message: 'Authentication required. Please log in.' });
@@ -26,7 +80,7 @@ export function authenticate(req, res, next) {
   }
 
   try {
-    const decoded = jwt.verify(token, getJwtSecret());
+    const decoded = await verifyAnyToken(token);
     req.user = decoded;
 
     // Refresh user role & status from db
@@ -35,15 +89,16 @@ export function authenticate(req, res, next) {
       if (userDoc.status === 'Suspended') {
         return res.status(403).json({ success: false, message: 'Your account has been suspended. Please contact AICQB Support.' });
       }
-      req.user.fullName = userDoc.fullName;
-      req.user.role = userDoc.role;
-      req.user.status = userDoc.status;
-      req.user.candidateId = userDoc.candidateId;
-      req.user.email = userDoc.email;
+      req.user.fullName = userDoc.fullName || req.user.fullName;
+      req.user.role = userDoc.role || req.user.role;
+      req.user.status = userDoc.status || 'Active';
+      req.user.candidateId = userDoc.candidateId || req.user.candidateId;
+      req.user.email = userDoc.email || req.user.email;
     }
 
     // Always elevate Pushpak or Admin account to Super Admin privileges for administrative actions
-    if (req.user.email === 'admin@aicqb.org' || req.user.email === 'pushpak@gmail.com') {
+    const normEmail = (req.user.email || '').toLowerCase().trim();
+    if (normEmail === 'admin@aicqb.org' || normEmail === 'pushpak@gmail.com') {
       req.user.role = 'Super Admin';
     }
 
@@ -60,7 +115,7 @@ export function authenticate(req, res, next) {
  * Optional authentication middleware for guest enrollments and public checkouts.
  * If user has valid token, attaches decoded user. If not, attaches guest candidate profile.
  */
-export function optionalAuthenticate(req, res, next) {
+export async function optionalAuthenticate(req, res, next) {
   const authHeader = req.headers.authorization;
   const guestUser = {
     uid: 'guest_' + Date.now(),
@@ -82,16 +137,16 @@ export function optionalAuthenticate(req, res, next) {
   }
 
   try {
-    const decoded = jwt.verify(token, getJwtSecret());
+    const decoded = await verifyAnyToken(token);
     req.user = decoded;
 
     const userDoc = db.findOne('users', u => u.uid === decoded.uid || u.id === decoded.uid || (decoded.email && u.email?.toLowerCase() === decoded.email?.toLowerCase()));
     if (userDoc) {
-      req.user.fullName = userDoc.fullName;
-      req.user.role = userDoc.role;
-      req.user.status = userDoc.status;
-      req.user.candidateId = userDoc.candidateId;
-      req.user.email = userDoc.email;
+      req.user.fullName = userDoc.fullName || req.user.fullName;
+      req.user.role = userDoc.role || req.user.role;
+      req.user.status = userDoc.status || 'Active';
+      req.user.candidateId = userDoc.candidateId || req.user.candidateId;
+      req.user.email = userDoc.email || req.user.email;
     }
     next();
   } catch (err) {

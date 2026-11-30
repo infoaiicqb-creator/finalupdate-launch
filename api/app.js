@@ -62,8 +62,8 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Vercel Serverless Function URL normalizer middleware
 app.use((req, res, next) => {
-  const originalUrl = req.headers['x-vercel-matched-path'] || req.headers['x-matched-path'] || req.headers['x-forwarded-uri'];
-  if (originalUrl && originalUrl.startsWith('/api') && (!req.url || req.url === '/' || req.url === '/api' || req.url.startsWith('/api?'))) {
+  const originalUrl = req.headers['x-vercel-matched-path'] || req.headers['x-matched-path'] || req.headers['x-forwarded-uri'] || req.headers['x-invoke-path'];
+  if (originalUrl && originalUrl.startsWith('/api')) {
     req.url = originalUrl;
   }
   next();
@@ -79,7 +79,7 @@ app.get(['/api/health', '/health'], (req, res) => {
   });
 });
 
-// Mount API Routes under /api
+// Mount API Routes under /api AND root prefix (handles Vercel route stripping)
 const mountRoutes = (prefix = '/api') => {
   app.use(`${prefix}/auth`, authRoutes);
   app.use(`${prefix}/certifications`, certificationRoutes);
@@ -94,6 +94,7 @@ const mountRoutes = (prefix = '/api') => {
 };
 
 mountRoutes('/api');
+mountRoutes('');
 
 // Helper to reliably locate the compiled client dist directory
 const getClientDist = () => {

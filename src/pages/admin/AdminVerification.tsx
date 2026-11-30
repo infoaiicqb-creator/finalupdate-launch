@@ -1159,14 +1159,14 @@ export const AdminVerification: React.FC = () => {
                 <input
                   type="text"
                   readOnly
-                  value={selectedCertDetail.verificationUrl || `http://localhost:5000/verify?id=${encodeURIComponent(selectedCertDetail.certificateNo || '')}`}
+                  value={selectedCertDetail.verificationUrl || `${typeof window !== 'undefined' ? window.location.origin : 'https://www.aiicqb.org'}/verify?id=${encodeURIComponent(selectedCertDetail.certificateNo || '')}`}
                   className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-gray-200 rounded-xl focus:outline-hidden"
                 />
                 <button
                   onClick={() =>
                     copyToClipboard(
                       selectedCertDetail.verificationUrl ||
-                      `http://localhost:5000/verify?id=${encodeURIComponent(selectedCertDetail.certificateNo || '')}`
+                      `${typeof window !== 'undefined' ? window.location.origin : 'https://www.aiicqb.org'}/verify?id=${encodeURIComponent(selectedCertDetail.certificateNo || '')}`
                     )
                   }
                   className="px-3 py-2 bg-[#10264B] text-white text-xs font-bold rounded-xl flex items-center space-x-1 cursor-pointer flex-shrink-0"

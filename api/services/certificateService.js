@@ -265,7 +265,7 @@ export async function generateCertificate({
   );
 
   // 8. Generate Unique QR Code pointing to verification URL: /verification/CERTIFICATE-ID
-  const clientUrl = process.env.CLIENT_URL || 'http://localhost:5000';
+  const clientUrl = process.env.CLIENT_URL || 'https://www.aiicqb.org';
   const verificationUrl = `${clientUrl}/verification/${encodeURIComponent(finalCertificateNo)}`;
 
   const qrCodeDataUrl = await QRCode.toDataURL(verificationUrl, {

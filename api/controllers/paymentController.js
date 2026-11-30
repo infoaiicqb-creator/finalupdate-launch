@@ -157,8 +157,9 @@ export async function createOrder(req, res) {
 
     db.addDoc('payments', paymentRecord);
 
-    const localIp = getLocalNetworkIp();
-    const qrScanUrl = `http://${localIp}:5000/api/payment/test-qr-scan?paymentId=${paymentId}&orderId=${razorpayOrderId}`;
+    const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL;
+    const baseUrl = process.env.CLIENT_URL || (isProduction ? 'https://www.aiicqb.org' : `http://${getLocalNetworkIp()}:5000`);
+    const qrScanUrl = `${baseUrl}/api/payment/test-qr-scan?paymentId=${paymentId}&orderId=${razorpayOrderId}`;
 
     return res.json({
       success: true,
