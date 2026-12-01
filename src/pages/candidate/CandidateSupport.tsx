@@ -142,11 +142,10 @@ export const CandidateSupport: React.FC = () => {
                 <div className="flex items-center space-x-4 self-start sm:self-auto text-xs">
                   <span className="text-gray-400">{t.dateFormatted || 'Today'}</span>
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                      t.status === 'Resolved'
-                        ? 'bg-green-50 text-green-700 border border-green-200'
-                        : 'bg-orange-50 text-[#F47716] border border-orange-200'
-                    }`}
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${t.status === 'Resolved'
+                      ? 'bg-green-50 text-green-700 border border-green-200'
+                      : 'bg-orange-50 text-[#F47716] border border-orange-200'
+                      }`}
                   >
                     {t.status}
                   </span>
@@ -172,8 +171,8 @@ export const CandidateSupport: React.FC = () => {
                 <Headphones className="w-4 h-4 text-[#F47716]" />
                 <span>Raise a Support Ticket</span>
               </h3>
-              <button onClick={() => setShowCreateModal(false)} className="text-gray-400 hover:text-gray-600">
-                <X className="w-4 h-4" />
+              <button onClick={() => setShowCreateModal(false)} className="text-[#F47716] hover:bg-orange-50 p-1 rounded-lg cursor-pointer">
+                <X className="w-4 h-4 text-[#F47716] stroke-[3]" />
               </button>
             </div>
 

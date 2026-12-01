@@ -8,6 +8,65 @@ function getJwtSecret() {
   return process.env.JWT_SECRET || 'aicqb_production_jwt_secret_key_2026_international_auth';
 }
 
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function generateSessionId() {
+  return `sess_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+async function getLatestSessionState(user) {
+  let state = {
+    activeSessionId: user?.activeSessionId || null,
+    activeDeviceId: user?.activeDeviceId || null,
+    activeDeviceInfo: user?.activeDeviceInfo || null,
+    activeSessionAt: user?.activeSessionAt || null,
+  };
+
+  if (user?.uid) {
+    try {
+      const firestore = getFirestore();
+      if (firestore) {
+        const snap = await Promise.race([
+          firestore.collection('users').doc(String(user.uid)).get(),
+          new Promise((resolve) => setTimeout(() => resolve(null), 1500)),
+        ]);
+        if (snap && snap.exists) {
+          const fsData = snap.data() || {};
+          if (fsData.activeSessionId !== undefined) {
+            state = {
+              activeSessionId: fsData.activeSessionId || null,
+              activeDeviceId: fsData.activeDeviceId || null,
+              activeDeviceInfo: fsData.activeDeviceInfo || null,
+              activeSessionAt: fsData.activeSessionAt || null,
+            };
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  return state;
+}
+
+function isSessionActiveOnOtherDevice(sessionState, incomingDeviceId) {
+  if (!sessionState || !sessionState.activeSessionId || !sessionState.activeDeviceId) {
+    return false;
+  }
+  if (!incomingDeviceId) {
+    return false;
+  }
+  if (sessionState.activeDeviceId === incomingDeviceId) {
+    return false;
+  }
+  if (sessionState.activeSessionAt) {
+    const age = Date.now() - new Date(sessionState.activeSessionAt).getTime();
+    if (!Number.isNaN(age) && age > SESSION_TTL_MS) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
  * Verify provided password against stored password.
  * Supports bcrypt hashes ($2a$, $2b$) with safe fallback to legacy plain-text for existing users.
@@ -115,6 +174,10 @@ export async function register(req, res) {
 
     // Securely hash password with bcrypt (cost factor 10)
     const hashedPassword = await bcrypt.hash(password, 10);
+    const sessionId = generateSessionId();
+    const deviceId = req.body.deviceId || req.headers['x-device-id'] || sessionId;
+    const deviceInfo = req.body.deviceInfo || 'Web Browser';
+    const sessionAt = new Date().toISOString();
 
     const newUser = {
       uid,
@@ -130,7 +193,11 @@ export async function register(req, res) {
       candidateId,
       status: 'Active',
       emailVerified: true,
-      createdAt: new Date().toISOString(),
+      activeSessionId: sessionId,
+      activeDeviceId: deviceId,
+      activeDeviceInfo: deviceInfo,
+      activeSessionAt: sessionAt,
+      createdAt: sessionAt,
     };
 
     db.addDoc('users', newUser);
@@ -157,8 +224,8 @@ export async function register(req, res) {
       upcomingExamsCount: 0,
       certificatesEarnedCount: 0,
       coursesInProgressCount: 0,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: sessionAt,
+      updatedAt: sessionAt,
     };
 
     db.addDoc('candidates', candidateProfile);
@@ -172,7 +239,7 @@ export async function register(req, res) {
     logAudit(req, 'REGISTRATION', 'Candidate Management', `New candidate registered: ${fullName.trim()} (${candidateId})`);
 
     const token = jwt.sign(
-      { uid, email: cleanEmail, role: 'Candidate', fullName: fullName.trim(), candidateId },
+      { uid, email: cleanEmail, role: 'Candidate', fullName: fullName.trim(), candidateId, sessionId, deviceId },
       getJwtSecret(),
       { expiresIn: '7d' }
     );
@@ -181,6 +248,7 @@ export async function register(req, res) {
       success: true,
       message: 'Account created successfully!',
       token,
+      sessionId,
       user: {
         uid,
         email: cleanEmail,
@@ -239,6 +307,33 @@ export async function login(req, res) {
       return res.status(403).json({ success: false, message: 'Your account has been suspended. Please contact AIICQB Support.' });
     }
 
+    const incomingDeviceId = req.body.deviceId || req.headers['x-device-id'] || '';
+    const incomingDeviceInfo = req.body.deviceInfo || 'Web Browser';
+    const forceLogoutOtherDevice = Boolean(req.body.forceLogoutOtherDevice);
+
+    // Enforce single-device login: block if already logged in on another device unless user explicitly chooses to log out the other device first
+    const currentSession = await getLatestSessionState(user);
+    if (!forceLogoutOtherDevice && isSessionActiveOnOtherDevice(currentSession, incomingDeviceId)) {
+      return res.status(409).json({
+        success: false,
+        code: 'ALREADY_LOGGED_IN_OTHER_DEVICE',
+        message: 'Your account is already logged in on another device. Please log out from that device first.',
+        activeDevice: currentSession.activeDeviceInfo || 'Another device',
+        activeSince: currentSession.activeSessionAt || null,
+      });
+    }
+
+    const sessionId = generateSessionId();
+    const sessionFields = {
+      activeSessionId: sessionId,
+      activeDeviceId: incomingDeviceId || sessionId,
+      activeDeviceInfo: incomingDeviceInfo,
+      activeSessionAt: new Date().toISOString(),
+      lastLoginAt: new Date().toISOString(),
+    };
+    db.updateDoc('users', user.id || user.uid, sessionFields);
+    await syncDocToFirestore('users', user.uid || user.id, { ...user, ...sessionFields }).catch(() => {});
+
     const candidateProfile = db.findOne(
       'candidates',
       c => c.uid === user.uid || (user.email && c.email && c.email.toLowerCase() === user.email.toLowerCase())
@@ -251,17 +346,20 @@ export async function login(req, res) {
         role: user.role,
         fullName: user.fullName,
         candidateId: user.candidateId || null,
+        sessionId,
+        deviceId: incomingDeviceId || sessionId,
       },
       getJwtSecret(),
       { expiresIn: '7d' }
     );
 
-    logAudit(req, 'LOGIN', 'Authentication', `User logged in: ${user.email} (${user.role})`);
+    logAudit(req, 'LOGIN', 'Authentication', `User logged in: ${user.email} (${user.role}) on ${incomingDeviceInfo}`);
 
     return res.json({
       success: true,
       message: 'Logged in successfully',
       token,
+      sessionId,
       user: {
         uid: user.uid,
         email: user.email,
@@ -448,13 +546,31 @@ export async function verifyEmail(req, res) {
 
 export async function googleLogin(req, res) {
   try {
-    const { email, fullName, photoUrl, firebaseUid, emailVerified } = req.body;
+    const { email, fullName, photoUrl, firebaseUid, emailVerified, deviceId, deviceInfo, forceLogoutOtherDevice } = req.body;
     if (!email) {
       return res.status(400).json({ success: false, message: 'Google account email is required.' });
     }
     const cleanEmail = email.trim().toLowerCase();
+    const incomingDeviceId = deviceId || req.headers['x-device-id'] || '';
+    const incomingDeviceInfo = deviceInfo || 'Web Browser';
     let user = db.findOne('users', u => (firebaseUid && (u.uid === firebaseUid || u.id === firebaseUid)) || u.email.toLowerCase() === cleanEmail);
     let candidate = null;
+
+    if (user) {
+      const currentSession = await getLatestSessionState(user);
+      if (!forceLogoutOtherDevice && isSessionActiveOnOtherDevice(currentSession, incomingDeviceId)) {
+        return res.status(409).json({
+          success: false,
+          code: 'ALREADY_LOGGED_IN_OTHER_DEVICE',
+          message: 'Your account is already logged in on another device. Please log out from that device first.',
+          activeDevice: currentSession.activeDeviceInfo || 'Another device',
+          activeSince: currentSession.activeSessionAt || null,
+        });
+      }
+    }
+
+    const sessionId = generateSessionId();
+    const nowIso = new Date().toISOString();
 
     if (!user) {
       // Create new candidate user from Google profile
@@ -471,8 +587,12 @@ export async function googleLogin(req, res) {
         status: 'Active',
         emailVerified: emailVerified ?? true,
         loginMethod: 'google',
-        createdAt: new Date().toISOString(),
-        lastLoginAt: new Date().toISOString(),
+        activeSessionId: sessionId,
+        activeDeviceId: incomingDeviceId || sessionId,
+        activeDeviceInfo: incomingDeviceInfo,
+        activeSessionAt: nowIso,
+        createdAt: nowIso,
+        lastLoginAt: nowIso,
       };
       db.addDoc('users', user);
 
@@ -496,20 +616,26 @@ export async function googleLogin(req, res) {
         upcomingExamsCount: 0,
         certificatesEarnedCount: 0,
         coursesInProgressCount: 0,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        lastLoginAt: new Date().toISOString(),
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        lastLoginAt: nowIso,
       };
       db.addDoc('candidates', candidate);
-      syncDocToFirestore('users', uid, user).catch(() => {});
-      syncDocToFirestore('candidates', uid, candidate).catch(() => {});
+      await Promise.allSettled([
+        syncDocToFirestore('users', uid, user),
+        syncDocToFirestore('candidates', uid, candidate),
+      ]);
       logAudit(req, 'REGISTER_GOOGLE', 'Authentication', `New candidate registered via Google: ${cleanEmail} (${candidateId})`);
     } else {
-      // Existing user: update last login timestamp without altering role or candidateId
+      // Existing user: update last login timestamp & active single-device session without altering role or candidateId
       const updateData = {
-        lastLoginAt: new Date().toISOString(),
+        lastLoginAt: nowIso,
         loginMethod: 'google',
         photoUrl: photoUrl || user.photoUrl || '',
+        activeSessionId: sessionId,
+        activeDeviceId: incomingDeviceId || sessionId,
+        activeDeviceInfo: incomingDeviceInfo,
+        activeSessionAt: nowIso,
       };
       if (firebaseUid && !user.firebaseUid) {
         updateData.firebaseUid = firebaseUid;
@@ -519,19 +645,19 @@ export async function googleLogin(req, res) {
       candidate = db.findOne('candidates', c => (firebaseUid && (c.uid === firebaseUid || c.id === firebaseUid)) || c.uid === user.uid || (user.email && c.email.toLowerCase() === user.email.toLowerCase()));
       if (candidate) {
         candidate = db.updateDoc('candidates', candidate.id || candidate.uid, {
-          lastLoginAt: new Date().toISOString(),
+          lastLoginAt: nowIso,
           photoUrl: photoUrl || candidate.photoUrl || '',
-        }) || { ...candidate, lastLoginAt: new Date().toISOString() };
+        }) || { ...candidate, lastLoginAt: nowIso };
       }
-      syncDocToFirestore('users', user.uid || user.id, user).catch(() => {});
-      if (candidate) {
-        syncDocToFirestore('candidates', candidate.uid || candidate.id, candidate).catch(() => {});
-      }
-      logAudit(req, 'LOGIN_GOOGLE', 'Authentication', `User logged in via Google: ${cleanEmail}`);
+      await Promise.allSettled([
+        syncDocToFirestore('users', user.uid || user.id, user),
+        ...(candidate ? [syncDocToFirestore('candidates', candidate.uid || candidate.id, candidate)] : []),
+      ]);
+      logAudit(req, 'LOGIN_GOOGLE', 'Authentication', `User logged in via Google: ${cleanEmail} on ${incomingDeviceInfo}`);
     }
 
     const token = jwt.sign(
-      { uid: user.uid, email: user.email, role: user.role, candidateId: user.candidateId },
+      { uid: user.uid, email: user.email, role: user.role, candidateId: user.candidateId, sessionId, deviceId: incomingDeviceId || sessionId },
       getJwtSecret(),
       { expiresIn: '7d' }
     );
@@ -539,6 +665,7 @@ export async function googleLogin(req, res) {
     return res.json({
       success: true,
       token,
+      sessionId,
       user: {
         uid: user.uid,
         id: user.uid,
@@ -555,6 +682,42 @@ export async function googleLogin(req, res) {
   } catch (err) {
     console.error('Google login error:', err);
     return res.status(500).json({ success: false, message: 'Google authentication failed.' });
+  }
+}
+
+export async function logout(req, res) {
+  try {
+    const uid = req.user?.uid || req.user?.id;
+    const reqEmail = (req.user?.email || '').toLowerCase().trim();
+    const callerSessionId = req.sessionId || req.body?.sessionId || req.headers['x-session-id'] || null;
+    const callerDeviceId = req.deviceId || req.body?.deviceId || req.headers['x-device-id'] || null;
+
+    const user = db.findOne('users', u => (uid && (u.uid === uid || u.id === uid)) || (reqEmail && u.email?.toLowerCase() === reqEmail));
+    if (user) {
+      // Only clear the active session if this device owns it (prevents a kicked-out device from clearing a newer device's session)
+      const ownsSession =
+        !user.activeSessionId ||
+        (callerSessionId && user.activeSessionId === callerSessionId) ||
+        (callerDeviceId && user.activeDeviceId === callerDeviceId);
+
+      if (ownsSession) {
+        const cleared = {
+          activeSessionId: null,
+          activeDeviceId: null,
+          activeDeviceInfo: null,
+          activeSessionAt: null,
+          lastLogoutAt: new Date().toISOString(),
+        };
+        db.updateDoc('users', user.id || user.uid, cleared);
+        await syncDocToFirestore('users', user.uid || user.id, { ...user, ...cleared }).catch(() => {});
+      }
+      logAudit(req, 'LOGOUT', 'Authentication', `User logged out: ${user.email}`);
+    }
+
+    return res.json({ success: true, message: 'Logged out successfully.' });
+  } catch (err) {
+    console.error('Logout error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to log out.' });
   }
 }
 

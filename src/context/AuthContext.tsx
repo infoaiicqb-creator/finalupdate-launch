@@ -1,6 +1,14 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { User, CandidateProfile } from '../types';
-import { api, setAuthToken, getAuthToken } from '../services/api';
+import {
+  api,
+  setAuthToken,
+  getAuthToken,
+  getSessionId,
+  setSessionId,
+  getOrCreateDeviceId,
+  getDeviceInfo,
+} from '../services/api';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -9,13 +17,20 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
 } from 'firebase/auth';
-import { doc, setDoc, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
+
+export interface SessionReplacedNotice {
+  message: string;
+  activeDevice?: string;
+}
 
 interface AuthContextType {
   user: User | null;
   candidate: CandidateProfile | null;
   loading: boolean;
+  sessionReplacedNotice: SessionReplacedNotice | null;
+  clearSessionReplacedNotice: () => void;
   login: (credentials: any) => Promise<any>;
   register: (data: any) => Promise<any>;
   googleLogin: (data?: any) => Promise<any>;
@@ -23,6 +38,20 @@ interface AuthContextType {
   refreshUser: () => Promise<void>;
   updateCandidateState: (data: Partial<CandidateProfile>) => void;
 }
+
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+const createClientSessionId = () => `sess_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+
+const isRemoteSessionOtherDevice = (remoteData: any, myDeviceId: string): boolean => {
+  if (!remoteData?.activeSessionId || !remoteData?.activeDeviceId) return false;
+  if (remoteData.activeDeviceId === myDeviceId) return false;
+  if (remoteData.activeSessionAt) {
+    const age = Date.now() - new Date(remoteData.activeSessionAt).getTime();
+    if (!Number.isNaN(age) && age > SESSION_TTL_MS) return false;
+  }
+  return true;
+};
 
 const withTimeout = <T,>(p: Promise<T>, ms: number, fallback: T): Promise<T> => {
   return Promise.race([
@@ -76,8 +105,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Only true if token exists but no cached user profile in storage
     return !!localStorage.getItem('aicqb_token') && !localStorage.getItem('aicqb_user');
   });
+  const [sessionReplacedNotice, setSessionReplacedNotice] = useState<SessionReplacedNotice | null>(null);
 
   const isRefreshingRef = useRef(false);
+
+  const clearSessionReplacedNotice = useCallback(() => {
+    setSessionReplacedNotice(null);
+  }, []);
+
+  const handleSessionReplacedLocally = useCallback((activeDevice?: string, message?: string) => {
+    setAuthToken(null);
+    setSessionId(null);
+    localStorage.removeItem('aicqb_user');
+    localStorage.removeItem('aicqb_candidate');
+    clearCandidateStorage();
+    setUser(null);
+    setCandidate(null);
+    setLoading(false);
+    auth.signOut().catch(() => { });
+    setSessionReplacedNotice({
+      message:
+        message ||
+        'Another device logged in using your account details. For your security, you have been logged out on this device.',
+      activeDevice: activeDevice || undefined,
+    });
+  }, []);
 
   const refreshUser = async (silent = true) => {
     if (isRefreshingRef.current) return;
@@ -107,9 +159,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
     } catch (err: any) {
+      if (err?.code === 'SESSION_REPLACED_OTHER_DEVICE') {
+        handleSessionReplacedLocally(err?.activeDevice, err?.message);
+        return;
+      }
       // If server explicitly returned 401 Unauthorized, clear credentials
-      if (err?.message?.includes('401') || err?.message?.includes('Unauthorized') || err?.message?.includes('Session expired')) {
+      if (err?.status === 401 || err?.message?.includes('401') || err?.message?.includes('Unauthorized') || err?.message?.includes('Session expired')) {
         setAuthToken(null);
+        setSessionId(null);
         localStorage.removeItem('aicqb_user');
         localStorage.removeItem('aicqb_candidate');
         setUser(null);
@@ -134,14 +191,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     let isMounted = true;
 
+    const onSessionReplacedEvent = (evt: Event) => {
+      const detail = (evt as CustomEvent).detail || {};
+      if (isMounted) {
+        handleSessionReplacedLocally(detail.activeDevice, detail.message);
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && getAuthToken()) {
+        refreshUser(true);
+      }
+    };
+
+    window.addEventListener('aiicqb:session-replaced', onSessionReplacedEvent);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     // Fast session restoration via Firebase authStateReady if available
     if (typeof (auth as any).authStateReady === 'function') {
       (auth as any).authStateReady().then(() => {
         if (!isMounted) return;
         const currentFbUser = auth.currentUser;
-        if (currentFbUser) {
+        if (currentFbUser && getAuthToken()) {
           currentFbUser.getIdToken().then((tok) => {
-            if (tok && isMounted) setAuthToken(tok);
+            if (tok && isMounted && getAuthToken()) setAuthToken(tok);
           }).catch(() => { });
         }
       }).catch(() => { });
@@ -151,12 +224,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       if (!isMounted) return;
       if (fbUser) {
-        try {
-          const tok = await fbUser.getIdToken();
-          if (tok) setAuthToken(tok);
-        } catch (_) { }
-        // Refresh silently in background
-        refreshUser(true);
+        const existingLocalToken = getAuthToken();
+        if (existingLocalToken) {
+          refreshUser(true);
+        }
       } else {
         const localToken = getAuthToken();
         if (!localToken) {
@@ -172,26 +243,75 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return () => {
       isMounted = false;
+      window.removeEventListener('aiicqb:session-replaced', onSessionReplacedEvent);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       unsubscribe();
     };
-  }, []);
+  }, [handleSessionReplacedLocally]);
+
+  // Real-time Firestore listener: immediately log out THIS device ONLY if another device logs in with the same account
+  useEffect(() => {
+    const uid = user?.uid || user?.id;
+    if (!uid) return;
+
+    const unsubscribe = onSnapshot(
+      doc(db, 'users', String(uid)),
+      (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data() as any;
+        const mySessionId = getSessionId();
+        const myDeviceId = getOrCreateDeviceId();
+
+        if (
+          mySessionId &&
+          data?.activeSessionId &&
+          data.activeSessionId !== mySessionId &&
+          (!data.activeDeviceId || data.activeDeviceId !== myDeviceId)
+        ) {
+          handleSessionReplacedLocally(
+            data.activeDeviceInfo || 'Another device',
+            'Another device logged in using your account details. For your security, you have been logged out on this device.'
+          );
+        }
+      },
+      () => {
+        // Ignore transient Firestore listener permission/offline errors; API header check acts as fallback
+      }
+    );
+
+    return () => unsubscribe();
+  }, [user?.uid, user?.id, handleSessionReplacedLocally]);
 
   const loginWithFirebase = async (credentials: any, originalErr?: any) => {
     try {
       const email = credentials.email?.trim().toLowerCase();
+      const deviceId = getOrCreateDeviceId();
+      const deviceInfo = getDeviceInfo();
+      const forceLogoutOtherDevice = Boolean(credentials.forceLogoutOtherDevice);
+
       const userCredential = await signInWithEmailAndPassword(auth, email, credentials.password);
       const isAdmin = email.includes('admin');
 
-      let userData: User | null = null;
+      let userData: any = null;
       let candData: CandidateProfile | null = null;
       try {
         const [uDoc, cDoc] = await Promise.all([
-          withTimeout(getDoc(doc(db, 'users', userCredential.user.uid)), 800, null as any),
-          withTimeout(getDoc(doc(db, 'candidates', userCredential.user.uid)), 800, null as any),
+          withTimeout(getDoc(doc(db, 'users', userCredential.user.uid)), 1500, null as any),
+          withTimeout(getDoc(doc(db, 'candidates', userCredential.user.uid)), 1500, null as any),
         ]);
-        if (uDoc && uDoc.exists && uDoc.exists()) userData = uDoc.data() as User;
+        if (uDoc && uDoc.exists && uDoc.exists()) userData = uDoc.data();
         if (cDoc && cDoc.exists && cDoc.exists()) candData = cDoc.data() as CandidateProfile;
       } catch (_) { }
+
+      if (!forceLogoutOtherDevice && userData && isRemoteSessionOtherDevice(userData, deviceId)) {
+        await auth.signOut().catch(() => { });
+        return {
+          success: false,
+          code: 'ALREADY_LOGGED_IN_OTHER_DEVICE',
+          message: 'Your account is already logged in on another device. Please log out from that device first.',
+          activeDevice: userData.activeDeviceInfo || 'Another device',
+        };
+      }
 
       if (!userData) {
         const cached = localStorage.getItem('aicqb_user');
@@ -200,6 +320,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (parsed.email === email) userData = parsed;
         }
       }
+
+      const sessionId = createClientSessionId();
+      const nowIso = new Date().toISOString();
 
       const finalUser: User = userData || {
         id: userCredential.user.uid,
@@ -233,7 +356,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         coursesInProgressCount: 0,
       };
 
+      // Persist active single-device session in Firestore (invalidating any other device immediately)
+      try {
+        await withTimeout(
+          setDoc(
+            doc(db, 'users', userCredential.user.uid),
+            {
+              ...finalUser,
+              activeSessionId: sessionId,
+              activeDeviceId: deviceId,
+              activeDeviceInfo: deviceInfo,
+              activeSessionAt: nowIso,
+              lastLoginAt: nowIso,
+            },
+            { merge: true }
+          ),
+          2500,
+          null
+        );
+      } catch (_) { }
+
       const token = await userCredential.user.getIdToken();
+      setSessionReplacedNotice(null);
+      setSessionId(sessionId);
       setAuthToken(token);
       setUser(finalUser);
       setCandidate(finalCand);
@@ -241,7 +386,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.setItem('aicqb_candidate', JSON.stringify(finalCand));
 
       clearCandidateStorage();
-      return { success: true, token, user: finalUser, candidate: finalCand };
+      return { success: true, token, sessionId, user: finalUser, candidate: finalCand };
     } catch (fbErr: any) {
       if (fbErr.code === 'auth/user-not-found' || fbErr.code === 'auth/wrong-password' || fbErr.code === 'auth/invalid-credential') {
         throw new Error('Invalid email or password. Please check your credentials.');
@@ -251,9 +396,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const login = async (credentials: any) => {
+    const deviceId = getOrCreateDeviceId();
+    const deviceInfo = getDeviceInfo();
+    const payload = {
+      ...credentials,
+      deviceId,
+      deviceInfo,
+      forceLogoutOtherDevice: Boolean(credentials.forceLogoutOtherDevice),
+    };
+
     try {
-      const data = await api.login(credentials);
+      const data = await api.login(payload);
       if (data.success && data.token) {
+        const assignedSessionId = data.sessionId || createClientSessionId();
+        setSessionReplacedNotice(null);
+        setSessionId(assignedSessionId);
         setAuthToken(data.token);
         setUser(data.user);
         setCandidate(data.candidate);
@@ -264,8 +421,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return data;
     } catch (apiErr: any) {
+      if (apiErr?.code === 'ALREADY_LOGGED_IN_OTHER_DEVICE' || apiErr?.status === 409) {
+        return {
+          success: false,
+          code: 'ALREADY_LOGGED_IN_OTHER_DEVICE',
+          message:
+            apiErr?.message ||
+            'Your account is already logged in on another device. Please log out from that device first.',
+          activeDevice: apiErr?.activeDevice || 'Another device',
+        };
+      }
       console.warn('API login returned error, attempting Firebase Auth fallback:', apiErr);
-      return await loginWithFirebase(credentials, apiErr);
+      return await loginWithFirebase(payload, apiErr);
     }
   };
 
@@ -350,17 +517,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       employeeId: newUser.employeeId,
     };
 
+    const deviceId = getOrCreateDeviceId();
+    const deviceInfo = getDeviceInfo();
+    const initialSessionId = createClientSessionId();
+    const nowIso = new Date().toISOString();
+
     // Step 4: Save user profile to Firestore collection 'users' and 'candidates'
     try {
       await withTimeout(
         Promise.all([
           setDoc(doc(db, 'users', firebaseUid), {
             ...newUser,
-            createdAt: new Date().toISOString(),
+            activeSessionId: initialSessionId,
+            activeDeviceId: deviceId,
+            activeDeviceInfo: deviceInfo,
+            activeSessionAt: nowIso,
+            createdAt: nowIso,
           }),
           setDoc(doc(db, 'candidates', firebaseUid), {
             ...newCand,
-            createdAt: new Date().toISOString(),
+            createdAt: nowIso,
           }),
         ]),
         8000,
@@ -372,19 +548,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Step 5: Sync with Backend API passing the exact Firebase UID
     const token = await firebaseUser.getIdToken();
+    let finalSessionId = initialSessionId;
     try {
-      await api.register({
+      const regRes = await api.register({
         ...formData,
         uid: firebaseUid,
         id: firebaseUid,
         candidateId,
         firebaseUid,
+        deviceId,
+        deviceInfo,
       });
+      if (regRes?.sessionId) finalSessionId = regRes.sessionId;
     } catch (apiErr: any) {
       console.warn('[API Sync] Backend registration sync warning:', apiErr?.message);
     }
 
     // Step 6: Set user session
+    setSessionReplacedNotice(null);
+    setSessionId(finalSessionId);
     setAuthToken(token);
     setUser(newUser);
     setCandidate(newCand);
@@ -392,7 +574,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem('aicqb_candidate', JSON.stringify(newCand));
 
     clearCandidateStorage();
-    return { success: true, token, user: newUser, candidate: newCand, firebaseUid };
+    return { success: true, token, sessionId: finalSessionId, user: newUser, candidate: newCand, firebaseUid };
   };
 
   const register = async (formData: any) => {
@@ -402,6 +584,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const googleLogin = async (googleData?: any) => {
     try {
+      const deviceId = getOrCreateDeviceId();
+      const deviceInfo = getDeviceInfo();
+      const forceLogoutOtherDevice = Boolean(googleData?.forceLogoutOtherDevice);
+
       let dataPayload = googleData;
       let fbUser: any = null;
       let idToken: string = '';
@@ -433,7 +619,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw new Error('Google sign-in did not return a valid email address.');
       }
 
-      // Step 2: Check whether the user already exists in Firestore
+      // Step 2: Check backend single-device session first (authoritative)
+      let backendData: any = null;
+      try {
+        backendData = await withTimeout(
+          api.googleLogin({
+            ...dataPayload,
+            deviceId,
+            deviceInfo,
+            forceLogoutOtherDevice,
+          }),
+          4500,
+          null as any
+        );
+      } catch (beErr: any) {
+        if (beErr?.code === 'ALREADY_LOGGED_IN_OTHER_DEVICE' || beErr?.status === 409) {
+          await auth.signOut().catch(() => { });
+          return {
+            success: false,
+            code: 'ALREADY_LOGGED_IN_OTHER_DEVICE',
+            message:
+              beErr?.message ||
+              'Your account is already logged in on another device. Please log out from that device first.',
+            activeDevice: beErr?.activeDevice || 'Another device',
+          };
+        }
+        console.warn('[API Sync] Backend google login notice:', beErr?.message);
+      }
+
+      const assignedSessionId = backendData?.sessionId || createClientSessionId();
+      const nowIso = new Date().toISOString();
+
+      // Step 3: Check/sync Firestore user record & enforce single-device if backend wasn't reached
       let userProfile: User | null = null;
       let candidateProfile: CandidateProfile | null = null;
 
@@ -443,14 +660,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const userSnap = await withTimeout(getDoc(userDocRef), 4500, null as any);
 
           if (userSnap && userSnap.exists()) {
-            // Existing user: update last login timestamp without altering role or candidate ID
             const existingData = userSnap.data();
+            if (!backendData && !forceLogoutOtherDevice && isRemoteSessionOtherDevice(existingData, deviceId)) {
+              await auth.signOut().catch(() => { });
+              return {
+                success: false,
+                code: 'ALREADY_LOGGED_IN_OTHER_DEVICE',
+                message: 'Your account is already logged in on another device. Please log out from that device first.',
+                activeDevice: existingData.activeDeviceInfo || 'Another device',
+              };
+            }
+
+            // Existing user: update last login timestamp & active single-device session
             const updatedFields = {
-              lastLoginAt: new Date().toISOString(),
+              lastLoginAt: nowIso,
               loginMethod: 'google',
               photoUrl: photoUrl || existingData.photoUrl || '',
+              activeSessionId: assignedSessionId,
+              activeDeviceId: deviceId,
+              activeDeviceInfo: deviceInfo,
+              activeSessionAt: nowIso,
             };
-            await withTimeout(updateDoc(userDocRef, updatedFields), 3000, null).catch(() => {});
+            await withTimeout(updateDoc(userDocRef, updatedFields), 3000, null).catch(() => { });
             userProfile = {
               ...(existingData as any),
               ...updatedFields,
@@ -459,8 +690,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             };
           } else {
             // New user: create record in Firestore 'users' collection with default Candidate role
-            const candidateId = `AIICQB-${Math.floor(1004700 + Math.random() * 9000)}`;
-            const newUser: User = {
+            const candidateId = backendData?.user?.candidateId || `AIICQB-${Math.floor(1004700 + Math.random() * 9000)}`;
+            const newUser: any = {
               id: firebaseUid,
               uid: firebaseUid,
               email: cleanEmail,
@@ -471,8 +702,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               status: 'Active',
               emailVerified,
               loginMethod: 'google',
-              createdAt: new Date().toISOString(),
-              lastLoginAt: new Date().toISOString(),
+              activeSessionId: assignedSessionId,
+              activeDeviceId: deviceId,
+              activeDeviceInfo: deviceInfo,
+              activeSessionAt: nowIso,
+              createdAt: nowIso,
+              lastLoginAt: nowIso,
             };
 
             const newCand: CandidateProfile = {
@@ -495,9 +730,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               upcomingExamsCount: 0,
               certificatesEarnedCount: 0,
               coursesInProgressCount: 0,
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-              lastLoginAt: new Date().toISOString(),
+              createdAt: nowIso,
+              updatedAt: nowIso,
+              lastLoginAt: nowIso,
             };
 
             await withTimeout(
@@ -522,14 +757,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } catch (fsErr: any) {
           console.warn('[Firestore] Google auth synchronization note:', fsErr?.message);
         }
-      }
-
-      // Step 3: Synchronize with backend API authentication
-      let backendData: any = null;
-      try {
-        backendData = await withTimeout(api.googleLogin(dataPayload), 4000, null as any);
-      } catch (beErr: any) {
-        console.warn('[API Sync] Backend google login notice:', beErr?.message);
       }
 
       const finalToken = backendData?.token || idToken || (auth.currentUser ? await auth.currentUser.getIdToken().catch(() => '') : '');
@@ -567,6 +794,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         coursesInProgressCount: 0,
       };
 
+      setSessionReplacedNotice(null);
+      setSessionId(assignedSessionId);
       if (finalToken) {
         setAuthToken(finalToken);
       }
@@ -579,6 +808,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return {
         success: true,
         token: finalToken,
+        sessionId: assignedSessionId,
         user: finalUser,
         candidate: finalCand,
       };
@@ -604,7 +834,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
+    const currentUid = user?.uid || user?.id;
+    const currentSessionId = getSessionId();
+    const currentDeviceId = getOrCreateDeviceId();
+
+    // Release active session on server & Firestore so user can seamlessly log in on another device
+    if (getAuthToken()) {
+      api.logout({ sessionId: currentSessionId, deviceId: currentDeviceId }).catch(() => { });
+    }
+    if (currentUid) {
+      const userDocRef = doc(db, 'users', String(currentUid));
+      getDoc(userDocRef)
+        .then((snap) => {
+          if (snap.exists()) {
+            const data = snap.data() as any;
+            if (!data.activeSessionId || data.activeSessionId === currentSessionId || data.activeDeviceId === currentDeviceId) {
+              updateDoc(userDocRef, {
+                activeSessionId: null,
+                activeDeviceId: null,
+                activeDeviceInfo: null,
+                activeSessionAt: null,
+                lastLogoutAt: new Date().toISOString(),
+              }).catch(() => { });
+            }
+          }
+        })
+        .catch(() => { });
+    }
+
+    setSessionReplacedNotice(null);
     setAuthToken(null);
+    setSessionId(null);
     setUser(null);
     setCandidate(null);
     localStorage.removeItem('aicqb_user');
@@ -627,6 +887,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         candidate,
         loading,
+        sessionReplacedNotice,
+        clearSessionReplacedNotice,
         login,
         register,
         googleLogin,

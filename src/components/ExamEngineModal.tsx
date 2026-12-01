@@ -1626,10 +1626,10 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
                 type="button"
                 onClick={() => setShowSubmitConfirm(false)}
                 disabled={submitting}
-                className="w-9 h-9 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer border border-transparent hover:border-white/20 relative z-10"
+                className="w-9 h-9 rounded-xl text-[#F47716] hover:bg-orange-500/20 flex items-center justify-center transition-colors cursor-pointer border border-transparent hover:border-orange-400/30 relative z-10"
                 title="Return to Exam"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5 text-[#F47716] stroke-[3]" />
               </button>
             </div>
 

@@ -132,9 +132,9 @@ export const CandidateProfile: React.FC = () => {
           </div>
           <button
             onClick={() => setSuccessMsg('')}
-            className="text-emerald-700 hover:text-emerald-900 p-1 cursor-pointer"
+            className="text-[#F47716] hover:bg-orange-50 p-1 rounded-lg cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4 text-[#F47716] stroke-[3]" />
           </button>
         </div>
       )}
@@ -381,9 +381,9 @@ export const CandidateProfile: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowEditModal(false)}
-                className="text-slate-300 hover:text-white p-2 rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
+                className="text-[#F47716] hover:bg-orange-500/20 p-2 rounded-xl transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5 text-[#F47716] stroke-[3]" />
               </button>
             </div>
 

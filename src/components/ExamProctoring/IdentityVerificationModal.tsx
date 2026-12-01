@@ -348,10 +348,10 @@ export const IdentityVerificationModal: React.FC<IdentityVerificationModalProps>
           </div>
           <button
             onClick={onCancel}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-[#F47716] hover:bg-orange-500/20 transition-colors cursor-pointer"
             title="Cancel Verification"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5 text-[#F47716] stroke-[3]" />
           </button>
         </div>
 

@@ -89,7 +89,7 @@ export const AdminLayout: React.FC = () => {
             className="p-1.5 -ml-1 rounded-lg text-white hover:bg-slate-800 active:scale-95 transition-all cursor-pointer"
             aria-label="Toggle Admin Navigation"
           >
-            {sidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {sidebarOpen ? <X className="w-6 h-6 text-[#F47716] stroke-[3]" /> : <Menu className="w-6 h-6" />}
           </button>
           <Link to="/" className="flex items-center space-x-2">
             <img src="/aicqb-logo.png" alt="AIICQB Logo" className="h-9 w-auto bg-white p-1 rounded-lg object-contain" />
@@ -121,10 +121,10 @@ export const AdminLayout: React.FC = () => {
           </Link>
           <button
             onClick={() => setSidebarOpen(false)}
-            className="md:hidden p-1.5 text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg ml-2"
+            className="md:hidden p-1.5 text-[#F47716] hover:bg-orange-500/15 rounded-lg ml-2 cursor-pointer"
             aria-label="Close Sidebar"
           >
-            <X className="w-6 h-6" />
+            <X className="w-6 h-6 text-[#F47716] stroke-[3]" />
           </button>
         </div>
 

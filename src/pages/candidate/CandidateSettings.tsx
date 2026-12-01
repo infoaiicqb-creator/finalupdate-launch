@@ -91,7 +91,7 @@ export const CandidateSettings: React.FC = () => {
       } else if ((user as any)?.preferences?.privacy) {
         setPrivacyPrefs((user as any).preferences.privacy);
       }
-    } catch (_) {}
+    } catch (_) { }
   }, [user]);
 
   // Handle Save Notifications
@@ -102,7 +102,7 @@ export const CandidateSettings: React.FC = () => {
       setNotificationSuccess('');
       try {
         localStorage.setItem('aicqb_notification_prefs', JSON.stringify(notificationPrefs));
-      } catch (_) {}
+      } catch (_) { }
 
       await api.updateProfile({
         preferences: {
@@ -134,7 +134,7 @@ export const CandidateSettings: React.FC = () => {
       setPrivacySuccess('');
       try {
         localStorage.setItem('aicqb_privacy_prefs', JSON.stringify(privacyPrefs));
-      } catch (_) {}
+      } catch (_) { }
 
       await api.updateProfile({
         preferences: {
@@ -256,9 +256,9 @@ export const CandidateSettings: React.FC = () => {
           </div>
           <button
             onClick={() => setToastMessage(null)}
-            className="text-emerald-500 hover:text-emerald-700"
+            className="text-[#F47716] hover:text-[#DC660E] cursor-pointer"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4 text-[#F47716] stroke-[3]" />
           </button>
         </div>
       )}
@@ -279,7 +279,7 @@ export const CandidateSettings: React.FC = () => {
               <p className="text-xs text-gray-500">Update your basic account information and contact email.</p>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-[#10264B] transition-colors" />
+          <ChevronRight className="w-4 h-4 text-[#F47716] stroke-[2.5] group-hover:translate-x-0.5 transition-transform" />
         </div>
 
         {/* 2. Change Password */}
@@ -296,7 +296,7 @@ export const CandidateSettings: React.FC = () => {
               <p className="text-xs text-gray-500">Update your account password and security credentials.</p>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-[#F47716] transition-colors" />
+          <ChevronRight className="w-4 h-4 text-[#F47716] stroke-[2.5] group-hover:translate-x-0.5 transition-transform" />
         </div>
 
         {/* 3. Notification Preferences (Interactive Modal Trigger) */}
@@ -318,7 +318,7 @@ export const CandidateSettings: React.FC = () => {
               <p className="text-xs text-gray-500">Manage email, SMS and app notifications.</p>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-purple-600 transition-colors" />
+          <ChevronRight className="w-4 h-4 text-[#F47716] stroke-[2.5] group-hover:translate-x-0.5 transition-transform" />
         </div>
 
         {/* 4. Privacy & Security (Interactive Modal Trigger) */}
@@ -340,7 +340,7 @@ export const CandidateSettings: React.FC = () => {
               <p className="text-xs text-gray-500">Control your data and account security.</p>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-green-700 transition-colors" />
+          <ChevronRight className="w-4 h-4 text-[#F47716] stroke-[2.5] group-hover:translate-x-0.5 transition-transform" />
         </div>
 
         {/* 5. Logout */}
@@ -357,7 +357,7 @@ export const CandidateSettings: React.FC = () => {
               <p className="text-xs text-red-400">Sign out from your account session.</p>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-red-400 group-hover:text-red-600 transition-colors" />
+          <ChevronRight className="w-4 h-4 text-[#F47716] stroke-[2.5] group-hover:translate-x-0.5 transition-transform" />
         </div>
       </div>
 
@@ -381,9 +381,9 @@ export const CandidateSettings: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowNotificationModal(false)}
-                className="w-8 h-8 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-full text-[#F47716] hover:bg-orange-50 flex items-center justify-center transition-colors cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4 text-[#F47716] stroke-[3]" />
               </button>
             </div>
 
@@ -412,14 +412,12 @@ export const CandidateSettings: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setNotificationPrefs((p) => ({ ...p, emailExams: !p.emailExams }))}
-                      className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
-                        notificationPrefs.emailExams ? 'bg-[#F47716]' : 'bg-gray-300'
-                      }`}
+                      className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${notificationPrefs.emailExams ? 'bg-[#F47716]' : 'bg-gray-300'
+                        }`}
                     >
                       <span
-                        className={`w-4 h-4 rounded-full bg-white transition-all block shadow-xs absolute top-1 ${
-                          notificationPrefs.emailExams ? 'right-1' : 'left-1'
-                        }`}
+                        className={`w-4 h-4 rounded-full bg-white transition-all block shadow-xs absolute top-1 ${notificationPrefs.emailExams ? 'right-1' : 'left-1'
+                          }`}
                       />
                     </button>
                   </div>
@@ -432,14 +430,12 @@ export const CandidateSettings: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setNotificationPrefs((p) => ({ ...p, emailResults: !p.emailResults }))}
-                      className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
-                        notificationPrefs.emailResults ? 'bg-[#F47716]' : 'bg-gray-300'
-                      }`}
+                      className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${notificationPrefs.emailResults ? 'bg-[#F47716]' : 'bg-gray-300'
+                        }`}
                     >
                       <span
-                        className={`w-4 h-4 rounded-full bg-white transition-all block shadow-xs absolute top-1 ${
-                          notificationPrefs.emailResults ? 'right-1' : 'left-1'
-                        }`}
+                        className={`w-4 h-4 rounded-full bg-white transition-all block shadow-xs absolute top-1 ${notificationPrefs.emailResults ? 'right-1' : 'left-1'
+                          }`}
                       />
                     </button>
                   </div>
@@ -452,14 +448,12 @@ export const CandidateSettings: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setNotificationPrefs((p) => ({ ...p, emailNews: !p.emailNews }))}
-                      className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
-                        notificationPrefs.emailNews ? 'bg-[#F47716]' : 'bg-gray-300'
-                      }`}
+                      className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${notificationPrefs.emailNews ? 'bg-[#F47716]' : 'bg-gray-300'
+                        }`}
                     >
                       <span
-                        className={`w-4 h-4 rounded-full bg-white transition-all block shadow-xs absolute top-1 ${
-                          notificationPrefs.emailNews ? 'right-1' : 'left-1'
-                        }`}
+                        className={`w-4 h-4 rounded-full bg-white transition-all block shadow-xs absolute top-1 ${notificationPrefs.emailNews ? 'right-1' : 'left-1'
+                          }`}
                       />
                     </button>
                   </div>
@@ -482,14 +476,12 @@ export const CandidateSettings: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setNotificationPrefs((p) => ({ ...p, smsReminders: !p.smsReminders }))}
-                      className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
-                        notificationPrefs.smsReminders ? 'bg-[#F47716]' : 'bg-gray-300'
-                      }`}
+                      className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${notificationPrefs.smsReminders ? 'bg-[#F47716]' : 'bg-gray-300'
+                        }`}
                     >
                       <span
-                        className={`w-4 h-4 rounded-full bg-white transition-all block shadow-xs absolute top-1 ${
-                          notificationPrefs.smsReminders ? 'right-1' : 'left-1'
-                        }`}
+                        className={`w-4 h-4 rounded-full bg-white transition-all block shadow-xs absolute top-1 ${notificationPrefs.smsReminders ? 'right-1' : 'left-1'
+                          }`}
                       />
                     </button>
                   </div>
@@ -502,14 +494,12 @@ export const CandidateSettings: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setNotificationPrefs((p) => ({ ...p, smsSecurity: !p.smsSecurity }))}
-                      className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
-                        notificationPrefs.smsSecurity ? 'bg-[#F47716]' : 'bg-gray-300'
-                      }`}
+                      className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${notificationPrefs.smsSecurity ? 'bg-[#F47716]' : 'bg-gray-300'
+                        }`}
                     >
                       <span
-                        className={`w-4 h-4 rounded-full bg-white transition-all block shadow-xs absolute top-1 ${
-                          notificationPrefs.smsSecurity ? 'right-1' : 'left-1'
-                        }`}
+                        className={`w-4 h-4 rounded-full bg-white transition-all block shadow-xs absolute top-1 ${notificationPrefs.smsSecurity ? 'right-1' : 'left-1'
+                          }`}
                       />
                     </button>
                   </div>
@@ -560,9 +550,9 @@ export const CandidateSettings: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowPrivacyModal(false)}
-                className="w-8 h-8 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-full text-[#F47716] hover:bg-orange-50 flex items-center justify-center transition-colors cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4 text-[#F47716] stroke-[3]" />
               </button>
             </div>
 
@@ -589,14 +579,12 @@ export const CandidateSettings: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPrivacyPrefs((p) => ({ ...p, twoFactorAuth: !p.twoFactorAuth }))}
-                  className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer flex-shrink-0 mt-0.5 ${
-                    privacyPrefs.twoFactorAuth ? 'bg-green-600' : 'bg-gray-300'
-                  }`}
+                  className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer flex-shrink-0 mt-0.5 ${privacyPrefs.twoFactorAuth ? 'bg-green-600' : 'bg-gray-300'
+                    }`}
                 >
                   <span
-                    className={`w-4 h-4 rounded-full bg-white transition-all block shadow-xs absolute top-1 ${
-                      privacyPrefs.twoFactorAuth ? 'right-1' : 'left-1'
-                    }`}
+                    className={`w-4 h-4 rounded-full bg-white transition-all block shadow-xs absolute top-1 ${privacyPrefs.twoFactorAuth ? 'right-1' : 'left-1'
+                      }`}
                   />
                 </button>
               </div>
@@ -615,14 +603,12 @@ export const CandidateSettings: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPrivacyPrefs((p) => ({ ...p, publicCertVerification: !p.publicCertVerification }))}
-                  className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer flex-shrink-0 mt-0.5 ${
-                    privacyPrefs.publicCertVerification ? 'bg-green-600' : 'bg-gray-300'
-                  }`}
+                  className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer flex-shrink-0 mt-0.5 ${privacyPrefs.publicCertVerification ? 'bg-green-600' : 'bg-gray-300'
+                    }`}
                 >
                   <span
-                    className={`w-4 h-4 rounded-full bg-white transition-all block shadow-xs absolute top-1 ${
-                      privacyPrefs.publicCertVerification ? 'right-1' : 'left-1'
-                    }`}
+                    className={`w-4 h-4 rounded-full bg-white transition-all block shadow-xs absolute top-1 ${privacyPrefs.publicCertVerification ? 'right-1' : 'left-1'
+                      }`}
                   />
                 </button>
               </div>
@@ -641,14 +627,12 @@ export const CandidateSettings: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPrivacyPrefs((p) => ({ ...p, hideContactInfo: !p.hideContactInfo }))}
-                  className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer flex-shrink-0 mt-0.5 ${
-                    privacyPrefs.hideContactInfo ? 'bg-green-600' : 'bg-gray-300'
-                  }`}
+                  className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer flex-shrink-0 mt-0.5 ${privacyPrefs.hideContactInfo ? 'bg-green-600' : 'bg-gray-300'
+                    }`}
                 >
                   <span
-                    className={`w-4 h-4 rounded-full bg-white transition-all block shadow-xs absolute top-1 ${
-                      privacyPrefs.hideContactInfo ? 'right-1' : 'left-1'
-                    }`}
+                    className={`w-4 h-4 rounded-full bg-white transition-all block shadow-xs absolute top-1 ${privacyPrefs.hideContactInfo ? 'right-1' : 'left-1'
+                      }`}
                   />
                 </button>
               </div>
@@ -687,11 +671,10 @@ export const CandidateSettings: React.FC = () => {
                       showToast('All other active device sessions have been revoked.');
                     }}
                     disabled={sessionTerminated}
-                    className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
-                      sessionTerminated
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-white hover:bg-red-50 text-red-600 border-red-200'
-                    }`}
+                    className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${sessionTerminated
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-white hover:bg-red-50 text-red-600 border-red-200'
+                      }`}
                   >
                     {sessionTerminated ? 'Revoked ✓' : 'Revoke Others'}
                   </button>
@@ -743,9 +726,9 @@ export const CandidateSettings: React.FC = () => {
                 type="button"
                 onClick={handleClosePasswordModal}
                 disabled={passwordLoading}
-                className="w-8 h-8 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-full text-[#F47716] hover:bg-orange-50 flex items-center justify-center transition-colors cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4 text-[#F47716] stroke-[3]" />
               </button>
             </div>
 

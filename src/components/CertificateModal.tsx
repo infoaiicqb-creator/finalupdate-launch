@@ -83,9 +83,9 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({ certificate,
   // 1. Candidate Name: ALWAYS display the name officially allocated to this specific certificate
   const candidateName =
     certificate.candidateName &&
-    certificate.candidateName.trim() !== '' &&
-    certificate.candidateName !== 'Henry Thomas' &&
-    certificate.candidateName !== 'Candidate'
+      certificate.candidateName.trim() !== '' &&
+      certificate.candidateName !== 'Henry Thomas' &&
+      certificate.candidateName !== 'Candidate'
       ? certificate.candidateName
       : (user?.fullName || candidate?.fullName || 'Certified Candidate');
 
@@ -169,10 +169,10 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({ certificate,
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors ml-1 cursor-pointer"
+              className="p-1.5 rounded-lg text-[#F47716] hover:bg-orange-500/20 transition-colors ml-1 cursor-pointer"
               title="Close"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5 text-[#F47716] stroke-[3]" />
             </button>
           </div>
         </div>

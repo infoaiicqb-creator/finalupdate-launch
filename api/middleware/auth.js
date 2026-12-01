@@ -83,12 +83,33 @@ export async function authenticate(req, res, next) {
     const decoded = await verifyAnyToken(token);
     req.user = decoded;
 
-    // Refresh user role & status from db
+    const incomingSessionId = req.headers['x-session-id'] || decoded.sessionId || null;
+    const incomingDeviceId = req.headers['x-device-id'] || decoded.deviceId || null;
+    req.sessionId = incomingSessionId;
+    req.deviceId = incomingDeviceId;
+
+    // Refresh user role, status & single-device active session from db
     const userDoc = db.findOne('users', u => u.uid === decoded.uid || u.id === decoded.uid || (decoded.email && u.email?.toLowerCase() === decoded.email?.toLowerCase()));
     if (userDoc) {
       if (userDoc.status === 'Suspended') {
-        return res.status(403).json({ success: false, message: 'Your account has been suspended. Please contact AICQB Support.' });
+        return res.status(403).json({ success: false, message: 'Your account has been suspended. Please contact AIICQB Support.' });
       }
+
+      // Single-device session validation: if another device logged in with the same account, reject this old session
+      if (
+        userDoc.activeSessionId &&
+        incomingSessionId &&
+        userDoc.activeSessionId !== incomingSessionId &&
+        (!incomingDeviceId || !userDoc.activeDeviceId || userDoc.activeDeviceId !== incomingDeviceId)
+      ) {
+        return res.status(401).json({
+          success: false,
+          code: 'SESSION_REPLACED_OTHER_DEVICE',
+          message: 'Another device logged in using your account details. This session has been logged out.',
+          activeDevice: userDoc.activeDeviceInfo || 'Another device',
+        });
+      }
+
       req.user.fullName = userDoc.fullName || req.user.fullName;
       req.user.role = userDoc.role || req.user.role;
       req.user.status = userDoc.status || 'Active';

@@ -24,7 +24,15 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public handleReload = () => {
-    window.location.reload();
+    this.setState({ hasError: false, error: null }, () => {
+      window.location.reload();
+    });
+  };
+
+  public handleGoHome = () => {
+    this.setState({ hasError: false, error: null }, () => {
+      window.location.assign('/');
+    });
   };
 
   public render() {
@@ -37,9 +45,9 @@ export class ErrorBoundary extends Component<Props, State> {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
             </div>
-            <h2 className="text-xl font-bold text-[#10264B]">Application Notice</h2>
+            <h2 className="text-xl font-bold text-[#10264B]">Something went wrong</h2>
             <p className="text-xs text-gray-500 leading-relaxed">
-              An update was detected or session state updated. Please refresh to continue in the AIICQB portal.
+              An unexpected error occurred while loading this page. Please reload or return to the home page.
             </p>
             <div className="pt-2 flex flex-col gap-2">
               <button
@@ -47,14 +55,15 @@ export class ErrorBoundary extends Component<Props, State> {
                 onClick={this.handleReload}
                 className="w-full py-3 bg-[#F47716] hover:bg-[#DC660E] text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer"
               >
-                Reload Application
+                Reload Page
               </button>
-              <a
-                href="/"
-                className="w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-[#10264B] font-bold text-xs rounded-xl transition-all inline-block"
+              <button
+                type="button"
+                onClick={this.handleGoHome}
+                className="w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-[#10264B] font-bold text-xs rounded-xl transition-all cursor-pointer"
               >
                 Return to Home
-              </a>
+              </button>
             </div>
           </div>
         </div>

@@ -603,9 +603,9 @@ export const CandidateDashboard: React.FC = () => {
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl relative">
             <button
               onClick={() => setShowReferModal(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-700 p-1 rounded-lg"
+              className="absolute top-4 right-4 text-[#F47716] hover:bg-orange-50 p-1 rounded-lg cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5 text-[#F47716] stroke-[3]" />
             </button>
             <div className="w-14 h-14 rounded-2xl bg-orange-50 text-[#F47716] flex items-center justify-center mx-auto">
               <Users className="w-8 h-8" />

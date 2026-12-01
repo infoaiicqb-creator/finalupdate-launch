@@ -39,6 +39,12 @@ export const Login: React.FC = () => {
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotError, setForgotError] = useState('');
+  const [otherDeviceConflict, setOtherDeviceConflict] = useState<{
+    mode: 'password' | 'google';
+    message: string;
+    activeDevice?: string;
+  } | null>(null);
+  const [forceLoggingIn, setForceLoggingIn] = useState(false);
 
   // Condition: Do not redirect logged-in users to the login page again
   useEffect(() => {
@@ -53,6 +59,14 @@ export const Login: React.FC = () => {
     }
   }, [user, authLoading, redirect, navigate]);
 
+  // Pre-load admin credentials if requested (must run before any conditional return)
+  useEffect(() => {
+    if (searchParams.get('role') === 'admin' || redirect?.startsWith('/admin')) {
+      setEmail('admin@aicqb.org');
+      setPassword('Admin@123456');
+    }
+  }, [searchParams, redirect]);
+
   // Prevent flash of login screen if session is already active
   if (user && !authLoading) {
     const dest = (user.role === 'Super Admin' || user.role !== 'Candidate')
@@ -60,14 +74,6 @@ export const Login: React.FC = () => {
       : (redirect || '/portal/dashboard');
     return <Navigate to={dest} replace />;
   }
-
-  // Pre-load admin credentials if requested
-  useEffect(() => {
-    if (searchParams.get('role') === 'admin' || redirect?.startsWith('/admin')) {
-      setEmail('admin@aicqb.org');
-      setPassword('Admin@123456');
-    }
-  }, [searchParams, redirect]);
 
   const validateEmailFormat = (val: string) => {
     // Allows valid email or mobile number with digits
@@ -99,6 +105,7 @@ export const Login: React.FC = () => {
 
     try {
       setLoading(true);
+      setOtherDeviceConflict(null);
       const res = await login({ email: cleanInput, password });
       if (res && res.success) {
         if (res.user.role === 'Super Admin' || res.user.role !== 'Candidate') {
@@ -108,6 +115,14 @@ export const Login: React.FC = () => {
         } else {
           navigate('/portal/dashboard');
         }
+      } else if (res && res.code === 'ALREADY_LOGGED_IN_OTHER_DEVICE') {
+        setOtherDeviceConflict({
+          mode: 'password',
+          message:
+            res.message ||
+            'Your account is already logged in on another device. Please log out from that device first.',
+          activeDevice: res.activeDevice,
+        });
       } else {
         setError(res?.message || 'Invalid email or password. Please check your credentials.');
       }
@@ -122,6 +137,7 @@ export const Login: React.FC = () => {
     try {
       setGoogleLoading(true);
       setError('');
+      setOtherDeviceConflict(null);
       const res = await googleLogin();
       if (res && res.success) {
         if (res.user?.role === 'Super Admin' || (res.user?.role && res.user.role !== 'Candidate')) {
@@ -131,6 +147,14 @@ export const Login: React.FC = () => {
         } else {
           navigate('/portal/dashboard', { replace: true });
         }
+      } else if (res && res.code === 'ALREADY_LOGGED_IN_OTHER_DEVICE') {
+        setOtherDeviceConflict({
+          mode: 'google',
+          message:
+            res.message ||
+            'Your account is already logged in on another device. Please log out from that device first.',
+          activeDevice: res.activeDevice,
+        });
       } else if (res && res.message && !res.message.includes('cancelled')) {
         setError(res.message);
       }
@@ -138,6 +162,40 @@ export const Login: React.FC = () => {
       setError(err?.message || 'Google sign-in failed. Please try again.');
     } finally {
       setGoogleLoading(false);
+    }
+  };
+
+  const handleForceLogoutOtherDeviceAndLogin = async () => {
+    if (!otherDeviceConflict) return;
+    try {
+      setForceLoggingIn(true);
+      setError('');
+      let res: any;
+      if (otherDeviceConflict.mode === 'google') {
+        res = await googleLogin({ forceLogoutOtherDevice: true });
+      } else {
+        res = await login({ email: email.trim(), password, forceLogoutOtherDevice: true });
+      }
+      if (res && res.success) {
+        setOtherDeviceConflict(null);
+        if (res.user?.role === 'Super Admin' || (res.user?.role && res.user.role !== 'Candidate')) {
+          navigate('/admin/dashboard', { replace: true });
+        } else if (redirect) {
+          navigate(redirect, { replace: true });
+        } else {
+          navigate('/portal/dashboard', { replace: true });
+        }
+      } else {
+        setOtherDeviceConflict(null);
+        if (res?.message && !res.message.includes('cancelled')) {
+          setError(res.message);
+        }
+      }
+    } catch (err: any) {
+      setOtherDeviceConflict(null);
+      setError(err?.message || 'Unable to sign in. Please try again.');
+    } finally {
+      setForceLoggingIn(false);
     }
   };
 
@@ -488,6 +546,53 @@ export const Login: React.FC = () => {
         </div>
       </div>
 
+      {/* Already Logged In on Another Device Modal */}
+      {otherDeviceConflict && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-gray-100 text-center space-y-4 animate-scaleUp">
+            <div className="w-14 h-14 bg-orange-100 text-[#F47716] rounded-2xl flex items-center justify-center mx-auto">
+              <ShieldAlert className="w-7 h-7" />
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="text-lg font-bold text-[#10264B]">Already Logged In on Another Device</h3>
+              <p className="text-xs text-gray-600 leading-relaxed">
+                {otherDeviceConflict.message}
+              </p>
+              {otherDeviceConflict.activeDevice && (
+                <p className="text-[11px] font-semibold text-[#10264B] bg-slate-50 border border-slate-200 rounded-lg py-1.5 px-3 inline-block mt-1">
+                  Active Device: {otherDeviceConflict.activeDevice}
+                </p>
+              )}
+            </div>
+            <div className="pt-2 flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={forceLoggingIn}
+                onClick={handleForceLogoutOtherDeviceAndLogin}
+                className="w-full py-3 bg-[#F47716] hover:bg-[#DC660E] text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
+              >
+                {forceLoggingIn ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Logging Out Other Device...</span>
+                  </>
+                ) : (
+                  <span>Logout Other Device &amp; Sign In Here</span>
+                )}
+              </button>
+              <button
+                type="button"
+                disabled={forceLoggingIn}
+                onClick={() => setOtherDeviceConflict(null)}
+                className="w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-[#10264B] font-bold text-xs rounded-xl transition-all cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Forgot Password Modal */}
       {showForgotModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -499,9 +604,9 @@ export const Login: React.FC = () => {
                   setShowForgotModal(false);
                   setForgotError('');
                 }}
-                className="text-gray-400 hover:text-gray-600 p-1 cursor-pointer"
+                className="text-[#F47716] hover:bg-orange-50 p-1 rounded-lg cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4 text-[#F47716] stroke-[3]" />
               </button>
             </div>
             <p className="text-xs text-gray-500 leading-relaxed">

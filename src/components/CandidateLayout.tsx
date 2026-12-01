@@ -76,23 +76,31 @@ export const CandidateLayout: React.FC = () => {
         />
       )}
 
-      {/* Mobile Header: Clean white background with no orange wave above/behind logo */}
-      <div className="md:hidden bg-white text-gray-800 px-4 py-3 flex items-center justify-between sticky top-0 z-40 border-b border-gray-100 shadow-xs relative">
+      {/* Mobile Header: Clean white background with perfectly centered crisp logo */}
+      <div className="md:hidden bg-white text-gray-800 px-4 h-[72px] flex items-center justify-between sticky top-0 z-40 border-b border-gray-100 shadow-xs relative">
         {/* Hamburger Menu on Left */}
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="p-2 -ml-1 rounded-xl text-[#10264B] hover:bg-slate-100 active:scale-95 transition-all cursor-pointer"
+          className="p-2 -ml-1 rounded-xl text-[#10264B] hover:bg-slate-100 active:scale-95 transition-all cursor-pointer z-10"
           aria-label="Toggle Navigation Menu"
         >
-          {sidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          {sidebarOpen ? (
+            <X className="w-6 h-6 text-[#F47716] stroke-[3]" />
+          ) : (
+            <Menu className="w-6 h-6" />
+          )}
         </button>
 
         {/* Center Logo with pure white clean background */}
-        <Link to="/portal/dashboard" className="flex items-center">
+        <Link
+          to="/portal/dashboard"
+          className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center"
+        >
           <img
-            src="/aiicqb-full-logo.png"
+            src="/aiicqb-mobile-logo.png"
             alt="AIICQB Logo"
-            className="h-8 sm:h-9 w-auto object-contain"
+            className="h-14 w-auto max-w-[195px] object-contain"
+            style={{ imageRendering: '-webkit-optimize-contrast' }}
           />
         </Link>
 
@@ -126,10 +134,10 @@ export const CandidateLayout: React.FC = () => {
             </Link>
             <button
               onClick={() => setSidebarOpen(false)}
-              className="md:hidden p-1.5 text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg ml-2"
+              className="md:hidden p-1.5 text-[#F47716] hover:bg-orange-500/15 rounded-lg ml-2 cursor-pointer"
               aria-label="Close Sidebar"
             >
-              <X className="w-6 h-6" />
+              <X className="w-6 h-6 text-[#F47716] stroke-[3]" />
             </button>
           </div>
 
@@ -208,11 +216,10 @@ export const CandidateLayout: React.FC = () => {
         <div className="w-full flex items-center justify-around">
           <Link
             to="/portal/dashboard"
-            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-bold transition-all ${
-              location.pathname === '/portal/dashboard' || location.pathname === '/portal'
-                ? 'text-[#F47716]'
-                : 'text-white/90 hover:text-white'
-            }`}
+            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-bold transition-all ${location.pathname === '/portal/dashboard' || location.pathname === '/portal'
+              ? 'text-[#F47716]'
+              : 'text-white/90 hover:text-white'
+              }`}
           >
             <Home className="w-5 h-5 mb-0.5" />
             <span>Home</span>
@@ -220,11 +227,10 @@ export const CandidateLayout: React.FC = () => {
 
           <Link
             to="/portal/exams"
-            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium transition-all ${
-              location.pathname.startsWith('/portal/exams')
-                ? 'text-[#F47716] font-bold'
-                : 'text-white/90 hover:text-white'
-            }`}
+            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium transition-all ${location.pathname.startsWith('/portal/exams')
+              ? 'text-[#F47716] font-bold'
+              : 'text-white/90 hover:text-white'
+              }`}
           >
             <Calendar className="w-5 h-5 mb-0.5" />
             <span>Exams</span>
@@ -232,11 +238,10 @@ export const CandidateLayout: React.FC = () => {
 
           <Link
             to="/portal/certificates"
-            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium transition-all ${
-              location.pathname.startsWith('/portal/certificates')
-                ? 'text-[#F47716] font-bold'
-                : 'text-white/90 hover:text-white'
-            }`}
+            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium transition-all ${location.pathname.startsWith('/portal/certificates')
+              ? 'text-[#F47716] font-bold'
+              : 'text-white/90 hover:text-white'
+              }`}
           >
             <Award className="w-5 h-5 mb-0.5" />
             <span>Certificates</span>
@@ -244,11 +249,10 @@ export const CandidateLayout: React.FC = () => {
 
           <Link
             to="/portal/verification"
-            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium transition-all ${
-              location.pathname.startsWith('/portal/verification')
-                ? 'text-[#F47716] font-bold'
-                : 'text-white/90 hover:text-white'
-            }`}
+            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium transition-all ${location.pathname.startsWith('/portal/verification')
+              ? 'text-[#F47716] font-bold'
+              : 'text-white/90 hover:text-white'
+              }`}
           >
             <ShieldCheck className="w-5 h-5 mb-0.5" />
             <span>Verify</span>
@@ -256,11 +260,10 @@ export const CandidateLayout: React.FC = () => {
 
           <Link
             to="/portal/profile"
-            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium transition-all ${
-              location.pathname.startsWith('/portal/profile')
-                ? 'text-[#F47716] font-bold'
-                : 'text-white/90 hover:text-white'
-            }`}
+            className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium transition-all ${location.pathname.startsWith('/portal/profile')
+              ? 'text-[#F47716] font-bold'
+              : 'text-white/90 hover:text-white'
+              }`}
           >
             <User className="w-5 h-5 mb-0.5" />
             <span>Profile</span>

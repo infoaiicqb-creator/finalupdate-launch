@@ -12,16 +12,75 @@ export function setAuthToken(token: string | null) {
   }
 }
 
+export function getSessionId(): string | null {
+  try {
+    return localStorage.getItem('aicqb_session_id');
+  } catch (_) {
+    return null;
+  }
+}
+
+export function setSessionId(sessionId: string | null) {
+  try {
+    if (sessionId) {
+      localStorage.setItem('aicqb_session_id', sessionId);
+    } else {
+      localStorage.removeItem('aicqb_session_id');
+    }
+  } catch (_) {}
+}
+
+export function getOrCreateDeviceId(): string {
+  try {
+    let deviceId = localStorage.getItem('aicqb_device_id');
+    if (!deviceId) {
+      deviceId = `dev_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      localStorage.setItem('aicqb_device_id', deviceId);
+    }
+    return deviceId;
+  } catch (_) {
+    return `dev_${Date.now()}`;
+  }
+}
+
+export function getDeviceInfo(): string {
+  try {
+    const ua = navigator.userAgent || '';
+    let browser = 'Browser';
+    if (ua.includes('Edg/')) browser = 'Edge';
+    else if (ua.includes('Chrome/') && !ua.includes('Edg/')) browser = 'Chrome';
+    else if (ua.includes('Firefox/')) browser = 'Firefox';
+    else if (ua.includes('Safari/') && !ua.includes('Chrome/')) browser = 'Safari';
+
+    let os = 'Device';
+    if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
+    else if (/Android/i.test(ua)) os = 'Android';
+    else if (/Windows/i.test(ua)) os = 'Windows';
+    else if (/Mac OS X/i.test(ua)) os = 'macOS';
+    else if (/Linux/i.test(ua)) os = 'Linux';
+
+    return `${browser} on ${os}`;
+  } catch (_) {
+    return 'Web Browser';
+  }
+}
+
 async function request(endpoint: string, options: RequestInit = {}) {
   const token = getAuthToken();
+  const sessionId = getSessionId();
+  const deviceId = getOrCreateDeviceId();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
+    'x-device-id': deviceId,
     ...(options.headers as Record<string, string>),
   };
 
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
+  }
+  if (sessionId) {
+    headers['x-session-id'] = sessionId;
   }
 
   const res = await fetch(`${API_BASE}${endpoint}`, {
@@ -32,14 +91,31 @@ async function request(endpoint: string, options: RequestInit = {}) {
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
     if (!res.ok) {
-      throw new Error(`Server request failed with status ${res.status}`);
+      const err: any = new Error(`Server request failed with status ${res.status}`);
+      err.status = res.status;
+      throw err;
     }
     throw new Error('API server returned an invalid response format. Please try again.');
   }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.message || `Request failed with status ${res.status}`);
+    if (res.status === 401 && data.code === 'SESSION_REPLACED_OTHER_DEVICE' && typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('aiicqb:session-replaced', {
+          detail: {
+            message: data.message,
+            activeDevice: data.activeDevice,
+          },
+        })
+      );
+    }
+    const err: any = new Error(data.message || `Request failed with status ${res.status}`);
+    err.status = res.status;
+    err.code = data.code;
+    err.activeDevice = data.activeDevice;
+    err.data = data;
+    throw err;
   }
   return data;
 }
@@ -49,6 +125,8 @@ export const api = {
   register: (body: any) => request('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
   login: (body: any) => request('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
   googleLogin: (body: any) => request('/auth/google', { method: 'POST', body: JSON.stringify(body) }),
+  logout: (body?: { sessionId?: string | null; deviceId?: string }) =>
+    request('/auth/logout', { method: 'POST', body: JSON.stringify(body || {}) }),
   getMe: () => request('/auth/me'),
   updateProfile: (body: any) => request('/auth/profile', { method: 'PUT', body: JSON.stringify(body) }),
   changePassword: (body: { currentPassword: string; newPassword: string; confirmPassword?: string }) =>

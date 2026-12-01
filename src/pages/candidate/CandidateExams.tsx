@@ -498,9 +498,9 @@ export const CandidateExams: React.FC = () => {
                   setShowGuidelinesModal(false);
                   setSystemCheckPassed(false);
                 }}
-                className="text-gray-400 hover:text-gray-600 p-1"
+                className="text-[#F47716] hover:bg-orange-50 p-1 rounded-lg cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5 text-[#F47716] stroke-[3]" />
               </button>
             </div>
 
@@ -601,8 +601,8 @@ export const CandidateExams: React.FC = () => {
                   <p className="text-xs text-gray-500">{showScoreModal.examName}</p>
                 </div>
               </div>
-              <button onClick={() => setShowScoreModal(null)} className="text-gray-400 hover:text-gray-600 p-1">
-                <X className="w-5 h-5" />
+              <button onClick={() => setShowScoreModal(null)} className="text-[#F47716] hover:bg-orange-50 p-1 rounded-lg cursor-pointer">
+                <X className="w-5 h-5 text-[#F47716] stroke-[3]" />
               </button>
             </div>
 

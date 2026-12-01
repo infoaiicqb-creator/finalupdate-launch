@@ -37,17 +37,7 @@ export const SignUp: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  useEffect(() => {
-    if (user && !authLoading) {
-      navigate('/portal/dashboard', { replace: true });
-    }
-  }, [user, authLoading, navigate]);
-
-  if (user && !authLoading) {
-    return <Navigate to="/portal/dashboard" replace />;
-  }
-
-  // Form Fields State
+  // Form Fields State (all hooks must run before any conditional return)
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [countryCode, setCountryCode] = useState('+91');
@@ -62,6 +52,16 @@ export const SignUp: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+
+  useEffect(() => {
+    if (user && !authLoading) {
+      navigate('/portal/dashboard', { replace: true });
+    }
+  }, [user, authLoading, navigate]);
+
+  if (user && !authLoading) {
+    return <Navigate to="/portal/dashboard" replace />;
+  }
 
   const validateForm = () => {
     if (!fullName.trim()) {

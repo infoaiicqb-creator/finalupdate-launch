@@ -251,10 +251,10 @@ export const CandidateCertifications: React.FC = () => {
             </button>
             <button
               onClick={() => setEnrolledSuccessBanner(null)}
-              className="p-2 sm:p-1.5 text-emerald-700 hover:text-emerald-900 rounded-lg cursor-pointer"
+              className="p-2 sm:p-1.5 text-[#F47716] hover:bg-orange-50 rounded-lg cursor-pointer"
               aria-label="Dismiss banner"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4 text-[#F47716] stroke-[3]" />
             </button>
           </div>
         </div>
@@ -286,11 +286,11 @@ export const CandidateCertifications: React.FC = () => {
           </select>
         </div>
 
-        {/* Tab Pills with horizontal touch scroll */}
-        <div className="flex items-center gap-2 pt-2 border-t border-gray-100 overflow-x-auto no-scrollbar flex-nowrap whitespace-nowrap pb-1">
+        {/* Tab Pills (2x2 grid on mobile, inline flex-wrap on desktop — no scrolling) */}
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
           <button
             onClick={() => setActiveTab('all')}
-            className={`flex-shrink-0 px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer ${activeTab === 'all'
+            className={`w-full sm:w-auto px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${activeTab === 'all'
               ? 'bg-[#F47716] text-white shadow-sm'
               : 'bg-slate-100 text-gray-600 hover:bg-slate-200'
               }`}
@@ -299,7 +299,7 @@ export const CandidateCertifications: React.FC = () => {
           </button>
           <button
             onClick={() => setActiveTab('enrolled')}
-            className={`flex-shrink-0 px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 ${activeTab === 'enrolled'
+            className={`w-full sm:w-auto px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center space-x-1.5 ${activeTab === 'enrolled'
               ? 'bg-[#10264B] text-white shadow-sm'
               : 'bg-slate-100 text-gray-600 hover:bg-slate-200'
               }`}
@@ -314,7 +314,7 @@ export const CandidateCertifications: React.FC = () => {
           </button>
           <button
             onClick={() => setActiveTab('completed')}
-            className={`flex-shrink-0 px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 ${activeTab === 'completed'
+            className={`w-full sm:w-auto px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center space-x-1.5 ${activeTab === 'completed'
               ? 'bg-emerald-700 text-white shadow-sm'
               : 'bg-slate-100 text-gray-600 hover:bg-slate-200'
               }`}
@@ -329,17 +329,17 @@ export const CandidateCertifications: React.FC = () => {
           </button>
 
           {/* Level of Exam Button */}
-          <div className="relative flex-shrink-0">
+          <div className="relative w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setShowLevelMenu(!showLevelMenu)}
-              className={`px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 border shadow-2xs ${selectedLevelFilter !== 'All'
+              className={`w-full sm:w-auto px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center space-x-1.5 border shadow-2xs ${selectedLevelFilter !== 'All'
                 ? 'bg-gradient-to-r from-[#F47716] to-[#FF8C38] text-white border-orange-600'
                 : 'bg-slate-100 text-[#10264B] border-slate-200 hover:bg-slate-200'
                 }`}
             >
-              <GraduationCap className={`w-3.5 h-3.5 ${selectedLevelFilter !== 'All' ? 'text-white' : 'text-[#F47716]'}`} />
-              <span>
+              <GraduationCap className={`w-3.5 h-3.5 flex-shrink-0 ${selectedLevelFilter !== 'All' ? 'text-white' : 'text-[#F47716]'}`} />
+              <span className="truncate">
                 {selectedLevelFilter === 'All'
                   ? 'Level of Exam'
                   : selectedLevelFilter === 'foundation'
@@ -348,7 +348,7 @@ export const CandidateCertifications: React.FC = () => {
                       ? 'Professional Level'
                       : 'Expert Level'}
               </span>
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showLevelMenu ? 'rotate-180' : ''}`} />
+              <ChevronDown className={`w-3.5 h-3.5 flex-shrink-0 transition-transform ${showLevelMenu ? 'rotate-180' : ''}`} />
             </button>
 
             {showLevelMenu && (
@@ -357,7 +357,7 @@ export const CandidateCertifications: React.FC = () => {
                   className="fixed inset-0 z-20"
                   onClick={() => setShowLevelMenu(false)}
                 />
-                <div className="absolute right-0 sm:left-auto sm:right-0 mt-1.5 w-64 max-w-[calc(100vw-2.5rem)] bg-white rounded-xl shadow-xl border border-gray-200 p-2 z-30 animate-scaleUp">
+                <div className="absolute right-0 sm:left-0 sm:right-auto mt-1.5 w-64 max-w-[calc(100vw-2.5rem)] bg-white rounded-xl shadow-xl border border-gray-200 p-2 z-30 animate-scaleUp">
                   <div className="px-2.5 py-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider flex items-center justify-between border-b border-gray-100 pb-1.5">
                     <span>Filter by Exam Level</span>
                     {selectedLevelFilter !== 'All' && (

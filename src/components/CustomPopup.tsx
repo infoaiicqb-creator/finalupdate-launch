@@ -84,10 +84,10 @@ export const CustomPopup: React.FC<CustomPopupProps> = ({
 
             <button
               onClick={onClose}
-              className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
+              className="p-1 rounded-lg text-[#F47716] hover:bg-orange-50 transition-colors cursor-pointer"
               aria-label="Close popup"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4 text-[#F47716] stroke-[3]" />
             </button>
           </div>
 

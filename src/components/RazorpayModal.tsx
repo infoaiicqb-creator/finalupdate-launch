@@ -619,9 +619,9 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-full text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1 rounded-full text-[#F47716] hover:bg-orange-500/20 transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5 text-[#F47716] stroke-[3]" />
           </button>
         </div>
 

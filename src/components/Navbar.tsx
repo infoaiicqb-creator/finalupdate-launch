@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -26,6 +26,18 @@ export const Navbar: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
+  // Lock background page scroll while full-screen mobile menu is open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileMenuOpen]);
+
   const navLinks = [
     { label: 'Home', path: '/', icon: Home },
     { label: 'Certifications', path: '/certifications', icon: Award },
@@ -43,10 +55,27 @@ export const Navbar: React.FC = () => {
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-18 sm:h-24">
-          {/* AIICQB Logo */}
-          <Link to="/" className="flex items-center space-x-3 group py-1.5 sm:py-2">
-            <img src="/aicqb-logo.png" alt="AIICQB Logo" className="h-13 sm:h-20 w-auto object-contain transition-transform group-hover:scale-105" />
+        <div className="relative flex items-center justify-between h-[72px] sm:h-20">
+          {/* Mobile Left Spacer so Logo stays perfectly centered and Menu Button stays on right */}
+          <div className="w-10 md:hidden flex-shrink-0" aria-hidden="true" />
+
+          {/* AIICQB Logo (Centered dedicated mobile logo on mobile, Left-aligned on desktop) */}
+          <Link
+            to="/"
+            className="absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0 flex items-center justify-center group py-1 sm:py-2"
+          >
+            <img
+              src="/aiicqb-mobile-logo.png"
+              alt="AIICQB Logo"
+              className="md:hidden h-14 w-auto max-w-[195px] object-contain"
+              style={{ imageRendering: '-webkit-optimize-contrast' }}
+            />
+            <img
+              src="/aicqb-logo.png"
+              alt="AIICQB Logo"
+              className="hidden md:block h-16 w-auto object-contain transition-transform group-hover:scale-105"
+              style={{ imageRendering: '-webkit-optimize-contrast' }}
+            />
           </Link>
 
           {/* Desktop Navigation */}
@@ -183,26 +212,53 @@ export const Navbar: React.FC = () => {
           <div className="flex md:hidden items-center">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 sm:p-2.5 rounded-xl border border-gray-300 hover:border-gray-400 bg-white text-[#10264B] hover:bg-gray-50 active:scale-95 transition-all shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#F47716]/40"
+              className={`p-2 sm:p-2.5 rounded-xl border active:scale-95 transition-all shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#F47716]/40 ${
+                mobileMenuOpen
+                  ? 'border-orange-300 bg-orange-50 text-[#F47716]'
+                  : 'border-gray-300 hover:border-[#F47716] bg-white text-[#10264B] hover:bg-gray-50'
+              }`}
               aria-label="Toggle navigation menu"
             >
-              {mobileMenuOpen ? <X className="w-6 h-6 text-[#10264B]" /> : <Menu className="w-6 h-6 text-[#10264B]" />}
+              {mobileMenuOpen ? (
+                <X className="w-6 h-6 text-[#F47716] stroke-[3]" />
+              ) : (
+                <Menu className="w-6 h-6 text-[#10264B]" />
+              )}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile Backdrop & Menu */}
+      {/* Full-Screen Mobile Toggle Menu */}
       {mobileMenuOpen && (
-        <>
-          <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 md:hidden animate-fade-in"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-hidden="true"
-          />
-          <div className="md:hidden absolute top-full left-0 right-0 bg-white border-b border-gray-200 px-4 pt-3 pb-6 space-y-3 z-50 shadow-2xl max-h-[85vh] overflow-y-auto animate-in slide-in-from-top-2 duration-200">
-            {/* Navigation Links with Icons & Chevrons matching Image */}
-            <div className="space-y-1">
+        <div className="md:hidden fixed inset-0 z-[100] bg-white flex flex-col h-[100dvh] w-full overflow-hidden">
+          {/* Full-Screen Menu Top Bar (Centered Logo matching main mobile header) */}
+          <div className="relative flex items-center justify-between px-4 h-[72px] sm:h-20 border-b border-gray-100 flex-shrink-0 bg-white">
+            <div className="w-10 flex-shrink-0" aria-hidden="true" />
+            <Link
+              to="/"
+              onClick={() => setMobileMenuOpen(false)}
+              className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center py-1"
+            >
+              <img
+                src="/aiicqb-mobile-logo.png"
+                alt="AIICQB Logo"
+                className="h-14 w-auto max-w-[195px] object-contain"
+                style={{ imageRendering: '-webkit-optimize-contrast' }}
+              />
+            </Link>
+            <button
+              onClick={() => setMobileMenuOpen(false)}
+              className="p-2 sm:p-2.5 rounded-xl border border-orange-300 hover:border-[#F47716] bg-orange-50/70 hover:bg-orange-100 text-[#F47716] active:scale-95 transition-all shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#F47716]/40"
+              aria-label="Close navigation menu"
+            >
+              <X className="w-6 h-6 text-[#F47716] stroke-[3]" />
+            </button>
+          </div>
+
+          {/* Scrollable Navigation Links & Featured Card */}
+          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+            <div className="space-y-1.5">
               {navLinks.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.path);
@@ -211,10 +267,10 @@ export const Navbar: React.FC = () => {
                     key={item.path}
                     to={item.path}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`group flex items-center justify-between px-3.5 py-3 rounded-xl transition-all relative ${active
-                      ? 'bg-gradient-to-r from-orange-100/90 via-orange-50/50 to-transparent text-[#F47716] font-bold'
-                      : 'text-[#10264B] hover:bg-gray-50 font-semibold'
-                      } ${!active ? 'border-b border-gray-100' : ''}`}
+                    className={`group flex items-center justify-between px-3.5 py-3.5 rounded-xl transition-all relative ${active
+                      ? 'bg-gradient-to-r from-orange-100 via-orange-50 to-orange-50/30 text-[#F47716] font-bold border border-orange-200/80 shadow-xs'
+                      : 'text-[#10264B] hover:bg-orange-50/40 font-semibold border-b border-gray-100'
+                      }`}
                   >
                     {/* Active Left Indicator Pill */}
                     {active && (
@@ -222,39 +278,36 @@ export const Navbar: React.FC = () => {
                     )}
                     <div className="flex items-center space-x-3.5 pl-1">
                       <Icon className={`w-5 h-5 flex-shrink-0 ${active ? 'text-[#F47716]' : 'text-[#10264B]'}`} />
-                      <span className="text-[15px] sm:text-base tracking-tight">{item.label}</span>
+                      <span className="text-base tracking-tight">{item.label}</span>
                     </div>
-                    <ChevronRight
-                      className={`w-4 h-4 flex-shrink-0 transition-transform ${active
-                        ? 'opacity-0'
-                        : 'text-gray-400 group-hover:text-[#F47716] group-hover:translate-x-0.5'
-                        }`}
-                    />
+                    <ChevronRight className="w-4 h-4 flex-shrink-0 text-[#F47716] stroke-[2.5] group-hover:translate-x-0.5 transition-transform" />
                   </Link>
                 );
               })}
             </div>
 
-            {/* Verify Certificate Featured Card matching Image */}
+            {/* Verify Certificate Featured Card */}
             <Link
               to="/verify"
               onClick={() => setMobileMenuOpen(false)}
-              className="group flex items-center justify-between p-3.5 rounded-2xl border border-orange-200/90 bg-gradient-to-r from-orange-50/60 via-orange-50/30 to-orange-100/40 hover:from-orange-100/80 hover:to-orange-100 transition-all shadow-xs"
+              className="group flex items-center justify-between p-4 rounded-2xl border border-orange-200/90 bg-gradient-to-r from-orange-50/60 via-orange-50/30 to-orange-100/40 hover:from-orange-100/80 hover:to-orange-100 transition-all shadow-xs"
             >
               <div className="flex items-center space-x-3.5">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#F47716] to-[#E06305] text-white flex items-center justify-center shadow-md shadow-orange-500/20 flex-shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F47716] to-[#E06305] text-white flex items-center justify-center shadow-md shadow-orange-500/20 flex-shrink-0">
                   <BadgeCheck className="w-5 h-5 text-white" />
                 </div>
                 <span className="font-bold text-[#10264B] text-[15px] tracking-tight">
                   Verify Certificate
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#F47716] group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
+              <ChevronRight className="w-4 h-4 text-[#F47716] stroke-[2.5] group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
             </Link>
+          </div>
 
-            {/* Bottom Actions Row matching Image */}
+          {/* Pinned Bottom Actions Area */}
+          <div className="px-4 py-4 pb-6 border-t border-gray-100 bg-white flex-shrink-0">
             {user ? (
-              <div className="pt-2 border-t border-gray-200 space-y-2.5">
+              <div className="space-y-2.5">
                 <div className="px-3.5 py-2.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
                   <div className="truncate pr-2">
                     <p className="text-xs font-bold text-[#10264B] truncate">{user.fullName || user.email}</p>
@@ -286,11 +339,11 @@ export const Navbar: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3 pt-2">
+              <div className="grid grid-cols-2 gap-3">
                 <Link
                   to="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-center space-x-2 py-3 px-4 rounded-xl font-bold text-sm text-[#10264B] bg-white border border-gray-300 hover:border-[#10264B] active:bg-gray-50 transition-all shadow-xs"
+                  className="flex items-center justify-center space-x-2 py-3.5 px-4 rounded-xl font-bold text-sm text-[#10264B] bg-white border border-gray-300 hover:border-[#10264B] active:bg-gray-50 transition-all shadow-xs"
                 >
                   <User className="w-4 h-4 text-[#10264B]" />
                   <span>Login</span>
@@ -298,7 +351,7 @@ export const Navbar: React.FC = () => {
                 <Link
                   to="/signup"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-center space-x-2 py-3 px-4 rounded-xl font-bold text-sm text-white bg-[#F47716] hover:bg-[#DC660E] active:scale-[0.98] shadow-md shadow-orange-500/25 transition-all"
+                  className="flex items-center justify-center space-x-2 py-3.5 px-4 rounded-xl font-bold text-sm text-white bg-[#F47716] hover:bg-[#DC660E] active:scale-[0.98] shadow-md shadow-orange-500/25 transition-all"
                 >
                   <UserPlus className="w-4 h-4 text-white" />
                   <span>Sign Up</span>
@@ -306,7 +359,7 @@ export const Navbar: React.FC = () => {
               </div>
             )}
           </div>
-        </>
+        </div>
       )}
     </header>
   );

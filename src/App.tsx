@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { ShieldCheck, Loader2 } from 'lucide-react';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { ShieldCheck, ShieldAlert, Loader2 } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ScrollToTop } from './components/ScrollToTop';
@@ -178,6 +178,59 @@ const ProtectedAdminRoute: React.FC<{ children: React.ReactNode }> = ({ children
   return <>{children}</>;
 };
 
+const SessionReplacedOverlay: React.FC = () => {
+  const { sessionReplacedNotice, clearSessionReplacedNotice } = useAuth();
+  const navigate = useNavigate();
+
+  if (!sessionReplacedNotice) return null;
+
+  return (
+    <div className="fixed inset-0 z-[9999] bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white rounded-3xl p-7 sm:p-8 max-w-md w-full shadow-2xl border border-gray-100 text-center space-y-4">
+        <div className="w-16 h-16 bg-orange-100 text-[#F47716] rounded-2xl flex items-center justify-center mx-auto">
+          <ShieldAlert className="w-8 h-8" />
+        </div>
+        <div className="space-y-1.5">
+          <h2 className="text-xl font-bold text-[#10264B]">Application Notice</h2>
+          <p className="text-xs font-semibold text-[#F47716]">
+            Logged In on Another Device
+          </p>
+          <p className="text-xs text-gray-600 leading-relaxed pt-1">
+            {sessionReplacedNotice.message}
+          </p>
+          {sessionReplacedNotice.activeDevice && (
+            <p className="text-[11px] font-semibold text-[#10264B] bg-slate-50 border border-slate-200 rounded-lg py-1.5 px-3 inline-block mt-1">
+              New Login Device: {sessionReplacedNotice.activeDevice}
+            </p>
+          )}
+        </div>
+        <div className="pt-2 flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              clearSessionReplacedNotice();
+              navigate('/login', { replace: true });
+            }}
+            className="w-full py-3 bg-[#F47716] hover:bg-[#DC660E] text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer"
+          >
+            Sign In Again
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              clearSessionReplacedNotice();
+              navigate('/', { replace: true });
+            }}
+            className="w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-[#10264B] font-bold text-xs rounded-xl transition-all cursor-pointer"
+          >
+            Return to Home
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export const App: React.FC = () => {
   React.useEffect(() => {
     // Purge any legacy mock test fixture cache from browser localStorage so candidate views real data only
@@ -194,6 +247,7 @@ export const App: React.FC = () => {
   return (
     <>
       <ScrollToTop />
+      <SessionReplacedOverlay />
       <Suspense fallback={<PageLoadingFallback />}>
         <Routes>
           {/* 17 Public Pages */}
