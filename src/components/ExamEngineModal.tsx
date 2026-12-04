@@ -113,6 +113,7 @@ const defaultFallbackQuestions = [
 export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, examLevel, level, onClose, onExamCompleted }) => {
   const { user, candidate } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [accessError, setAccessError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [sessionData, setSessionData] = useState<any>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -407,14 +408,18 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
   const loadSession = async () => {
     try {
       setLoading(true);
+      setAccessError(null);
       const targetExamLvl = examLevel || level;
       const res = await api.startExamSession(scheduleId, targetExamLvl);
       if (res && res.success) {
         setSessionData(res);
         setTimeLeft((res.durationMinutes || 90) * 60);
+      } else {
+        setAccessError(res?.message || 'Unable to verify exam eligibility or payment status.');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to load exam session:', err);
+      setAccessError(err?.message || 'Access Restricted: Verified payment and enrollment are required to start this examination.');
     } finally {
       setLoading(false);
     }
@@ -625,14 +630,15 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
         }
       });
       const pct = Math.round((totalPts / (maxPts || 1)) * 100);
-      const isPassed = pct >= 70;
+      const passingPct = Number(sessionData?.passingPercentage || 70);
+      const isPassed = pct >= passingPct;
       setResult({
         score: totalPts,
         maxScore: maxPts,
         percentage: pct,
         grade: isPassed ? (pct >= 90 ? 'Grade A+ (Distinction)' : pct >= 80 ? 'Grade A (Merit)' : 'Grade B (Pass)') : 'Fail',
         passed: isPassed,
-        passingThreshold: 70,
+        passingThreshold: passingPct,
         candidateName,
         candidateId,
         certificate: isPassed ? {
@@ -669,7 +675,31 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
   };
 
   if (loading) {
+    if (accessError) {
     return createPortal(
+      <div className="fixed inset-0 z-[999999] bg-[#0A1D37]/90 backdrop-blur-sm flex items-center justify-center p-4 font-sans">
+        <div className="bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl border border-slate-200 text-center space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-200">
+            <AlertTriangle className="w-7 h-7" />
+          </div>
+          <div className="space-y-1.5">
+            <h3 className="text-lg font-black text-[#10264B]">Examination Access Restricted</h3>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{accessError}</p>
+          </div>
+          <button
+            type="button"
+            onClick={handleExit}
+            className="w-full py-3 px-4 bg-[#F47716] hover:bg-[#DC660E] text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all cursor-pointer"
+          >
+            Return to Portal
+          </button>
+        </div>
+      </div>,
+      document.body
+    );
+  }
+
+  return createPortal(
       <div className="fixed inset-0 top-0 left-0 w-screen h-screen z-[999999] bg-[#10264B] flex items-center justify-center text-white m-0 p-0 border-0">
         <div className="text-center space-y-4 bg-white/5 p-8 rounded-2xl border border-white/10 backdrop-blur-md">
           <Loader2 className="w-12 h-12 animate-spin text-[#F47716] mx-auto" />
@@ -697,6 +727,30 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
   const flaggedCount = Object.values(flagged).filter(Boolean).length;
   const unansweredCount = Math.max(0, questions.length - answeredCount);
   const isAllAnswered = questions.length > 0 && answeredCount === questions.length;
+
+  if (accessError) {
+    return createPortal(
+      <div className="fixed inset-0 z-[999999] bg-[#0A1D37]/90 backdrop-blur-sm flex items-center justify-center p-4 font-sans">
+        <div className="bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl border border-slate-200 text-center space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-200">
+            <AlertTriangle className="w-7 h-7" />
+          </div>
+          <div className="space-y-1.5">
+            <h3 className="text-lg font-black text-[#10264B]">Examination Access Restricted</h3>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{accessError}</p>
+          </div>
+          <button
+            type="button"
+            onClick={handleExit}
+            className="w-full py-3 px-4 bg-[#F47716] hover:bg-[#DC660E] text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all cursor-pointer"
+          >
+            Return to Portal
+          </button>
+        </div>
+      </div>,
+      document.body
+    );
+  }
 
   return createPortal(
     <div className="fixed inset-0 top-0 left-0 w-screen h-screen z-[999999] bg-[#F7F9FC] flex flex-col select-none overflow-hidden font-sans m-0 p-0 border-0">

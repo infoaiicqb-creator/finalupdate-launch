@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
 import { Certification } from '../../types';
+import { formatUsd, getUsdPrice } from '../../utils/currency';
 import {
   Award,
   Globe2,
@@ -205,11 +206,10 @@ export const Home: React.FC = () => {
                   type="button"
                   onClick={() => setCurrentSlide(idx)}
                   aria-label={`Go to slide ${idx + 1}`}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                    currentSlide === idx
+                  className={`h-1.5 rounded-full transition-all cursor-pointer ${currentSlide === idx
                       ? 'w-5 bg-[#F47716] shadow-xs'
                       : 'w-1.5 bg-white/70 hover:bg-white'
-                  }`}
+                    }`}
                 />
               ))}
             </div>
@@ -653,21 +653,19 @@ export const Home: React.FC = () => {
               return (
                 <div
                   key={cert.id}
-                  className={`rounded-2xl bg-white p-4 shadow-[0_4px_18px_rgba(16,38,75,0.05)] border transition-all ${
-                    idx === 0 ? 'border-[#F47716]/75' : 'border-slate-200/90'
-                  }`}
+                  className={`rounded-2xl bg-white p-4 shadow-[0_4px_18px_rgba(16,38,75,0.05)] border transition-all ${idx === 0 ? 'border-[#F47716]/75' : 'border-slate-200/90'
+                    }`}
                 >
                   {/* Top Row: Left Tech Icon Tile + Right Badges/Title/Desc/Meta */}
                   <div className="flex items-start gap-3">
                     {/* Left Rounded Square Icon Tile */}
                     <div
-                      className={`w-14 h-14 mt-4 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-sm border ${
-                        isPlaywrightOrTesting
+                      className={`w-14 h-14 mt-4 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-sm border ${isPlaywrightOrTesting
                           ? 'bg-gradient-to-br from-indigo-50 to-violet-100/90 border-indigo-100'
                           : isJava
                             ? 'bg-gradient-to-br from-white to-sky-50 border-slate-200/80'
                             : 'bg-gradient-to-br from-orange-50 to-amber-100/70 border-orange-100'
-                      }`}
+                        }`}
                     >
                       {isPlaywrightOrTesting ? (
                         <svg viewBox="0 0 40 40" className="w-9 h-9" fill="none" aria-hidden="true">
@@ -739,10 +737,10 @@ export const Home: React.FC = () => {
                   <div className="mt-4 pt-2 flex items-end justify-between gap-2">
                     <div>
                       <span className="text-[11px] text-slate-500 font-semibold block leading-none">
-                        Exam Fee
+                        Exam Fee (USD)
                       </span>
                       <span className="text-[22px] font-black text-[#E85D04] leading-tight block mt-0.5">
-                        ₹{cert.examFee.toLocaleString('en-IN')}
+                        {formatUsd(getUsdPrice(cert))}
                       </span>
                     </div>
                     <Link
@@ -818,8 +816,8 @@ export const Home: React.FC = () => {
 
                 <div className="pt-6 mt-4 border-t border-gray-100 flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] text-gray-400 block font-medium">Exam Fee</span>
-                    <span className="text-lg font-black text-[#10264B]">₹{cert.examFee.toLocaleString('en-IN')}</span>
+                    <span className="text-[10px] text-gray-400 block font-medium">Exam Fee (USD)</span>
+                    <span className="text-lg font-black text-[#10264B]">{formatUsd(getUsdPrice(cert))}</span>
                   </div>
                   <Link
                     to={`/certifications/${cert.code || cert.id}`}

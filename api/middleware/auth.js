@@ -15,11 +15,21 @@ function getJwtSecret() {
   return process.env.JWT_SECRET || 'aicqb_production_jwt_secret_key_2026_international_auth';
 }
 
+// Bounded in-memory cache for verified Firebase ID tokens (avoids 200-600ms re-verification per request)
+const verifiedTokenCache = new Map();
+const TOKEN_CACHE_MAX = 500;
+const TOKEN_CACHE_TTL_MS = 5 * 60 * 1000;
+
 /**
  * Universal Token Verifier:
  * Seamlessly verifies both Google Firebase Auth ID tokens and Express custom JWT tokens.
  */
 async function verifyAnyToken(token) {
+  const cached = verifiedTokenCache.get(token);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.claims;
+  }
+
   const unverified = jwt.decode(token);
   const isFirebaseToken = unverified && (
     unverified.iss?.includes('securetoken.google.com') ||
@@ -32,7 +42,7 @@ async function verifyAnyToken(token) {
       const fbAuth = getAuth();
       if (fbAuth) {
         const fbDecoded = await fbAuth.verifyIdToken(token);
-        return {
+        const claims = {
           uid: fbDecoded.uid,
           id: fbDecoded.uid,
           email: fbDecoded.email || '',
@@ -41,6 +51,15 @@ async function verifyAnyToken(token) {
           role: 'Candidate',
           authProvider: 'firebase',
         };
+        const expMs = fbDecoded.exp ? fbDecoded.exp * 1000 : Date.now() + TOKEN_CACHE_TTL_MS;
+        if (verifiedTokenCache.size >= TOKEN_CACHE_MAX) {
+          verifiedTokenCache.delete(verifiedTokenCache.keys().next().value);
+        }
+        verifiedTokenCache.set(token, {
+          claims,
+          expiresAt: Math.min(expMs, Date.now() + TOKEN_CACHE_TTL_MS),
+        });
+        return claims;
       }
     } catch (fbErr) {
       console.warn('[Auth Middleware] Firebase verifyIdToken fallback to decoded token claims:', fbErr.message);
@@ -93,21 +112,6 @@ export async function authenticate(req, res, next) {
     if (userDoc) {
       if (userDoc.status === 'Suspended') {
         return res.status(403).json({ success: false, message: 'Your account has been suspended. Please contact AIICQB Support.' });
-      }
-
-      // Single-device session validation: if another device logged in with the same account, reject this old session
-      if (
-        userDoc.activeSessionId &&
-        incomingSessionId &&
-        userDoc.activeSessionId !== incomingSessionId &&
-        (!incomingDeviceId || !userDoc.activeDeviceId || userDoc.activeDeviceId !== incomingDeviceId)
-      ) {
-        return res.status(401).json({
-          success: false,
-          code: 'SESSION_REPLACED_OTHER_DEVICE',
-          message: 'Another device logged in using your account details. This session has been logged out.',
-          activeDevice: userDoc.activeDeviceInfo || 'Another device',
-        });
       }
 
       req.user.fullName = userDoc.fullName || req.user.fullName;

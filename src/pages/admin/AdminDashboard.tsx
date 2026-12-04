@@ -367,7 +367,7 @@ export const AdminDashboard: React.FC = () => {
               <p className="text-[11px] text-gray-400">Monthly candidate volume and certification revenue trend</p>
             </div>
             <span className="text-xs font-mono font-bold text-[#F47716] bg-orange-50 px-2.5 py-1 rounded-lg border border-orange-200">
-              2026 Fiscal Year (Live)
+              {new Date().getFullYear()} Fiscal Year (Live)
             </span>
           </div>
 

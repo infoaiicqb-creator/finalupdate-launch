@@ -73,11 +73,11 @@ export const AdminCandidates: React.FC = () => {
     setFormData({
       fullName: '',
       email: '',
-      phoneNumber: '+91 98765 43210',
-      country: 'India',
-      domain: 'Technology & IT',
+      phoneNumber: '',
+      country: '',
+      domain: '',
       status: 'Active',
-      rewardPoints: 100,
+      rewardPoints: 0,
     });
     setShowAddModal(true);
   };
@@ -87,11 +87,11 @@ export const AdminCandidates: React.FC = () => {
     setFormData({
       fullName: cand.fullName || '',
       email: cand.email || '',
-      phoneNumber: cand.phoneNumber || '+91 98765 43210',
-      country: cand.country || 'India',
-      domain: cand.domain || 'Technology & IT',
+      phoneNumber: cand.phoneNumber || '',
+      country: cand.country || '',
+      domain: cand.domain || '',
       status: cand.status || 'Active',
-      rewardPoints: cand.rewardPoints || 100,
+      rewardPoints: cand.rewardPoints ?? 0,
     });
   };
 

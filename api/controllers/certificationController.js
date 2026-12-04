@@ -80,7 +80,18 @@ export async function getCertifications(req, res) {
     }
 
     if (level && level !== 'All') {
-      list = list.filter(c => (c.level || '').toLowerCase().includes(level.toLowerCase()) || level.toLowerCase().includes((c.level || '').toLowerCase()));
+      const targetLvl = level.toLowerCase().trim();
+      const allExamLevelsFilter = db.getCollection('examLevels') || [];
+      list = list.filter(c => {
+        const certLevelsMatch = allExamLevelsFilter.some(
+          el =>
+            (el.certificationId === c.id || el.certificationCode === c.code) &&
+            (el.levelStatus || 'Active').toLowerCase() === 'active' &&
+            (el.levelName || '').toLowerCase().includes(targetLvl)
+        );
+        if (certLevelsMatch) return true;
+        return (c.level || '').toLowerCase().includes(targetLvl) || targetLvl.includes((c.level || '').toLowerCase());
+      });
     }
 
     if (search) {
@@ -110,32 +121,43 @@ export async function getCertifications(req, res) {
 
     const allExamLevels = db.getCollection('examLevels') || [];
     const enrichedList = list.map(cert => {
-      let certLevels = cert.levels;
-      if (!certLevels || !Array.isArray(certLevels) || certLevels.length === 0) {
-        const matchingLevels = allExamLevels.filter(
-          el => el.certificationId === cert.id || el.certificationCode === cert.code
-        );
-        if (matchingLevels.length > 0) {
-          certLevels = matchingLevels.map(ml => ({
-            id: ml.id,
-            levelName: ml.levelName,
-            levelCode: ml.levelCode || (ml.levelName.includes('Foundation') ? 'FL' : ml.levelName.includes('Associate') ? 'AL' : ml.levelName.includes('Expert') ? 'EL' : 'PL'),
-            examFeeINR: ml.examFee,
-            examFeeUSD: ml.examFeeUSD,
-            examDuration: ml.examDuration,
-            passingThreshold: ml.passingPercentage,
-          }));
-        } else {
-          certLevels = [
-            { levelName: 'Foundation Level', levelCode: 'FL', examFeeINR: 4999, examFeeUSD: 59, examDuration: 90, passingThreshold: 70 },
-            { levelName: 'Professional Level', levelCode: 'PL', examFeeINR: 9999, examFeeUSD: 117.64, examDuration: 120, passingThreshold: 70 },
-            { levelName: 'Expert Level', levelCode: 'EL', examFeeINR: 14999, examFeeUSD: 176.47, examDuration: 150, passingThreshold: 75 },
-          ];
-        }
+      const matchingLevels = allExamLevels.filter(
+        el =>
+          (el.certificationId === cert.id || el.certificationCode === cert.code) &&
+          (!isPublicCandidate || (el.levelStatus || 'Active').toLowerCase() === 'active')
+      );
+
+      let certLevels = [];
+      if (matchingLevels.length > 0) {
+        certLevels = matchingLevels.map(ml => ({
+          id: ml.id,
+          levelId: ml.levelId || (ml.levelName?.toLowerCase().includes('foundation') ? 'lvl_fnd' : ml.levelName?.toLowerCase().includes('expert') ? 'lvl_exp' : 'lvl_prf'),
+          levelName: ml.levelName,
+          levelCode: ml.levelCode || (ml.levelName?.toLowerCase().includes('foundation') ? 'FL' : ml.levelName?.toLowerCase().includes('expert') ? 'EL' : 'PL'),
+          examFee: Number(ml.examFee) || 0,
+          examFeeINR: Number(ml.examFee) || 0,
+          examFeeUSD: Number(ml.examFeeUSD) || 0,
+          examDuration: Number(ml.examDuration) || 90,
+          totalQuestions: Number(ml.totalQuestions) || 60,
+          totalMarks: Number(ml.totalMarks) || 100,
+          passingPercentage: Number(ml.passingPercentage) || 70,
+          passingThreshold: Number(ml.passingPercentage) || 70,
+          allowedAttempts: Number(ml.allowedAttempts) || 3,
+          easyPercentage: ml.easyPercentage ?? 30,
+          intermediatePercentage: ml.intermediatePercentage ?? 50,
+          hardPercentage: ml.hardPercentage ?? 20,
+          negativeMarkingEnabled: Boolean(ml.negativeMarkingEnabled),
+          negativeMarkingValue: Number(ml.negativeMarkingValue) || 0,
+          taxPercentage: Number(ml.taxPercentage) || 0,
+          levelStatus: ml.levelStatus || 'Active',
+        }));
+      } else if (Array.isArray(cert.levels) && cert.levels.length > 0) {
+        certLevels = cert.levels;
       }
+
       return {
         ...cert,
-        levels: certLevels
+        levels: certLevels,
       };
     });
 
@@ -378,13 +400,17 @@ export async function enrollCertification(req, res) {
       return res.status(404).json({ success: false, message: 'Certification not found' });
     }
 
+    // Security: ONLY allow enrollment backed by an already-verified successful payment record in DB.
+    // Never fabricate a paid payment record from an unverified client paymentId!
     let verifiedPayment = db.findOne('payments', p =>
-      (paymentId && (p.paymentId === paymentId || p.id === paymentId || p.razorpayPaymentId === paymentId)) ||
-      (((uid && (p.candidateUid === uid || p.uid === uid)) ||
-        (email && p.candidateEmail && p.candidateEmail.toLowerCase() === email) ||
-        (candidateId && (p.candidateId === candidateId || p.candidate_id === candidateId))) &&
-       (p.certificationId === cert.id || p.certificationCode === cert.code) &&
-       (p.payment_status === 'successful' || p.paymentStatus === 'success'))
+      (p.payment_status === 'successful' || p.paymentStatus === 'success') &&
+      (
+        (paymentId && (p.paymentId === paymentId || p.id === paymentId || p.razorpayPaymentId === paymentId || p.razorpay_payment_id === paymentId)) ||
+        (((uid && (p.candidateUid === uid || p.uid === uid)) ||
+          (email && p.candidateEmail && p.candidateEmail.toLowerCase() === email) ||
+          (candidateId && (p.candidateId === candidateId || p.candidate_id === candidateId))) &&
+         (p.certificationId === cert.id || p.certificationCode === cert.code))
+      )
     );
 
     // If verified payment was initially tied to a guest checkout, bind it to this candidate account
@@ -394,50 +420,15 @@ export async function enrollCertification(req, res) {
         candidateEmail: email,
         candidateName,
         candidateId,
-        payment_status: 'successful',
-        paymentStatus: 'success',
       });
     }
 
-    // If paymentId was passed from direct checkout or QR simulation, create/ensure payment record on the fly
-    if (!verifiedPayment && paymentId) {
-      const now = new Date().toISOString();
-      verifiedPayment = {
-        id: paymentId,
-        payment_id: paymentId,
-        paymentId,
-        candidateUid: uid,
-        candidate_id: candidateId,
-        candidateId,
-        candidate_name: candidateName,
-        candidateName,
-        candidate_email: email,
-        candidateEmail: email,
-        country: 'India',
-        certification_id: cert.id,
-        certificationId: cert.id,
-        certification_name: cert.name,
-        certificationName: cert.name,
-        certification_level: certificationLevel || level || cert.level || 'Professional Level',
-        certificationLevel: certificationLevel || level || cert.level || 'Professional Level',
-        certificationCode: cert.code,
-        amount: reqAmount || cert.examFee || 4500,
-        currency: reqCurrency || 'INR',
-        payment_gateway: 'Razorpay',
-        payment_status: 'successful',
-        paymentStatus: 'success',
-        paidAt: now,
-        created_at: now,
-        createdAt: now,
-      };
-      db.addDoc('payments', verifiedPayment);
-    }
-
     if (!verifiedPayment && (cert.examFee > 0 || cert.examFeeUSD > 0)) {
+      logAudit(req, 'UNAUTHORIZED_ENROLL_BLOCKED', 'Security', `Blocked unpaid enrollment attempt for ${cert.name} by ${email || uid}`);
       return res.status(402).json({
         success: false,
         paymentRequired: true,
-        message: 'Payment Required: You must complete the certification exam fee payment via Razorpay before enrolling or scheduling any test.',
+        message: 'Payment Required: You must complete verified payment before enrolling or scheduling any examination.',
         certificationId: cert.id,
         certificationName: cert.name,
         examFee: cert.examFee,
@@ -451,11 +442,29 @@ export async function enrollCertification(req, res) {
         (e.certificationId === cert.id || e.certificationCode === cert.code)
     );
 
-    const paidAt = new Date().toISOString();
-    const targetCertLevel = certificationLevel || level || verifiedPayment?.certificationLevel || cert.level || 'Professional Level';
+    const paidAt = verifiedPayment?.paidAt || new Date().toISOString();
+    // Security: Lock exam level strictly to the verified payment record (ignore client-tampered level overrides)
+    const targetCertLevel = (
+      verifiedPayment?.certificationLevel ||
+      verifiedPayment?.certification_level ||
+      verifiedPayment?.levelName ||
+      certificationLevel ||
+      level ||
+      cert.level ||
+      'Professional Level'
+    ).trim();
+    const targetExamLevelCode = targetCertLevel.toLowerCase().includes('foundation')
+      ? 'FOUNDATION'
+      : (targetCertLevel.toLowerCase().includes('expert') || targetCertLevel.toLowerCase().includes('advanced'))
+        ? 'EXPERT'
+        : 'PROFESSIONAL';
+    const allLevels = db.getCollection('examLevels') || [];
+    const matchedLvl = allLevels.find(
+      l => (l.certificationId === cert.id || l.certificationCode === cert.code) && l.levelName?.toLowerCase() === targetCertLevel.toLowerCase()
+    );
 
     if (!enrollment) {
-      const enrollmentId = `ENR-AICQB-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+      const enrollmentId = verifiedPayment?.enrollment_id || `ENR-AICQB-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
       enrollment = {
         id: enrollmentId,
         enrollment_id: enrollmentId,
@@ -468,22 +477,32 @@ export async function enrollCertification(req, res) {
         candidate_email: email,
         candidateEmail: email,
         candidate_phone: req.user?.phoneNumber || req.user?.mobileNumber || '',
-        country: 'India',
+        country: verifiedPayment?.country || 'India',
         certification_id: cert.id,
         certificationId: cert.id,
         certification_name: cert.name,
         certificationName: cert.name,
         certification_level: targetCertLevel,
         certificationLevel: targetCertLevel,
+        examLevel: targetExamLevelCode,
+        levelId: verifiedPayment?.levelId || matchedLvl?.levelId || (targetExamLevelCode === 'FOUNDATION' ? 'lvl_fnd' : targetExamLevelCode === 'EXPERT' ? 'lvl_exp' : 'lvl_prf'),
+        examDuration: Number(verifiedPayment?.examDuration || matchedLvl?.examDuration || parseInt(cert.duration) || 90),
+        passingPercentage: Number(verifiedPayment?.passingPercentage || matchedLvl?.passingPercentage || cert.passingCriteria || 70),
+        totalQuestions: Number(verifiedPayment?.totalQuestions || matchedLvl?.totalQuestions || 60),
         certificationCode: cert.code,
         domain: cert.domain || 'Technology',
         enrollmentDate: paidAt,
         enrolled_at: paidAt,
+        paymentStatus: 'PAID',
+        enrollmentStatus: 'ENROLLED',
+        examStatus: 'NOT_STARTED',
         status: 'PAID',
         progressPercentage: 0,
         payment_id: verifiedPayment?.paymentId || verifiedPayment?.id || `enroll_${Date.now()}`,
         paymentId: verifiedPayment?.paymentId || verifiedPayment?.id || `enroll_${Date.now()}`,
         amount: verifiedPayment?.amount || cert.examFee || 0,
+        amountPaid: verifiedPayment?.amount || cert.examFee || 0,
+        listedAmountUSD: verifiedPayment?.listedAmountUSD || cert.examFeeUSD || 0,
         currency: verifiedPayment?.currency || cert.currency || 'INR',
         created_at: paidAt,
         createdAt: paidAt,

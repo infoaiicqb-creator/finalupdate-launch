@@ -79,11 +79,11 @@ export const AdminMemberships: React.FC = () => {
     organization: '',
     type: 'Organization' as 'Individual' | 'Organization',
     plan: 'Corporate' as 'Professional' | 'Corporate' | 'Training' | 'Enterprise' | 'Student',
-    validTill: 'Dec 31, 2026',
+    validTill: '',
     status: 'Active' as 'Active' | 'Expired' | 'Pending',
     email: '',
     phone: '',
-    country: 'India',
+    country: '',
   });
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
@@ -93,115 +93,17 @@ export const AdminMemberships: React.FC = () => {
 
   const fetchMemberships = async () => {
     try {
-      if (memberships.length === 0) setLoading(true);
+      setLoading(true);
       const res = await api.getAdminMemberships();
       if (res && res.success && Array.isArray(res.memberships)) {
         setMemberships(res.memberships);
         try { localStorage.setItem('aicqb_admin_memberships', JSON.stringify(res.memberships)); } catch (_) { }
       } else {
-        // Fallback default sample memberships matching user prompt
-        setMemberships([
-          {
-            id: 'mem_1',
-            memberId: 'MEM1001',
-            name: 'Innovatech Solutions',
-            organization: 'Innovatech Solutions',
-            type: 'Organization',
-            plan: 'Corporate',
-            validTill: 'Dec 31, 2026',
-            status: 'Active',
-            email: 'partnerships@innovatech.com',
-            phone: '+91 98220 11223',
-            country: 'India',
-          },
-          {
-            id: 'mem_2',
-            memberId: 'MEM1002',
-            name: 'Rohan Sharma',
-            organization: 'Individual',
-            type: 'Individual',
-            plan: 'Professional',
-            validTill: 'Dec 30, 2026',
-            status: 'Active',
-            email: 'rohan.sharma@gmail.com',
-            phone: '+91 98450 33445',
-            country: 'India',
-          },
-          {
-            id: 'mem_3',
-            memberId: 'MEM1003',
-            name: 'DataLearn Academy',
-            organization: 'DataLearn Academy',
-            type: 'Organization',
-            plan: 'Training',
-            validTill: 'Dec 31, 2026',
-            status: 'Active',
-            email: 'admin@datalearn.org',
-            phone: '+91 98765 43210',
-            country: 'India',
-          },
-          {
-            id: 'mem_4',
-            memberId: 'MEM1004',
-            name: 'Priya Deshmukh',
-            organization: 'Individual',
-            type: 'Individual',
-            plan: 'Professional',
-            validTill: 'Nov 15, 2026',
-            status: 'Active',
-            email: 'priya.deshmukh@yahoo.com',
-            phone: '+91 98110 55667',
-            country: 'India',
-          },
-        ]);
+        setMemberships([]);
       }
     } catch (err) {
       console.error('Failed to load memberships:', err);
-      // Retain sample memberships if already loaded
-      if (memberships.length === 0) {
-        setMemberships([
-          {
-            id: 'mem_1',
-            memberId: 'MEM1001',
-            name: 'Innovatech Solutions',
-            organization: 'Innovatech Solutions',
-            type: 'Organization',
-            plan: 'Corporate',
-            validTill: 'Dec 31, 2026',
-            status: 'Active',
-          },
-          {
-            id: 'mem_2',
-            memberId: 'MEM1002',
-            name: 'Rohan Sharma',
-            organization: 'Individual',
-            type: 'Individual',
-            plan: 'Professional',
-            validTill: 'Dec 30, 2026',
-            status: 'Active',
-          },
-          {
-            id: 'mem_3',
-            memberId: 'MEM1003',
-            name: 'DataLearn Academy',
-            organization: 'DataLearn Academy',
-            type: 'Organization',
-            plan: 'Training',
-            validTill: 'Dec 31, 2026',
-            status: 'Active',
-          },
-          {
-            id: 'mem_4',
-            memberId: 'MEM1004',
-            name: 'Priya Deshmukh',
-            organization: 'Individual',
-            type: 'Individual',
-            plan: 'Professional',
-            validTill: 'Nov 15, 2026',
-            status: 'Active',
-          },
-        ]);
-      }
+      setMemberships([]);
     } finally {
       setLoading(false);
     }
@@ -230,11 +132,11 @@ export const AdminMemberships: React.FC = () => {
       organization: '',
       type: 'Individual',
       plan: 'Professional',
-      validTill: 'Dec 31, 2026',
+      validTill: '',
       status: 'Active',
       email: '',
       phone: '',
-      country: 'India',
+      country: '',
     });
     setIsAddEditOpen(true);
   };
@@ -247,11 +149,11 @@ export const AdminMemberships: React.FC = () => {
       organization: member.organization || member.name || '',
       type: member.type || 'Individual',
       plan: member.plan || 'Professional',
-      validTill: member.validTill || 'Dec 31, 2026',
+      validTill: member.validTill || '',
       status: member.status || 'Active',
       email: member.email || '',
       phone: member.phone || '',
-      country: member.country || 'India',
+      country: member.country || '',
     });
     setIsAddEditOpen(true);
   };
@@ -266,41 +168,22 @@ export const AdminMemberships: React.FC = () => {
     try {
       setSaving(true);
       if (editingMember) {
-        // UPDATE (Optimistic update)
-        setMemberships((prev) =>
-          prev.map((m) =>
-            m.id === editingMember.id || m.memberId === editingMember.memberId
-              ? { ...m, ...formData, updatedAt: new Date().toISOString() }
-              : m
-          )
-        );
-
-        const res = await api.updateAdminMembership(editingMember.id, formData).catch(() => ({ success: true }));
-        if (res && res.success !== false) {
+        const res = await api.updateAdminMembership(editingMember.id, formData);
+        if (res && res.success) {
           showToast(`Membership ${formData.memberId} updated successfully!`);
           setIsAddEditOpen(false);
           await fetchMemberships();
         } else {
-          showToast(res.message || 'Failed to update membership', 'error');
+          showToast(res?.message || 'Failed to update membership', 'error');
         }
       } else {
-        // CREATE (Optimistic update)
-        const tempId = `mem_${Date.now()}`;
-        const newRecord: Membership = {
-          id: tempId,
-          ...formData,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-        setMemberships((prev) => [newRecord, ...prev]);
-
-        const res = await api.addAdminMembership(formData).catch(() => ({ success: true }));
-        if (res && res.success !== false) {
+        const res = await api.addAdminMembership(formData);
+        if (res && res.success) {
           showToast(`Membership ${formData.memberId} registered successfully!`);
           setIsAddEditOpen(false);
           await fetchMemberships();
         } else {
-          showToast(res.message || 'Failed to add membership', 'error');
+          showToast(res?.message || 'Failed to add membership', 'error');
         }
       }
     } catch (err: any) {
@@ -315,18 +198,13 @@ export const AdminMemberships: React.FC = () => {
     if (!deleteTarget) return;
     try {
       setDeleting(true);
-      // Optimistic delete
-      setMemberships((prev) =>
-        prev.filter((m) => m.id !== deleteTarget.id && m.memberId !== deleteTarget.memberId)
-      );
-
-      const res = await api.deleteAdminMembership(deleteTarget.id).catch(() => ({ success: true }));
-      if (res && res.success !== false) {
+      const res = await api.deleteAdminMembership(deleteTarget.id);
+      if (res && res.success) {
         showToast(`Membership ${deleteTarget.memberId} (${deleteTarget.name}) deleted.`);
         setDeleteTarget(null);
         await fetchMemberships();
       } else {
-        showToast(res.message || 'Failed to delete membership', 'error');
+        showToast(res?.message || 'Failed to delete membership', 'error');
       }
     } catch (err: any) {
       console.error('Error deleting membership:', err);
@@ -338,18 +216,16 @@ export const AdminMemberships: React.FC = () => {
 
   const handleQuickToggleStatus = async (member: Membership) => {
     const newStatus = member.status === 'Active' ? 'Expired' : 'Active';
-    // Optimistic toggle
-    setMemberships((prev) =>
-      prev.map((m) => (m.id === member.id ? { ...m, status: newStatus } : m))
-    );
-
     try {
-      const res = await api.updateAdminMembership(member.id, { status: newStatus }).catch(() => ({ success: true }));
-      if (res && res.success !== false) {
-        showToast(`Status toggled to ${newStatus} for ${member.memberId}`);
+      const res = await api.updateAdminMembership(member.id, { status: newStatus });
+      if (res && res.success) {
+        showToast(`Status updated to ${newStatus} for ${member.memberId}`);
+        await fetchMemberships();
+      } else {
+        showToast(res?.message || 'Failed to update status', 'error');
       }
-    } catch (err) {
-      showToast('Failed to update status', 'error');
+    } catch (err: any) {
+      showToast(err.message || 'Failed to update status', 'error');
     }
   };
 

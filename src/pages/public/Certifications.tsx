@@ -60,6 +60,21 @@ export const Certifications: React.FC = () => {
     loadCertifications();
   }, [selectedDomain, searchTerm]);
 
+  const openDirectCheckout = (cert: Certification) => {
+    const levels = Array.isArray((cert as any).levels) ? (cert as any).levels : [];
+    const defaultLvl =
+      levels.find((l: any) => (l.levelName || '').toLowerCase() === (cert.level || '').toLowerCase()) ||
+      levels[0];
+    setSelectedForEnroll({
+      ...cert,
+      level: defaultLvl?.levelName || cert.level || 'Professional Level',
+      examFee: Number(defaultLvl?.examFee ?? defaultLvl?.examFeeINR ?? cert.examFee ?? 0),
+      examFeeUSD: Number(defaultLvl?.examFeeUSD ?? cert.examFeeUSD ?? 0),
+      examDuration: Number(defaultLvl?.examDuration || parseInt(cert.duration) || 90),
+      taxPercentage: Number(defaultLvl?.taxPercentage || 0),
+    });
+  };
+
   // Handle post-login redirection with preserved certification
   useEffect(() => {
     const enrollId = searchParams.get('enroll');
@@ -73,7 +88,7 @@ export const Certifications: React.FC = () => {
             { replace: true }
           );
         } else {
-          setSelectedForLevelModal(matched);
+          openDirectCheckout(matched);
         }
       }
     }
@@ -87,7 +102,7 @@ export const Certifications: React.FC = () => {
       );
       return;
     }
-    setSelectedForLevelModal(cert);
+    openDirectCheckout(cert);
   };
 
   const loadCertifications = async () => {
@@ -460,9 +475,7 @@ export const Certifications: React.FC = () => {
             amountUSD={selectedForEnroll.examFeeUSD}
             currency={selectedForEnroll.currency}
             onSuccess={() => {
-              const enrolled = selectedForEnroll;
-              setSelectedForEnroll(null);
-              navigate(`/portal/exams?enrolled=${encodeURIComponent(enrolled.name)}`);
+              // Keep RazorpayModal open so the candidate sees the Payment Completed Successfully message & receipt
             }}
             onClose={() => {
               setSelectedForEnroll(null);

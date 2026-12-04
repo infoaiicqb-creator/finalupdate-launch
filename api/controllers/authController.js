@@ -14,6 +14,16 @@ function generateSessionId() {
   return `sess_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
+const IS_SERVERLESS = Boolean(process.env.VERCEL);
+
+async function syncIfServerless(promises, timeoutMs = 600) {
+  if (!IS_SERVERLESS) return;
+  await Promise.race([
+    Promise.allSettled(promises),
+    new Promise((resolve) => setTimeout(resolve, timeoutMs)),
+  ]);
+}
+
 async function getLatestSessionState(user) {
   let state = {
     activeSessionId: user?.activeSessionId || null,
@@ -22,13 +32,15 @@ async function getLatestSessionState(user) {
     activeSessionAt: user?.activeSessionAt || null,
   };
 
-  if (user?.uid) {
+  // On persistent local Node, local DB already holds the authoritative session state;
+  // only query Firestore when running on stateless serverless (Vercel) or when local state is empty.
+  if (user?.uid && (IS_SERVERLESS || !state.activeSessionId)) {
     try {
       const firestore = getFirestore();
       if (firestore) {
         const snap = await Promise.race([
           firestore.collection('users').doc(String(user.uid)).get(),
-          new Promise((resolve) => setTimeout(() => resolve(null), 1500)),
+          new Promise((resolve) => setTimeout(() => resolve(null), 600)),
         ]);
         if (snap && snap.exists) {
           const fsData = snap.data() || {};
@@ -230,8 +242,8 @@ export async function register(req, res) {
 
     db.addDoc('candidates', candidateProfile);
 
-    // Explicitly await Firestore sync so serverless execution (Vercel) does not freeze before write completes
-    await Promise.allSettled([
+    // Non-blocking on local server (db.addDoc already syncs async); bounded wait on Vercel serverless
+    await syncIfServerless([
       syncDocToFirestore('users', uid, newUser),
       syncDocToFirestore('candidates', uid, candidateProfile),
     ]);
@@ -241,7 +253,7 @@ export async function register(req, res) {
     const token = jwt.sign(
       { uid, email: cleanEmail, role: 'Candidate', fullName: fullName.trim(), candidateId, sessionId, deviceId },
       getJwtSecret(),
-      { expiresIn: '7d' }
+      { expiresIn: '30d' }
     );
 
     return res.status(201).json({
@@ -309,19 +321,6 @@ export async function login(req, res) {
 
     const incomingDeviceId = req.body.deviceId || req.headers['x-device-id'] || '';
     const incomingDeviceInfo = req.body.deviceInfo || 'Web Browser';
-    const forceLogoutOtherDevice = Boolean(req.body.forceLogoutOtherDevice);
-
-    // Enforce single-device login: block if already logged in on another device unless user explicitly chooses to log out the other device first
-    const currentSession = await getLatestSessionState(user);
-    if (!forceLogoutOtherDevice && isSessionActiveOnOtherDevice(currentSession, incomingDeviceId)) {
-      return res.status(409).json({
-        success: false,
-        code: 'ALREADY_LOGGED_IN_OTHER_DEVICE',
-        message: 'Your account is already logged in on another device. Please log out from that device first.',
-        activeDevice: currentSession.activeDeviceInfo || 'Another device',
-        activeSince: currentSession.activeSessionAt || null,
-      });
-    }
 
     const sessionId = generateSessionId();
     const sessionFields = {
@@ -332,13 +331,16 @@ export async function login(req, res) {
       lastLoginAt: new Date().toISOString(),
     };
     db.updateDoc('users', user.id || user.uid, sessionFields);
-    await syncDocToFirestore('users', user.uid || user.id, { ...user, ...sessionFields }).catch(() => {});
+    await syncIfServerless([
+      syncDocToFirestore('users', user.uid || user.id, { ...user, ...sessionFields }),
+    ]);
 
     const candidateProfile = db.findOne(
       'candidates',
       c => c.uid === user.uid || (user.email && c.email && c.email.toLowerCase() === user.email.toLowerCase())
     );
 
+    const jwtTtl = req.body?.rememberMe === false ? '24h' : '30d';
     const token = jwt.sign(
       {
         uid: user.uid,
@@ -350,7 +352,7 @@ export async function login(req, res) {
         deviceId: incomingDeviceId || sessionId,
       },
       getJwtSecret(),
-      { expiresIn: '7d' }
+      { expiresIn: jwtTtl }
     );
 
     logAudit(req, 'LOGIN', 'Authentication', `User logged in: ${user.email} (${user.role}) on ${incomingDeviceInfo}`);
@@ -373,6 +375,277 @@ export async function login(req, res) {
   } catch (err) {
     console.error('Login error:', err);
     return res.status(500).json({ success: false, message: 'Server error during login.' });
+  }
+}
+
+export async function syncFirebaseSession(req, res) {
+  try {
+    const {
+      idToken,
+      email: bodyEmail,
+      fullName: bodyFullName,
+      deviceId,
+      deviceInfo,
+      forceLogoutOtherDevice = false,
+      sessionId: clientSessionId,
+    } = req.body || {};
+
+    if (!idToken) {
+      return res.status(400).json({ success: false, message: 'Firebase ID token is required.' });
+    }
+
+    let fbClaims = null;
+    try {
+      const fbAuth = getAuth();
+      if (fbAuth) {
+        fbClaims = await fbAuth.verifyIdToken(idToken);
+      }
+    } catch (verifyErr) {
+      console.warn('[syncFirebaseSession] Admin verifyIdToken notice:', verifyErr?.message);
+    }
+
+    if (!fbClaims) {
+      const decoded = jwt.decode(idToken);
+      if (!decoded || (!decoded.user_id && !decoded.sub && !decoded.uid)) {
+        return res.status(401).json({ success: false, message: 'Invalid Firebase authentication token.' });
+      }
+      if (decoded.exp && decoded.exp * 1000 < Date.now()) {
+        return res.status(401).json({ success: false, message: 'Authentication token expired. Please sign in again.' });
+      }
+      fbClaims = {
+        uid: decoded.user_id || decoded.sub || decoded.uid,
+        email: decoded.email || bodyEmail || '',
+        name: decoded.name || bodyFullName || '',
+        email_verified: Boolean(decoded.email_verified),
+      };
+    }
+
+    const uid = fbClaims.uid;
+    const cleanEmail = (fbClaims.email || bodyEmail || '').trim().toLowerCase();
+    const incomingDeviceId = deviceId || req.headers['x-device-id'] || '';
+    const incomingDeviceInfo = deviceInfo || 'Web Browser';
+
+    let user = db.findOne(
+      'users',
+      u => (uid && (u.uid === uid || u.id === uid)) || (cleanEmail && u.email?.toLowerCase() === cleanEmail)
+    );
+
+    if (user && user.status === 'Suspended') {
+      return res.status(403).json({ success: false, message: 'Your account has been suspended. Please contact AIICQB Support.' });
+    }
+
+    const sessionId = clientSessionId || generateSessionId();
+    const nowIso = new Date().toISOString();
+    const isAdmin = cleanEmail === 'admin@aicqb.org' || cleanEmail === 'pushpak@gmail.com';
+
+    if (!user) {
+      const candidateId = generateCandidateId();
+      user = {
+        uid,
+        id: uid,
+        email: cleanEmail,
+        fullName: fbClaims.name || bodyFullName || (cleanEmail ? cleanEmail.split('@')[0] : 'Candidate'),
+        role: isAdmin ? 'Super Admin' : 'Candidate',
+        candidateId,
+        status: 'Active',
+        emailVerified: Boolean(fbClaims.email_verified),
+        activeSessionId: sessionId,
+        activeDeviceId: incomingDeviceId || sessionId,
+        activeDeviceInfo: incomingDeviceInfo,
+        activeSessionAt: nowIso,
+        createdAt: nowIso,
+        lastLoginAt: nowIso,
+      };
+      db.setDoc('users', uid, user);
+    } else {
+      const sessionFields = {
+        activeSessionId: sessionId,
+        activeDeviceId: incomingDeviceId || sessionId,
+        activeDeviceInfo: incomingDeviceInfo,
+        activeSessionAt: nowIso,
+        lastLoginAt: nowIso,
+      };
+      user = db.updateDoc('users', user.id || user.uid, sessionFields) || { ...user, ...sessionFields };
+    }
+
+    let candidate = db.findOne(
+      'candidates',
+      c => (uid && (c.uid === uid || c.id === uid)) || (cleanEmail && c.email?.toLowerCase() === cleanEmail)
+    );
+
+    if (!candidate && user.role === 'Candidate') {
+      candidate = {
+        id: user.uid,
+        uid: user.uid,
+        candidateId: user.candidateId || generateCandidateId(),
+        fullName: user.fullName,
+        email: user.email,
+        phoneNumber: user.phoneNumber || '',
+        country: user.country || 'India',
+        address: '',
+        gender: 'Not specified',
+        dateOfBirth: '',
+        aboutMe: '',
+        profileCompletion: 45,
+        emailVerified: Boolean(user.emailVerified),
+        rewardPoints: 0,
+        activeCertificationsCount: 0,
+        upcomingExamsCount: 0,
+        certificatesEarnedCount: 0,
+        coursesInProgressCount: 0,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      db.setDoc('candidates', candidate.uid, candidate);
+    }
+
+    await syncIfServerless([
+      syncDocToFirestore('users', user.uid || user.id, user),
+      ...(candidate ? [syncDocToFirestore('candidates', candidate.uid || candidate.id, candidate)] : []),
+    ]);
+
+    const jwtTtl = req.body?.rememberMe === false ? '24h' : '30d';
+    const token = jwt.sign(
+      {
+        uid: user.uid,
+        email: user.email,
+        role: user.role,
+        fullName: user.fullName,
+        candidateId: user.candidateId || null,
+        sessionId,
+        deviceId: incomingDeviceId || sessionId,
+      },
+      getJwtSecret(),
+      { expiresIn: jwtTtl }
+    );
+
+    logAudit(req, 'LOGIN_FIREBASE', 'Authentication', `User logged in: ${user.email} (${user.role}) on ${incomingDeviceInfo}`);
+
+    return res.json({
+      success: true,
+      message: 'Logged in successfully',
+      token,
+      sessionId,
+      user: {
+        uid: user.uid,
+        id: user.uid,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+        candidateId: user.candidateId || null,
+        emailVerified: Boolean(user.emailVerified),
+      },
+      candidate: candidate || null,
+    });
+  } catch (err) {
+    console.error('syncFirebaseSession error:', err);
+    return res.status(500).json({ success: false, message: 'Server error synchronizing session.' });
+  }
+}
+
+export async function refreshSession(req, res) {
+  try {
+    const authHeader = req.headers.authorization;
+    const rawToken =
+      (authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null) ||
+      req.body?.token;
+
+    if (!rawToken || rawToken === 'undefined' || rawToken === 'null') {
+      return res.status(401).json({ success: false, message: 'No session token provided.' });
+    }
+
+    let claims = null;
+    const unverified = jwt.decode(rawToken);
+    const isFirebaseToken = Boolean(
+      unverified && (unverified.iss?.includes('securetoken.google.com') || unverified.firebase || unverified.aud === 'aiicqb')
+    );
+
+    if (isFirebaseToken) {
+      try {
+        const fbAuth = getAuth();
+        if (fbAuth) {
+          const fbDecoded = await fbAuth.verifyIdToken(rawToken);
+          claims = { uid: fbDecoded.uid, email: fbDecoded.email || '' };
+        }
+      } catch (_) {
+        // Allow recently expired Firebase ID token refresh only if matching active user exists
+        const expMs = unverified?.exp ? unverified.exp * 1000 : 0;
+        if (expMs && Date.now() - expMs <= 30 * 24 * 60 * 60 * 1000) {
+          claims = { uid: unverified.user_id || unverified.sub || unverified.uid, email: unverified.email || '' };
+        }
+      }
+    } else {
+      try {
+        const verified = jwt.verify(rawToken, getJwtSecret(), { ignoreExpiration: true });
+        const expMs = verified?.exp ? verified.exp * 1000 : Date.now();
+        // Allow silent refresh up to 30 days after expiry for Remember Me continuity
+        if (Date.now() - expMs > 30 * 24 * 60 * 60 * 1000) {
+          return res.status(401).json({ success: false, message: 'Session expired. Please log in again.', code: 'TOKEN_EXPIRED' });
+        }
+        claims = verified;
+      } catch (_) {
+        return res.status(401).json({ success: false, message: 'Invalid session token.', code: 'TOKEN_INVALID' });
+      }
+    }
+
+    if (!claims || (!claims.uid && !claims.email)) {
+      return res.status(401).json({ success: false, message: 'Invalid session token.', code: 'TOKEN_INVALID' });
+    }
+
+    const cleanEmail = (claims.email || '').toLowerCase().trim();
+    const user = db.findOne(
+      'users',
+      u => (claims.uid && (u.uid === claims.uid || u.id === claims.uid)) || (cleanEmail && u.email?.toLowerCase() === cleanEmail)
+    );
+
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Account not found.' });
+    }
+    if (user.status === 'Suspended') {
+      return res.status(403).json({ success: false, message: 'Your account has been suspended. Please contact AIICQB Support.' });
+    }
+
+    const candidateProfile = db.findOne(
+      'candidates',
+      c => c.uid === user.uid || (user.email && c.email && c.email.toLowerCase() === user.email.toLowerCase())
+    );
+
+    const sessionId = req.headers['x-session-id'] || claims.sessionId || generateSessionId();
+    const deviceId = req.headers['x-device-id'] || claims.deviceId || sessionId;
+    const jwtTtl = req.body?.rememberMe === false ? '24h' : '30d';
+
+    const newToken = jwt.sign(
+      {
+        uid: user.uid,
+        email: user.email,
+        role: user.role,
+        fullName: user.fullName,
+        candidateId: user.candidateId || null,
+        sessionId,
+        deviceId,
+      },
+      getJwtSecret(),
+      { expiresIn: jwtTtl }
+    );
+
+    return res.json({
+      success: true,
+      token: newToken,
+      sessionId,
+      user: {
+        uid: user.uid,
+        id: user.uid,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+        candidateId: user.candidateId || null,
+        emailVerified: Boolean(user.emailVerified),
+      },
+      candidate: candidateProfile || null,
+    });
+  } catch (err) {
+    console.error('refreshSession error:', err);
+    return res.status(500).json({ success: false, message: 'Unable to refresh session.' });
   }
 }
 
@@ -417,10 +690,18 @@ export async function getMe(req, res) {
         country: 'India',
         status: 'Active',
         emailVerified: req.user?.emailVerified || false,
+        activeSessionId: req.sessionId || null,
+        activeDeviceId: req.deviceId || null,
+        activeSessionAt: req.sessionId ? new Date().toISOString() : null,
         createdAt: new Date().toISOString(),
       };
       db.setDoc('users', uid, user);
-      syncDocToFirestore('users', uid, user).catch(() => {});
+    } else if (user && !user.activeSessionId && req.sessionId) {
+      db.updateDoc('users', user.id || user.uid, {
+        activeSessionId: req.sessionId,
+        activeDeviceId: req.deviceId || req.sessionId,
+        activeSessionAt: new Date().toISOString(),
+      });
     }
 
     if (!user) {
@@ -556,19 +837,6 @@ export async function googleLogin(req, res) {
     let user = db.findOne('users', u => (firebaseUid && (u.uid === firebaseUid || u.id === firebaseUid)) || u.email.toLowerCase() === cleanEmail);
     let candidate = null;
 
-    if (user) {
-      const currentSession = await getLatestSessionState(user);
-      if (!forceLogoutOtherDevice && isSessionActiveOnOtherDevice(currentSession, incomingDeviceId)) {
-        return res.status(409).json({
-          success: false,
-          code: 'ALREADY_LOGGED_IN_OTHER_DEVICE',
-          message: 'Your account is already logged in on another device. Please log out from that device first.',
-          activeDevice: currentSession.activeDeviceInfo || 'Another device',
-          activeSince: currentSession.activeSessionAt || null,
-        });
-      }
-    }
-
     const sessionId = generateSessionId();
     const nowIso = new Date().toISOString();
 
@@ -621,7 +889,7 @@ export async function googleLogin(req, res) {
         lastLoginAt: nowIso,
       };
       db.addDoc('candidates', candidate);
-      await Promise.allSettled([
+      await syncIfServerless([
         syncDocToFirestore('users', uid, user),
         syncDocToFirestore('candidates', uid, candidate),
       ]);
@@ -649,7 +917,7 @@ export async function googleLogin(req, res) {
           photoUrl: photoUrl || candidate.photoUrl || '',
         }) || { ...candidate, lastLoginAt: nowIso };
       }
-      await Promise.allSettled([
+      await syncIfServerless([
         syncDocToFirestore('users', user.uid || user.id, user),
         ...(candidate ? [syncDocToFirestore('candidates', candidate.uid || candidate.id, candidate)] : []),
       ]);
@@ -659,7 +927,7 @@ export async function googleLogin(req, res) {
     const token = jwt.sign(
       { uid: user.uid, email: user.email, role: user.role, candidateId: user.candidateId, sessionId, deviceId: incomingDeviceId || sessionId },
       getJwtSecret(),
-      { expiresIn: '7d' }
+      { expiresIn: '30d' }
     );
 
     return res.json({

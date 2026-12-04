@@ -66,29 +66,20 @@ const AdminSettings = lazy(() => import('./pages/admin/AdminSettings').then(m =>
 
 // Public Layout Wrapper
 const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Preload primary public pages on idle for instant silent navigation
+  // Lightly prefetch only the two most likely next public routes after browser is fully idle
   React.useEffect(() => {
-    const prefetch = () => {
-      import('./pages/public/Home');
-      import('./pages/public/AboutUs');
-      import('./pages/public/Certifications');
-      import('./pages/public/Exams');
-      import('./pages/public/Learning');
-      import('./pages/public/VerifyCertificate');
-      import('./pages/public/PricingPlans');
-      import('./pages/public/EventsWebinars');
-      import('./pages/public/Partners');
-      import('./pages/public/Resources');
-      import('./pages/public/Careers');
-      import('./pages/public/SupportHelpCenter');
-      import('./pages/public/BlogInsights');
-      import('./pages/public/ContactUs');
-    };
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-      (window as any).requestIdleCallback(prefetch);
-    } else {
-      setTimeout(prefetch, 250);
-    }
+    const timer = setTimeout(() => {
+      const prefetch = () => {
+        import('./pages/public/Certifications');
+        import('./pages/public/Login');
+      };
+      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+        (window as any).requestIdleCallback(prefetch);
+      } else {
+        prefetch();
+      }
+    }, 2000);
+    return () => clearTimeout(timer);
   }, []);
 
   return (
@@ -207,7 +198,9 @@ const SessionReplacedOverlay: React.FC = () => {
         <div className="pt-2 flex flex-col gap-2">
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
               clearSessionReplacedNotice();
               navigate('/login', { replace: true });
             }}
@@ -217,7 +210,9 @@ const SessionReplacedOverlay: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
               clearSessionReplacedNotice();
               navigate('/', { replace: true });
             }}
@@ -247,7 +242,6 @@ export const App: React.FC = () => {
   return (
     <>
       <ScrollToTop />
-      <SessionReplacedOverlay />
       <Suspense fallback={<PageLoadingFallback />}>
         <Routes>
           {/* 17 Public Pages */}

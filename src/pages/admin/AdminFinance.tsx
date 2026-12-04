@@ -53,14 +53,17 @@ export const AdminFinance: React.FC = () => {
   // Toast notification
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
+  // Real Certifications list from API
+  const [certOptions, setCertOptions] = useState<any[]>([]);
+
   // Add / Edit Form State
   const [formData, setFormData] = useState({
     candidateName: '',
     candidateEmail: '',
     country: 'India',
-    certificationName: 'AICQB Certified AI Professional',
+    certificationName: '',
     certificationLevel: 'Professional Level',
-    amount: 4500,
+    amount: 0,
     currency: 'INR',
     paymentStatus: 'success',
     razorpayOrderId: '',
@@ -74,6 +77,11 @@ export const AdminFinance: React.FC = () => {
 
   useEffect(() => {
     loadFinance();
+    api.getCertifications().then((res) => {
+      if (res && res.success && Array.isArray(res.certifications)) {
+        setCertOptions(res.certifications);
+      }
+    }).catch(() => {});
   }, []);
 
   const loadFinance = async () => {
@@ -185,9 +193,9 @@ export const AdminFinance: React.FC = () => {
       candidateName: p.candidateName || p.candidate_name || '',
       candidateEmail: p.candidateEmail || p.candidate_email || '',
       country: p.country || 'India',
-      certificationName: p.certificationName || p.certification_name || 'AICQB Certified AI Professional',
+      certificationName: p.certificationName || p.certification_name || '',
       certificationLevel: p.certificationLevel || p.certification_level || 'Professional Level',
-      amount: Number(p.amount) || 4500,
+      amount: Number(p.amount) || 0,
       currency: (p.currency || 'INR').toUpperCase(),
       paymentStatus: curStatus === 'successful' ? 'success' : curStatus,
       razorpayOrderId: p.razorpayOrderId || p.razorpay_order_id || '',
@@ -224,13 +232,14 @@ export const AdminFinance: React.FC = () => {
   // Open Record Manual Payment Modal
   const handleOpenAdd = () => {
     const ts = Date.now();
+    const firstCert = certOptions[0];
     setFormData({
       candidateName: '',
       candidateEmail: '',
       country: 'India',
-      certificationName: 'AICQB Certified AI Professional',
-      certificationLevel: 'Professional Level',
-      amount: 4500,
+      certificationName: firstCert?.name || '',
+      certificationLevel: firstCert?.level || 'Professional Level',
+      amount: Number(firstCert?.examFee || firstCert?.examFeeINR || 0),
       currency: 'INR',
       paymentStatus: 'success',
       razorpayOrderId: `order_man_${ts}`,
@@ -897,8 +906,15 @@ export const AdminFinance: React.FC = () => {
                     onChange={(e) => setFormData({ ...formData, certificationName: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-50 border border-gray-300 rounded-xl font-medium focus:outline-none focus:ring-1 focus:ring-[#F47716]"
                   >
-                    <option value="AIICQB-Playwright Automation Testing">AIICQB-Playwright Automation Testing</option>
-                    <option value="AIICQB Java Developer">AIICQB Java Developer</option>
+                    {certOptions.length === 0 ? (
+                      <option value="">No active certifications</option>
+                    ) : (
+                      certOptions.map((c: any) => (
+                        <option key={c.id} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
                 <div>

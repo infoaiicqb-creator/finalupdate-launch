@@ -33,33 +33,10 @@ interface CertificationOption {
   domainCode: string;
 }
 
-const CERTIFICATION_OPTIONS: CertificationOption[] = [
-  {
-    id: 'cert_aiicqb_st_cp_001',
-    code: 'AIICQB-ST-CP-001',
-    name: 'AIICQB-Playwright Automation Testing',
-    level: 'Professional Level',
-    domainCode: 'ST',
-  },
-  {
-    id: 'cert_aiicqb_wd_cp_001',
-    code: 'AIICQB-JD-CP-001',
-    name: 'AIICQB Java Developer',
-    level: 'Professional Level',
-    domainCode: 'JD',
-  },
-];
-
 export const AdminCertificates: React.FC = () => {
-  const [certificates, setCertificates] = useState<Certificate[]>(() => {
-    try {
-      const c = localStorage.getItem('aicqb_admin_certificates');
-      return c ? JSON.parse(c) : [];
-    } catch (_) {
-      return [];
-    }
-  });
-  const [loading, setLoading] = useState(false);
+  const [certOptions, setCertOptions] = useState<CertificationOption[]>([]);
+  const [certificates, setCertificates] = useState<Certificate[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All Status' | 'Issued' | 'Revoked'>('All Status');
   const [selectedCert, setSelectedCert] = useState<Certificate | null>(null);
@@ -73,10 +50,10 @@ export const AdminCertificates: React.FC = () => {
   const [candidateName, setCandidateName] = useState('');
   const [candidateEmail, setCandidateEmail] = useState('');
   const [candidateId, setCandidateId] = useState('');
-  const [selectedCertProgram, setSelectedCertProgram] = useState(CERTIFICATION_OPTIONS[0].id);
+  const [selectedCertProgram, setSelectedCertProgram] = useState('');
   const [credentialLevel, setCredentialLevel] = useState('Professional Level');
   const [grade, setGrade] = useState('Grade A+ (Distinction)');
-  const [score, setScore] = useState<number>(90);
+  const [score, setScore] = useState<number>(0);
   const [customCertNo, setCustomCertNo] = useState('');
   const [issueDate, setIssueDate] = useState(new Date().toISOString().split('T')[0]);
   const [issuing, setIssuing] = useState(false);
@@ -93,6 +70,21 @@ export const AdminCertificates: React.FC = () => {
 
   useEffect(() => {
     loadCertificates();
+    api.getCertifications().then((res) => {
+      if (res && res.success && Array.isArray(res.certifications)) {
+        const opts: CertificationOption[] = res.certifications.map((c: any) => ({
+          id: c.id,
+          code: c.code || '',
+          name: c.name || '',
+          level: c.level || 'Professional Level',
+          domainCode: c.domainCode || 'CERT',
+        }));
+        setCertOptions(opts);
+        if (opts.length > 0) {
+          setSelectedCertProgram((prev) => prev || opts[0].id);
+        }
+      }
+    }).catch(() => {});
   }, []);
 
   const showToast = (type: 'success' | 'error', message: string) => {
@@ -175,7 +167,7 @@ export const AdminCertificates: React.FC = () => {
         certificationId: selectedCertProgram,
         credentialLevel,
         grade,
-        score: Number(score) || 85,
+        score: Number(score) || 0,
         certificateNo: customCertNo.trim() || undefined,
         issueDate: issueDate || undefined,
         forceNew: true,
@@ -210,7 +202,7 @@ export const AdminCertificates: React.FC = () => {
       certificationCode: cert.certificationCode || '',
       credentialLevel: cert.credentialLevel || 'Professional Level',
       grade: cert.grade || 'Grade A',
-      score: cert.score !== undefined ? cert.score : 85,
+      score: cert.score !== undefined ? cert.score : 0,
       issueDateFormatted: cert.issueDateFormatted || cert.issueDate || '',
       validUntilFormatted: cert.validUntilFormatted || cert.validUntil || '',
       status: cert.status || 'Issued',
@@ -782,11 +774,15 @@ export const AdminCertificates: React.FC = () => {
                   onChange={(e) => setSelectedCertProgram(e.target.value)}
                   className="w-full p-2.5 bg-slate-50 border border-gray-300 rounded-lg focus:ring-1 focus:ring-[#F47716] focus:outline-none font-medium"
                 >
-                  {CERTIFICATION_OPTIONS.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.name} ({opt.code})
-                    </option>
-                  ))}
+                  {certOptions.length === 0 ? (
+                    <option value="">No active certifications available</option>
+                  ) : (
+                    certOptions.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.name} ({opt.code})
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 

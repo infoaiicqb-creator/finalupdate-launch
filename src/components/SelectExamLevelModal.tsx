@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
+import { formatUsd } from '../utils/currency';
 import {
   GraduationCap,
   X,
@@ -69,9 +70,9 @@ export const SelectExamLevelModal: React.FC<SelectExamLevelModalProps> = ({
   onClose,
 }) => {
   const cleanCode = certification.code.replace(/®/g, '').trim();
-  const baseCodePrefix = cleanCode.includes('-')
-    ? cleanCode.substring(0, cleanCode.lastIndexOf('-'))
-    : cleanCode;
+  const baseCodePrefix = cleanCode
+    .replace(/-\d+$/, '')
+    .replace(/-(CF|CP|CE)$/i, '');
 
   const defaultProfessionalFee = certification.examFee || 9999;
   const defaultProfessionalFeeUSD = certification.examFeeUSD || 119;
@@ -254,7 +255,7 @@ export const SelectExamLevelModal: React.FC<SelectExamLevelModalProps> = ({
             </h2>
           </div>
           <p className="text-[11px] sm:text-xs text-slate-500 font-medium max-w-sm mx-auto leading-tight">
-            Choose the examination tier for this certification. Fees and criteria update dynamically.
+            All fees are listed in USD and automatically converted to INR during payment in India.
           </p>
         </div>
 
@@ -296,37 +297,34 @@ export const SelectExamLevelModal: React.FC<SelectExamLevelModalProps> = ({
                 <div
                   key={lvl.id}
                   onClick={() => setSelectedLevelId(lvl.id)}
-                  className={`rounded-xl p-2.5 sm:p-3 border transition-all cursor-pointer flex flex-col gap-2 select-none ${
-                    isSelected
+                  className={`rounded-xl p-2.5 sm:p-3 border transition-all cursor-pointer flex flex-col gap-2 select-none ${isSelected
                       ? 'border-2 border-[#F47716] bg-[#FFF8F3] shadow-xs'
                       : lvl.id === 'foundation'
-                      ? 'border-blue-200 bg-white hover:border-blue-300 hover:bg-blue-50/20'
-                      : (lvl.id === 'expert' || lvl.id === 'advanced')
-                      ? 'border-purple-200 bg-white hover:border-purple-300 hover:bg-purple-50/20'
-                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'
-                  }`}
+                        ? 'border-blue-200 bg-white hover:border-blue-300 hover:bg-blue-50/20'
+                        : (lvl.id === 'expert' || lvl.id === 'advanced')
+                          ? 'border-purple-200 bg-white hover:border-purple-300 hover:bg-purple-50/20'
+                          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'
+                    }`}
                 >
                   <div className="flex items-center justify-between gap-2.5">
                     {/* Left: Radio + Icon + Info */}
                     <div className="flex items-center space-x-2.5 min-w-0">
                       {/* Radio Indicator */}
                       <div
-                        className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
-                          isSelected ? 'border-[#F47716]' : 'border-slate-300'
-                        }`}
+                        className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${isSelected ? 'border-[#F47716]' : 'border-slate-300'
+                          }`}
                       >
                         {isSelected && <div className="w-2 h-2 rounded-full bg-[#F47716]" />}
                       </div>
 
                       {/* Level Graduation Cap Icon */}
                       <div
-                        className={`w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 ${
-                          lvl.id === 'foundation'
+                        className={`w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 ${lvl.id === 'foundation'
                             ? 'text-blue-600'
                             : lvl.id === 'professional'
-                            ? 'text-[#F47716]'
-                            : 'text-purple-600'
-                        }`}
+                              ? 'text-[#F47716]'
+                              : 'text-purple-600'
+                          }`}
                       >
                         <GraduationCap className="w-5 h-5 stroke-[2]" />
                       </div>
@@ -338,20 +336,20 @@ export const SelectExamLevelModal: React.FC<SelectExamLevelModalProps> = ({
                             {lvl.name}
                           </span>
 
-                          {/* Level Badges matching UI/UX requirements: Foundation = Blue, Professional = Orange, Expert = Purple */}
+                          {/* Clean Level Badges */}
                           {lvl.badgeType === 'foundation' && (
                             <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                              Foundation (Blue)
+                              Beginner
                             </span>
                           )}
                           {lvl.badgeType === 'professional' && (
                             <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-[#F47716] text-white shadow-xs">
-                              Professional (Orange)
+                              ★ Popular
                             </span>
                           )}
                           {(lvl.badgeType === 'expert' || lvl.badgeType === 'advanced') && (
                             <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                              Expert (Purple)
+                              Expert
                             </span>
                           )}
                         </div>
@@ -380,36 +378,17 @@ export const SelectExamLevelModal: React.FC<SelectExamLevelModalProps> = ({
                       </div>
                     </div>
 
-                    {/* Right: Divider & Exam Fee */}
-                    <div className="text-right pl-2.5 sm:pl-3 border-l border-slate-200 flex-shrink-0 min-w-[75px]">
+                    {/* Right: Divider & Exam Fee (Always displayed in USD; converted to INR during payment in India) */}
+                    <div className="text-right pl-2.5 sm:pl-3 border-l border-slate-200 flex-shrink-0 min-w-[82px]">
                       <span className="text-[8.5px] text-slate-500 font-semibold block uppercase tracking-wider">
                         Exam Fee
                       </span>
                       <span className="text-sm sm:text-base font-black text-[#10264B]">
-                        ₹{lvl.feeINR.toLocaleString('en-IN')}
+                        {formatUsd(lvl.feeUSD)}
                       </span>
+                      <span className="text-[8.5px] font-bold text-slate-400 block uppercase">USD</span>
                     </div>
                   </div>
-
-                  {/* Expanded Level Syllabus & Eligibility if Selected */}
-                  {isSelected && (
-                    <div className="mt-1 pt-1.5 border-t border-orange-100/80 text-[10px] space-y-1 animate-fadeIn">
-                      <div className="flex items-start space-x-1.5 text-slate-600">
-                        <BookOpen className="w-3 h-3 text-[#F47716] flex-shrink-0 mt-0.5" />
-                        <div>
-                          <span className="font-bold text-slate-800">Syllabus Highlights: </span>
-                          <span>{lvl.syllabus.slice(0, 2).join(' • ')}</span>
-                        </div>
-                      </div>
-                      <div className="flex items-start space-x-1.5 text-slate-600">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600 flex-shrink-0 mt-0.5" />
-                        <div>
-                          <span className="font-bold text-slate-800">Eligibility: </span>
-                          <span>{lvl.eligibility}</span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
                 </div>
               );
             })}

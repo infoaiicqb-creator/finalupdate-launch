@@ -16,7 +16,13 @@ export function downloadInvoicePdf(
   const invoiceNum = payment.invoiceId || `INV-AIICQB-${new Date().getFullYear()}-${String(payment.id || '1001').slice(-4).toUpperCase()}`;
   const dateStr = payment.date || (payment.paidAt ? new Date(payment.paidAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }));
   const amountNum = Number(payment.amount) || 0;
-  const formattedAmount = `₹ ${amountNum.toLocaleString('en-IN')}`;
+  const currency = (payment.currency || 'INR').toUpperCase();
+  const isUsd = currency === 'USD';
+  const formattedAmount = isUsd
+    ? `$${amountNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`
+    : `INR ${amountNum.toLocaleString('en-IN')}`;
+  const listedUsd = Number((payment as any).listedAmountUSD || 0);
+  const exchangeRate = Number((payment as any).exchangeRate || 85);
   const certName = payment.certificationName || payment.description || 'AIICQB International Certification Assessment';
   const certLevel = payment.certificationLevel || (payment as any).examLevel || (payment as any).level || 'Professional Level';
   const cName = candidateName || payment.candidateName || 'Candidate';
@@ -109,7 +115,7 @@ export function downloadInvoicePdf(
   doc.text('ITEM DESCRIPTION', 18, tableY + 6.5);
   doc.text('EXAM LEVEL', 115, tableY + 6.5);
   doc.text('QTY', 152, tableY + 6.5, { align: 'center' });
-  doc.text('AMOUNT (INR)', 192, tableY + 6.5, { align: 'right' });
+  doc.text(`AMOUNT (${currency})`, 192, tableY + 6.5, { align: 'right' });
 
   // Table Row
   const rowY = tableY + 10;
@@ -155,8 +161,14 @@ export function downloadInvoicePdf(
     summaryY += 9;
   };
 
+  if (!isUsd && listedUsd > 0) {
+    drawSummaryLine(
+      `Listed Fee ($${listedUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD @ 1 USD = INR ${exchangeRate}):`,
+      formattedAmount
+    );
+  }
   drawSummaryLine('Subtotal:', formattedAmount);
-  drawSummaryLine('GST (18% inclusive):', '₹ 0.00 (Included)');
+  drawSummaryLine(isUsd ? 'Taxes (Included):' : 'GST (18% inclusive):', isUsd ? '$0.00 (Included)' : 'INR 0.00 (Included)');
   drawSummaryLine('TOTAL PAID:', formattedAmount, true);
 
   // 4. Verification & Terms Box

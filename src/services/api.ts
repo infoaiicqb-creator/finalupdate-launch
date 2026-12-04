@@ -1,15 +1,63 @@
 const API_BASE = '/api';
+const REMEMBER_ME_KEY = 'aicqb_remember_me';
 
-export function getAuthToken(): string | null {
-  return localStorage.getItem('aicqb_token');
+export function getRememberMe(): boolean {
+  try {
+    return localStorage.getItem(REMEMBER_ME_KEY) !== 'false';
+  } catch (_) {
+    return true;
+  }
 }
 
-export function setAuthToken(token: string | null) {
-  if (token) {
-    localStorage.setItem('aicqb_token', token);
-  } else {
-    localStorage.removeItem('aicqb_token');
+export function setRememberMePreference(remember: boolean) {
+  try {
+    localStorage.setItem(REMEMBER_ME_KEY, remember ? 'true' : 'false');
+  } catch (_) { }
+}
+
+export function getAuthToken(): string | null {
+  try {
+    return localStorage.getItem('aicqb_token') || sessionStorage.getItem('aicqb_token');
+  } catch (_) {
+    return null;
   }
+}
+
+export function setAuthToken(token: string | null, remember?: boolean) {
+  const persist = typeof remember === 'boolean' ? remember : getRememberMe();
+  try {
+    if (token) {
+      if (persist) {
+        localStorage.setItem('aicqb_token', token);
+        sessionStorage.removeItem('aicqb_token');
+      } else {
+        sessionStorage.setItem('aicqb_token', token);
+        localStorage.removeItem('aicqb_token');
+      }
+    } else {
+      localStorage.removeItem('aicqb_token');
+      sessionStorage.removeItem('aicqb_token');
+    }
+  } catch (_) { }
+}
+
+// Silent token refresher registered by AuthContext to prevent unnecessary login prompts
+let tokenRefresherFn: (() => Promise<string | null>) | null = null;
+let refreshInFlight: Promise<string | null> | null = null;
+
+export function registerTokenRefresher(fn: (() => Promise<string | null>) | null) {
+  tokenRefresherFn = fn;
+}
+
+async function trySilentTokenRefresh(): Promise<string | null> {
+  if (!tokenRefresherFn) return null;
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = tokenRefresherFn()
+    .catch(() => null)
+    .finally(() => {
+      refreshInFlight = null;
+    });
+  return refreshInFlight;
 }
 
 export function getSessionId(): string | null {
@@ -27,7 +75,7 @@ export function setSessionId(sessionId: string | null) {
     } else {
       localStorage.removeItem('aicqb_session_id');
     }
-  } catch (_) {}
+  } catch (_) { }
 }
 
 export function getOrCreateDeviceId(): string {
@@ -65,10 +113,52 @@ export function getDeviceInfo(): string {
   }
 }
 
-async function request(endpoint: string, options: RequestInit = {}) {
+// In-flight GET request deduplication + short-lived cache for static catalog endpoints
+const inFlightGets = new Map<string, Promise<any>>();
+const getResponseCache = new Map<string, { data: any; expiresAt: number }>();
+const CACHEABLE_GET_PREFIXES = [
+  '/certifications',
+  '/exams/levels',
+  '/certificates/public-registry',
+];
+const GET_CACHE_TTL_MS = 30 * 1000;
+
+function isCacheableGet(endpoint: string): boolean {
+  return CACHEABLE_GET_PREFIXES.some(
+    (prefix) => endpoint === prefix || endpoint.startsWith(`${prefix}?`) || endpoint.startsWith(`${prefix}/domains`) || endpoint.startsWith(`${prefix}/levels`)
+  );
+}
+
+export function clearApiCache() {
+  getResponseCache.clear();
+}
+
+async function request(endpoint: string, options: RequestInit = {}, isRetry = false): Promise<any> {
+  const method = (options.method || 'GET').toUpperCase();
   const token = getAuthToken();
   const sessionId = getSessionId();
   const deviceId = getOrCreateDeviceId();
+
+  // Invalidate cached read data on any mutation
+  if (method !== 'GET') {
+    getResponseCache.clear();
+  }
+
+  const cacheKey = `${token || 'anon'}::${endpoint}`;
+
+  if (method === 'GET') {
+    if (isCacheableGet(endpoint)) {
+      const cached = getResponseCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        return cached.data;
+      }
+    }
+    const existingPromise = inFlightGets.get(cacheKey);
+    if (existingPromise) {
+      return existingPromise;
+    }
+  }
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
@@ -83,47 +173,70 @@ async function request(endpoint: string, options: RequestInit = {}) {
     headers['x-session-id'] = sessionId;
   }
 
-  const res = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers,
-  });
+  const fetchPromise = (async () => {
+    const res = await fetch(`${API_BASE}${endpoint}`, {
+      ...options,
+      headers,
+    });
 
-  const contentType = res.headers.get('content-type') || '';
-  if (!contentType.includes('application/json')) {
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      if (!res.ok) {
+        const err: any = new Error(`Server request failed with status ${res.status}`);
+        err.status = res.status;
+        throw err;
+      }
+      throw new Error('API server returned an invalid response format. Please try again.');
+    }
+
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const err: any = new Error(`Server request failed with status ${res.status}`);
+      // Automatically refresh expired tokens once in the background without prompting the user to log in again
+      const canSilentRefresh =
+        !isRetry &&
+        res.status === 401 &&
+        Boolean(token) &&
+        !endpoint.startsWith('/auth/login') &&
+        !endpoint.startsWith('/auth/register') &&
+        !endpoint.startsWith('/auth/refresh') &&
+        !endpoint.startsWith('/auth/sync-session');
+
+      if (canSilentRefresh) {
+        const refreshedToken = await trySilentTokenRefresh();
+        if (refreshedToken) {
+          return request(endpoint, options, true);
+        }
+      }
+
+      const err: any = new Error(data.message || `Request failed with status ${res.status}`);
       err.status = res.status;
+      err.code = data.code;
+      err.activeDevice = data.activeDevice;
+      err.data = data;
       throw err;
     }
-    throw new Error('API server returned an invalid response format. Please try again.');
+
+    if (method === 'GET' && isCacheableGet(endpoint)) {
+      getResponseCache.set(cacheKey, { data, expiresAt: Date.now() + GET_CACHE_TTL_MS });
+    }
+    return data;
+  })();
+
+  if (method === 'GET') {
+    inFlightGets.set(cacheKey, fetchPromise);
+    fetchPromise.finally(() => inFlightGets.delete(cacheKey));
   }
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    if (res.status === 401 && data.code === 'SESSION_REPLACED_OTHER_DEVICE' && typeof window !== 'undefined') {
-      window.dispatchEvent(
-        new CustomEvent('aiicqb:session-replaced', {
-          detail: {
-            message: data.message,
-            activeDevice: data.activeDevice,
-          },
-        })
-      );
-    }
-    const err: any = new Error(data.message || `Request failed with status ${res.status}`);
-    err.status = res.status;
-    err.code = data.code;
-    err.activeDevice = data.activeDevice;
-    err.data = data;
-    throw err;
-  }
-  return data;
+  return fetchPromise;
 }
 
 export const api = {
   // Auth
   register: (body: any) => request('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
   login: (body: any) => request('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  syncFirebaseSession: (body: any) => request('/auth/sync-session', { method: 'POST', body: JSON.stringify(body) }),
+  refreshSession: (body?: { token?: string; rememberMe?: boolean }) =>
+    request('/auth/refresh', { method: 'POST', body: JSON.stringify(body || {}) }),
   googleLogin: (body: any) => request('/auth/google', { method: 'POST', body: JSON.stringify(body) }),
   logout: (body?: { sessionId?: string | null; deviceId?: string }) =>
     request('/auth/logout', { method: 'POST', body: JSON.stringify(body || {}) }),
@@ -188,7 +301,8 @@ export const api = {
     amount?: number;
     currency?: string;
   }) => request('/payment/verify', { method: 'POST', body: JSON.stringify(payload) }),
-  checkPaymentStatus: (paymentId: string) => request(`/payment/status/${paymentId}`),
+  checkPaymentStatus: (paymentId: string) =>
+    request(`/payment/status/${encodeURIComponent(paymentId)}?_t=${Date.now()}`, { cache: 'no-store' }),
   triggerTestQrScan: (payload: {
     paymentId?: string;
     orderId?: string;

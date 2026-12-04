@@ -122,6 +122,17 @@ export const SignUp: React.FC = () => {
       });
 
       if (regRes && regRes.success) {
+        try {
+          const win = window as any;
+          if (win?.PasswordCredential && navigator?.credentials?.store) {
+            const cred = new win.PasswordCredential({
+              id: email.trim(),
+              password,
+              name: fullName.trim() || email.trim(),
+            });
+            navigator.credentials.store(cred).catch(() => { });
+          }
+        } catch (_) { }
         setSuccessMessage('Congratulations! Your AIICQB account has been created successfully.');
         // Show dashboard directly
         navigate('/portal/dashboard', { replace: true });
@@ -193,10 +204,19 @@ export const SignUp: React.FC = () => {
           )}
 
           {/* Registration Form */}
-          <form onSubmit={handleRegister} className="space-y-3.5" noValidate>
+          <form
+            id="signup-form"
+            name="signup"
+            method="post"
+            action="/signup"
+            autoComplete="on"
+            onSubmit={handleRegister}
+            className="space-y-3.5"
+            noValidate
+          >
             {/* Full Name */}
             <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">
+              <label htmlFor="signup-fullname" className="block text-xs font-bold text-gray-700 mb-1">
                 Full Name
               </label>
               <div className="relative">
@@ -204,11 +224,14 @@ export const SignUp: React.FC = () => {
                   <User className="w-4 h-4" />
                 </div>
                 <input
+                  id="signup-fullname"
+                  name="name"
                   type="text"
+                  autoComplete="name"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Rahul Deshmukh"
+                  placeholder="Enter your full name"
                   className="w-full pl-10 pr-4 h-12 text-base sm:text-sm bg-white border border-gray-300 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#10264B] focus:border-transparent transition-all shadow-xs"
                 />
               </div>
@@ -216,7 +239,7 @@ export const SignUp: React.FC = () => {
 
             {/* Email Address */}
             <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">
+              <label htmlFor="signup-email" className="block text-xs font-bold text-gray-700 mb-1">
                 Email Address
               </label>
               <div className="relative">
@@ -224,14 +247,18 @@ export const SignUp: React.FC = () => {
                   <Mail className="w-4 h-4" />
                 </div>
                 <input
+                  id="signup-email"
+                  name="email"
                   type="email"
                   inputMode="email"
+                  autoComplete="username"
                   autoCapitalize="none"
                   autoCorrect="off"
+                  spellCheck={false}
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
+                  placeholder="Enter your email address"
                   className="w-full pl-10 pr-4 h-12 text-base sm:text-sm bg-white border border-gray-300 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#10264B] focus:border-transparent transition-all shadow-xs"
                 />
               </div>
@@ -239,12 +266,14 @@ export const SignUp: React.FC = () => {
 
             {/* Mobile Number with Country Code Selection */}
             <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">
+              <label htmlFor="signup-mobile" className="block text-xs font-bold text-gray-700 mb-1">
                 Mobile Number
               </label>
               <div className="flex rounded-xl shadow-xs border border-gray-300 overflow-hidden focus-within:ring-2 focus-within:ring-[#10264B] focus-within:border-transparent bg-white">
                 {/* Country Code Select */}
                 <select
+                  name="tel-country-code"
+                  autoComplete="tel-country-code"
                   value={countryCode}
                   onChange={(e) => setCountryCode(e.target.value)}
                   className="h-12 px-2.5 sm:px-3 text-xs sm:text-sm bg-slate-50 border-r border-gray-200 text-gray-800 font-bold focus:outline-none cursor-pointer flex-shrink-0"
@@ -260,12 +289,15 @@ export const SignUp: React.FC = () => {
                 {/* Mobile Number Input */}
                 <div className="relative flex-1">
                   <input
+                    id="signup-mobile"
+                    name="tel"
                     type="tel"
                     inputMode="tel"
+                    autoComplete="tel-national"
                     required
                     value={mobileNumber}
                     onChange={(e) => setMobileNumber(e.target.value)}
-                    placeholder="Mobile Number"
+                    placeholder="Enter mobile number"
                     className="w-full pl-3 pr-3 h-12 text-base sm:text-sm bg-white text-gray-800 placeholder-gray-400 focus:outline-none"
                   />
                 </div>
@@ -274,7 +306,7 @@ export const SignUp: React.FC = () => {
 
             {/* Password */}
             <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">
+              <label htmlFor="signup-password" className="block text-xs font-bold text-gray-700 mb-1">
                 Password
               </label>
               <div className="relative">
@@ -282,11 +314,14 @@ export const SignUp: React.FC = () => {
                   <Lock className="w-4 h-4" />
                 </div>
                 <input
+                  id="signup-password"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 6 characters"
+                  placeholder="Create a password (min. 6 characters)"
                   className="w-full pl-10 pr-11 h-12 text-base sm:text-sm bg-white border border-gray-300 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#10264B] focus:border-transparent transition-all shadow-xs"
                 />
                 <button
@@ -302,7 +337,7 @@ export const SignUp: React.FC = () => {
 
             {/* Confirm Password */}
             <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">
+              <label htmlFor="signup-confirm-password" className="block text-xs font-bold text-gray-700 mb-1">
                 Confirm Password
               </label>
               <div className="relative">
@@ -310,11 +345,14 @@ export const SignUp: React.FC = () => {
                   <Lock className="w-4 h-4" />
                 </div>
                 <input
+                  id="signup-confirm-password"
+                  name="confirm-password"
                   type={showConfirmPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Re-enter password"
+                  placeholder="Confirm your password"
                   className="w-full pl-10 pr-11 h-12 text-base sm:text-sm bg-white border border-gray-300 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#10264B] focus:border-transparent transition-all shadow-xs"
                 />
                 <button

@@ -235,14 +235,14 @@ export async function getDashboardStats(req, res) {
           (certName && (p.certification_name === certName || p.certificationName === certName));
       }).length;
 
-      domainCounts[certName] = Math.max(certEnrollments, certPayments, Number(cert.enrolledCount) || 0);
+      domainCounts[certName] = Math.max(certEnrollments, certPayments);
     });
 
     // Fallback if no active certifications are configured
     if (activeCerts.length === 0) {
       const enrollmentSource = validEnrollments.length > 0 ? validEnrollments : successfulPayments;
       enrollmentSource.forEach(item => {
-        const name = item.certificationName || item.domain || 'Software Testing & Quality Engineering';
+        const name = item.certificationName || item.domain || 'Uncategorized';
         domainCounts[name] = (domainCounts[name] || 0) + 1;
       });
     }
@@ -296,7 +296,7 @@ export async function getDashboardStats(req, res) {
     const validVerifications = verifications.filter(v => v.isValid !== false).length;
     const verificationUptime = totalVerifications > 0
       ? (Math.min(99.99, (validVerifications / totalVerifications) * 100)).toFixed(2) + '%'
-      : '100%';
+      : '—';
 
     return res.json({
       success: true,
@@ -393,11 +393,11 @@ export async function createCandidate(req, res) {
       candidateId,
       fullName: fullName.trim(),
       email: email.toLowerCase().trim(),
-      phoneNumber: phoneNumber || '+91 98765 43210',
-      country: country || 'India',
+      phoneNumber: phoneNumber || '',
+      country: country || '',
       domain,
       status,
-      rewardPoints: 100,
+      rewardPoints: 0,
       activeCertificationsCount: 0,
       coursesInProgressCount: 0,
       createdAt: new Date().toISOString(),
@@ -560,9 +560,9 @@ export async function addPartner(req, res) {
       id: `part_${Date.now()}`,
       partnerId,
       name: name.trim(),
-      location: location || 'Pune, India',
-      country: country || 'India',
-      programsCount: Number(programsCount) || 5,
+      location: location || '',
+      country: country || '',
+      programsCount: Number(programsCount) || 0,
       status,
       contactEmail,
       contactPerson,
@@ -654,7 +654,7 @@ export async function addMembership(req, res) {
       organization: (organization || name).trim(),
       type,
       plan,
-      validTill: validTill || 'Dec 31, 2026',
+      validTill: validTill || '',
       status,
       email,
       phone,
@@ -1098,7 +1098,7 @@ export async function getReportsAnalyticsEndpoint(req, res) {
 
       const mPassed = monthResults.filter(r => r.passed === true).length;
       const mExamined = monthResults.length;
-      const mPassRate = mExamined > 0 ? Math.round((mPassed / mExamined) * 100) : (monthAttempts.length > 0 ? 75 : 0);
+      const mPassRate = mExamined > 0 ? Math.round((mPassed / mExamined) * 100) : 0;
 
       monthlyPerformance.push({
         month: mName,
@@ -1108,7 +1108,7 @@ export async function getReportsAnalyticsEndpoint(req, res) {
         resultsCount: mExamined,
         passed: mPassed,
         passRate: mPassRate,
-        barHeight: Math.max(12, mPassRate), // Visual height between 12% and 100%
+        barHeight: mPassRate,
       });
     }
 
@@ -1116,11 +1116,13 @@ export async function getReportsAnalyticsEndpoint(req, res) {
     const domainCounts = {};
     const enrollmentSource = enrollments.length > 0 ? enrollments : candidates;
     enrollmentSource.forEach(item => {
-      const name = item.certificationName || item.domain || 'Software Testing & Quality Engineering';
-      domainCounts[name] = (domainCounts[name] || 0) + 1;
+      const name = item.certificationName || item.domain;
+      if (name) {
+        domainCounts[name] = (domainCounts[name] || 0) + 1;
+      }
     });
 
-    const totalEnrollmentsCount = Object.values(domainCounts).reduce((a, b) => a + b, 0) || 1;
+    const totalEnrollmentsCount = Object.values(domainCounts).reduce((a, b) => a + b, 0);
     const domainColors = [
       { bg: 'bg-[#F47716]', text: 'text-[#F47716]' },
       { bg: 'bg-blue-600', text: 'text-blue-600' },
@@ -1133,7 +1135,7 @@ export async function getReportsAnalyticsEndpoint(req, res) {
     const topDomains = Object.entries(domainCounts)
       .sort((a, b) => b[1] - a[1])
       .map(([name, count], idx) => {
-        const percentage = Math.round((count / totalEnrollmentsCount) * 100);
+        const percentage = totalEnrollmentsCount > 0 ? Math.round((count / totalEnrollmentsCount) * 100) : 0;
         const palette = domainColors[idx % domainColors.length];
         return {
           name,

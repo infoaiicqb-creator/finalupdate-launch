@@ -1,11 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { Link, useNavigate, useSearchParams, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { AuthLeftBanner } from '../../components/AuthLeftBanner';
-import { NetworkStarsBackground } from '../../components/NetworkStarsBackground';
 import { api } from '../../services/api';
-import { auth } from '../../config/firebase';
-import { sendPasswordResetEmail } from 'firebase/auth';
 import {
   Mail,
   Lock,
@@ -19,6 +16,10 @@ import {
   ShieldCheck,
   ShieldAlert,
 } from 'lucide-react';
+
+const NetworkStarsBackground = lazy(() =>
+  import('../../components/NetworkStarsBackground').then((m) => ({ default: m.NetworkStarsBackground }))
+);
 
 export const Login: React.FC = () => {
   const { user, loading: authLoading, login, googleLogin } = useAuth();
@@ -39,12 +40,20 @@ export const Login: React.FC = () => {
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotError, setForgotError] = useState('');
-  const [otherDeviceConflict, setOtherDeviceConflict] = useState<{
-    mode: 'password' | 'google';
-    message: string;
-    activeDevice?: string;
-  } | null>(null);
-  const [forceLoggingIn, setForceLoggingIn] = useState(false);
+
+  const saveBrowserCredential = (id: string, pwd: string, displayName?: string) => {
+    try {
+      const win = window as any;
+      if (win?.PasswordCredential && navigator?.credentials?.store) {
+        const cred = new win.PasswordCredential({
+          id,
+          password: pwd,
+          name: displayName || id,
+        });
+        navigator.credentials.store(cred).catch(() => { });
+      }
+    } catch (_) { }
+  };
 
   // Condition: Do not redirect logged-in users to the login page again
   useEffect(() => {
@@ -105,9 +114,9 @@ export const Login: React.FC = () => {
 
     try {
       setLoading(true);
-      setOtherDeviceConflict(null);
-      const res = await login({ email: cleanInput, password });
+      const res = await login({ email: cleanInput, password, rememberMe });
       if (res && res.success) {
+        saveBrowserCredential(cleanInput, password, res.user?.fullName);
         if (res.user.role === 'Super Admin' || res.user.role !== 'Candidate') {
           navigate('/admin/dashboard');
         } else if (redirect) {
@@ -115,14 +124,6 @@ export const Login: React.FC = () => {
         } else {
           navigate('/portal/dashboard');
         }
-      } else if (res && res.code === 'ALREADY_LOGGED_IN_OTHER_DEVICE') {
-        setOtherDeviceConflict({
-          mode: 'password',
-          message:
-            res.message ||
-            'Your account is already logged in on another device. Please log out from that device first.',
-          activeDevice: res.activeDevice,
-        });
       } else {
         setError(res?.message || 'Invalid email or password. Please check your credentials.');
       }
@@ -137,8 +138,7 @@ export const Login: React.FC = () => {
     try {
       setGoogleLoading(true);
       setError('');
-      setOtherDeviceConflict(null);
-      const res = await googleLogin();
+      const res = await googleLogin({ rememberMe });
       if (res && res.success) {
         if (res.user?.role === 'Super Admin' || (res.user?.role && res.user.role !== 'Candidate')) {
           navigate('/admin/dashboard', { replace: true });
@@ -147,14 +147,6 @@ export const Login: React.FC = () => {
         } else {
           navigate('/portal/dashboard', { replace: true });
         }
-      } else if (res && res.code === 'ALREADY_LOGGED_IN_OTHER_DEVICE') {
-        setOtherDeviceConflict({
-          mode: 'google',
-          message:
-            res.message ||
-            'Your account is already logged in on another device. Please log out from that device first.',
-          activeDevice: res.activeDevice,
-        });
       } else if (res && res.message && !res.message.includes('cancelled')) {
         setError(res.message);
       }
@@ -162,40 +154,6 @@ export const Login: React.FC = () => {
       setError(err?.message || 'Google sign-in failed. Please try again.');
     } finally {
       setGoogleLoading(false);
-    }
-  };
-
-  const handleForceLogoutOtherDeviceAndLogin = async () => {
-    if (!otherDeviceConflict) return;
-    try {
-      setForceLoggingIn(true);
-      setError('');
-      let res: any;
-      if (otherDeviceConflict.mode === 'google') {
-        res = await googleLogin({ forceLogoutOtherDevice: true });
-      } else {
-        res = await login({ email: email.trim(), password, forceLogoutOtherDevice: true });
-      }
-      if (res && res.success) {
-        setOtherDeviceConflict(null);
-        if (res.user?.role === 'Super Admin' || (res.user?.role && res.user.role !== 'Candidate')) {
-          navigate('/admin/dashboard', { replace: true });
-        } else if (redirect) {
-          navigate(redirect, { replace: true });
-        } else {
-          navigate('/portal/dashboard', { replace: true });
-        }
-      } else {
-        setOtherDeviceConflict(null);
-        if (res?.message && !res.message.includes('cancelled')) {
-          setError(res.message);
-        }
-      }
-    } catch (err: any) {
-      setOtherDeviceConflict(null);
-      setError(err?.message || 'Unable to sign in. Please try again.');
-    } finally {
-      setForceLoggingIn(false);
     }
   };
 
@@ -238,8 +196,12 @@ export const Login: React.FC = () => {
         console.warn('Backend forgot-password notification note:', beErr?.message);
       }
 
-      // Step 2: Send official Firebase Authentication password reset email
+      // Step 2: Send official Firebase Authentication password reset email (lazy-loaded on demand)
       try {
+        const [{ auth }, { sendPasswordResetEmail }] = await Promise.all([
+          import('../../config/firebase'),
+          import('firebase/auth'),
+        ]);
         const actionCodeSettings = {
           url: `${window.location.origin}/reset-password`,
           handleCodeInApp: true,
@@ -302,9 +264,11 @@ export const Login: React.FC = () => {
       {/* Dark Subtle Backdrop Overlay on Large Screens */}
       <div className="absolute inset-0 bg-[#06142A]/30 pointer-events-none z-0 hidden lg:block" />
 
-      {/* Animated Moving Stars & Interconnected International Network Background on Desktop */}
+      {/* Animated Moving Stars & Interconnected International Network Background on Desktop (Lazy Loaded) */}
       <div className="hidden lg:block">
-        <NetworkStarsBackground />
+        <Suspense fallback={null}>
+          <NetworkStarsBackground />
+        </Suspense>
       </div>
 
       {/* LEFT COLUMN: Hero Content (Hidden on Mobile/Tablet, Displayed on Large Screens) */}
@@ -406,19 +370,35 @@ export const Login: React.FC = () => {
             </div>
           )}
 
-          {/* Login Form */}
-          <form onSubmit={handleSubmit} className="space-y-4 lg:space-y-5" noValidate>
+          {/* Login Form — semantic form attributes for native browser autofill & password manager compatibility */}
+          <form
+            id="login-form"
+            name="login"
+            method="post"
+            action="/login"
+            autoComplete="on"
+            onSubmit={handleSubmit}
+            className="space-y-4 lg:space-y-5"
+            noValidate
+          >
             {/* Email Address Input - Responsive touch target height (48px mobile, 56px desktop) */}
             <div>
+              <label htmlFor="login-email" className="sr-only">
+                Email Address
+              </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 lg:pl-4 flex items-center pointer-events-none text-gray-500">
                   <Mail className="w-5 h-5 lg:w-5.5 lg:h-5.5 stroke-[1.8]" />
                 </div>
                 <input
+                  id="login-email"
+                  name="email"
                   type="email"
                   inputMode="email"
+                  autoComplete="username"
                   autoCapitalize="none"
                   autoCorrect="off"
+                  spellCheck={false}
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -430,12 +410,18 @@ export const Login: React.FC = () => {
 
             {/* Password Input - Responsive touch target height (48px mobile, 56px desktop) */}
             <div>
+              <label htmlFor="login-password" className="sr-only">
+                Password
+              </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 lg:pl-4 flex items-center pointer-events-none text-gray-500">
                   <Lock className="w-5 h-5 lg:w-5.5 lg:h-5.5 stroke-[1.8]" />
                 </div>
                 <input
+                  id="login-password"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -546,53 +532,6 @@ export const Login: React.FC = () => {
         </div>
       </div>
 
-      {/* Already Logged In on Another Device Modal */}
-      {otherDeviceConflict && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-gray-100 text-center space-y-4 animate-scaleUp">
-            <div className="w-14 h-14 bg-orange-100 text-[#F47716] rounded-2xl flex items-center justify-center mx-auto">
-              <ShieldAlert className="w-7 h-7" />
-            </div>
-            <div className="space-y-1.5">
-              <h3 className="text-lg font-bold text-[#10264B]">Already Logged In on Another Device</h3>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                {otherDeviceConflict.message}
-              </p>
-              {otherDeviceConflict.activeDevice && (
-                <p className="text-[11px] font-semibold text-[#10264B] bg-slate-50 border border-slate-200 rounded-lg py-1.5 px-3 inline-block mt-1">
-                  Active Device: {otherDeviceConflict.activeDevice}
-                </p>
-              )}
-            </div>
-            <div className="pt-2 flex flex-col gap-2">
-              <button
-                type="button"
-                disabled={forceLoggingIn}
-                onClick={handleForceLogoutOtherDeviceAndLogin}
-                className="w-full py-3 bg-[#F47716] hover:bg-[#DC660E] text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
-              >
-                {forceLoggingIn ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Logging Out Other Device...</span>
-                  </>
-                ) : (
-                  <span>Logout Other Device &amp; Sign In Here</span>
-                )}
-              </button>
-              <button
-                type="button"
-                disabled={forceLoggingIn}
-                onClick={() => setOtherDeviceConflict(null)}
-                className="w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-[#10264B] font-bold text-xs rounded-xl transition-all cursor-pointer"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Forgot Password Modal */}
       {showForgotModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -620,13 +559,16 @@ export const Login: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleForgotPasswordSubmit} className="space-y-3">
+            <form onSubmit={handleForgotPasswordSubmit} autoComplete="on" className="space-y-3">
               <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                <label htmlFor="forgot-email" className="block text-[11px] font-semibold text-gray-700 mb-1">
                   Registered Email Address
                 </label>
                 <input
+                  id="forgot-email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={forgotEmail}
                   onChange={(e) => {

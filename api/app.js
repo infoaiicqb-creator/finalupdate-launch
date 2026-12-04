@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
+import zlib from 'zlib';
 import { fileURLToPath } from 'url';
 
 import authRoutes from './routes/authRoutes.js';
@@ -32,6 +33,41 @@ if (!process.env.JWT_SECRET) {
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Trust reverse proxies (Vercel / Nginx / Load Balancers) so req.protocol & x-forwarded-proto are accurate
+app.set('trust proxy', 1);
+
+// Enforce HTTPS in production and apply modern transport & browser security headers
+app.use((req, res, next) => {
+  const host = String(req.headers.host || '').toLowerCase();
+  const isLocalHost =
+    host.startsWith('localhost') ||
+    host.startsWith('127.0.0.1') ||
+    host.startsWith('[::1]') ||
+    host.startsWith('192.168.') ||
+    host.startsWith('10.');
+
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const isHttps = req.secure || forwardedProto === 'https';
+
+  if (!isLocalHost && (process.env.NODE_ENV === 'production' || process.env.VERCEL) && !isHttps) {
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+    }
+    return res.status(426).json({
+      success: false,
+      message: 'Secure HTTPS connection is required for authentication and API requests.',
+    });
+  }
+
+  if (isHttps) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+  }
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
 // Enable CORS
 const allowedOrigins = [
   'https://aiicqb.org',
@@ -52,9 +88,32 @@ app.use(
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'x-session-id', 'x-device-id'],
   })
 );
+
+// Lightweight built-in gzip compression for JSON API responses (> 1KB)
+app.use((req, res, next) => {
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (!acceptEncoding.includes('gzip')) return next();
+
+  const originalJson = res.json.bind(res);
+  res.json = (body) => {
+    try {
+      const payload = JSON.stringify(body);
+      if (payload && payload.length > 1024 && !res.headersSent) {
+        const compressed = zlib.gzipSync(Buffer.from(payload, 'utf-8'), { level: 6 });
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        res.setHeader('Content-Length', compressed.length);
+        return res.send(compressed);
+      }
+    } catch (_) {}
+    return originalJson(body);
+  };
+  next();
+});
 
 // Body parsing
 app.use(express.json({ limit: '10mb' }));
@@ -105,11 +164,23 @@ const getClientDist = () => {
   return candidates.find(p => fs.existsSync(path.join(p, 'index.html'))) || candidates[0];
 };
 
-// Serve static client assets
+// Serve static client assets with strong cache headers for immutable hashed bundles & images
 app.use((req, res, next) => {
   const distDir = getClientDist();
   if (fs.existsSync(distDir)) {
-    return express.static(distDir)(req, res, next);
+    return express.static(distDir, {
+      etag: true,
+      lastModified: true,
+      setHeaders: (resObj, filePath) => {
+        if (filePath.includes(`${path.sep}assets${path.sep}`) || filePath.includes('/assets/')) {
+          resObj.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        } else if (/\.(png|jpe?g|webp|svg|ico|woff2?)$/i.test(filePath)) {
+          resObj.setHeader('Cache-Control', 'public, max-age=86400');
+        } else if (filePath.endsWith('index.html')) {
+          resObj.setHeader('Cache-Control', 'no-cache');
+        }
+      },
+    })(req, res, next);
   }
   next();
 });

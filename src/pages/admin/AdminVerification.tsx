@@ -115,7 +115,7 @@ export const AdminVerification: React.FC = () => {
         const mapped: VerificationLog[] = certsRes.verificationHistory.map((item: any) => ({
           certNo: item.certificateNo || 'N/A',
           name: item.candidateName || 'Candidate',
-          ip: item.ipAddress || '103.21.14.88',
+          ip: item.ipAddress || '—',
           time: item.verifiedAt
             ? new Date(item.verifiedAt).toLocaleString('en-IN', {
               dateStyle: 'short',
@@ -159,7 +159,7 @@ export const AdminVerification: React.FC = () => {
         const newLog: VerificationLog = {
           certNo: cleanId,
           name: res.certificate?.candidateName || 'Verified Candidate',
-          ip: '103.21.14.88',
+          ip: 'Admin Lookup',
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           status: res.isValid ? 'Valid Record' : res.status || 'Invalid',
           action: 'Quick Lookup',
@@ -534,7 +534,7 @@ export const AdminVerification: React.FC = () => {
         <div className="bg-white rounded-xl p-3.5 border border-gray-200 shadow-xs">
           <span className="text-[10px] font-bold text-gray-400 block uppercase">Verification Health</span>
           <span className="text-xl font-black text-emerald-700 font-mono mt-0.5 block">
-            {stats?.verificationHealth || '100%'}
+            {stats?.verificationHealth ?? '—'}
           </span>
           <span className="text-[10px] text-emerald-800">24/7 Registry Uptime</span>
         </div>
@@ -798,10 +798,10 @@ export const AdminVerification: React.FC = () => {
                       {/* Score & Grade */}
                       <td className="py-3.5 px-4 font-mono">
                         <span className="font-black text-emerald-700 text-xs block">
-                          {cert.examScore || cert.score || 85}%
+                          {(cert.examScore ?? cert.score) != null ? `${cert.examScore ?? cert.score}%` : '—'}
                         </span>
                         <span className="text-[10px] text-gray-400 font-bold">
-                          {cert.grade || 'Pass with Honors'}
+                          {cert.grade || '—'}
                         </span>
                       </td>
 
@@ -1139,7 +1139,10 @@ export const AdminVerification: React.FC = () => {
                   <div>
                     <span className="text-[10px] text-gray-400 uppercase font-bold block">Exam Score</span>
                     <span className="font-mono font-bold text-emerald-700">
-                      {selectedCertDetail.examScore || selectedCertDetail.score || 85}% ({selectedCertDetail.grade || 'Pass'})
+                      {(selectedCertDetail.examScore ?? selectedCertDetail.score) != null
+                        ? `${selectedCertDetail.examScore ?? selectedCertDetail.score}%`
+                        : '—'}{' '}
+                      {selectedCertDetail.grade ? `(${selectedCertDetail.grade})` : ''}
                     </span>
                   </div>
                   <div>

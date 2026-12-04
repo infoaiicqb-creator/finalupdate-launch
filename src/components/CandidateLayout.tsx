@@ -45,25 +45,21 @@ export const CandidateLayout: React.FC = () => {
   const displayName = user?.fullName || candidate?.fullName || 'Candidate';
   const candidateId = user?.candidateId || candidate?.candidateId || (user?.id ? `AIICQB-${user.id.slice(0, 6).toUpperCase()}` : '');
 
-  // Preload all candidate portal modules in background for instant silent clicks
-  useEffect(() => {
-    const prefetch = () => {
-      import('../pages/candidate/CandidateDashboard');
-      import('../pages/candidate/CandidateProfile');
-      import('../pages/candidate/CandidateCertifications');
-      import('../pages/candidate/CandidateExams');
-      import('../pages/candidate/CandidateCertificates');
-      import('../pages/candidate/CandidateVerify');
-      import('../pages/candidate/CandidatePayments');
-      import('../pages/candidate/CandidateSupport');
-      import('../pages/candidate/CandidateSettings');
-    };
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-      (window as any).requestIdleCallback(prefetch);
-    } else {
-      setTimeout(prefetch, 200);
+  // On-demand hover/focus route prefetching (keeps initial portal login instant)
+  const prefetchCandidateRoute = (path: string) => {
+    switch (path) {
+      case '/portal/dashboard': import('../pages/candidate/CandidateDashboard'); break;
+      case '/portal/profile': import('../pages/candidate/CandidateProfile'); break;
+      case '/portal/certifications': import('../pages/candidate/CandidateCertifications'); break;
+      case '/portal/exams': import('../pages/candidate/CandidateExams'); break;
+      case '/portal/certificates': import('../pages/candidate/CandidateCertificates'); break;
+      case '/portal/verification': import('../pages/candidate/CandidateVerify'); break;
+      case '/portal/payments': import('../pages/candidate/CandidatePayments'); break;
+      case '/portal/support': import('../pages/candidate/CandidateSupport'); break;
+      case '/portal/settings': import('../pages/candidate/CandidateSettings'); break;
+      default: break;
     }
-  }, []);
+  };
 
   return (
     <div className="min-h-screen bg-[#F7F9FC] flex flex-col md:flex-row">
@@ -150,6 +146,8 @@ export const CandidateLayout: React.FC = () => {
                 <Link
                   key={item.path}
                   to={item.path}
+                  onMouseEnter={() => prefetchCandidateRoute(item.path)}
+                  onFocus={() => prefetchCandidateRoute(item.path)}
                   onClick={() => setSidebarOpen(false)}
                   className={`flex items-center space-x-3.5 px-4 py-2.5 rounded-xl text-sm sm:text-[15px] font-semibold transition-all ${active
                     ? 'bg-[#F47716] text-white shadow-lg font-bold scale-[1.01]'

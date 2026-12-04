@@ -46,29 +46,36 @@ export const AdminLayout: React.FC = () => {
     navigate('/login');
   };
 
-  // Preload all admin portal modules in background for instant silent clicks
+  // Clear stale cached admin snapshots once so only fresh real backend data is shown
   useEffect(() => {
-    const prefetch = () => {
-      import('../pages/admin/AdminDashboard');
-      import('../pages/admin/AdminCertifications');
-      import('../pages/admin/AdminExaminations');
-      import('../pages/admin/AdminCandidates');
-      import('../pages/admin/AdminPartners');
-      import('../pages/admin/AdminMemberships');
-      import('../pages/admin/AdminCertificates');
-      import('../pages/admin/AdminVerification');
-      import('../pages/admin/AdminAnnouncements');
-      import('../pages/admin/AdminReports');
-      import('../pages/admin/AdminFinance');
-      import('../pages/admin/AdminFirebase');
-      import('../pages/admin/AdminSettings');
-    };
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-      (window as any).requestIdleCallback(prefetch);
-    } else {
-      setTimeout(prefetch, 200);
-    }
+    try {
+      const CACHE_VERSION = 'real_data_only_v1';
+      if (localStorage.getItem('aicqb_admin_cache_version') !== CACHE_VERSION) {
+        Object.keys(localStorage).forEach((key) => {
+          if (key.startsWith('aicqb_admin_')) {
+            localStorage.removeItem(key);
+          }
+        });
+        localStorage.setItem('aicqb_admin_cache_version', CACHE_VERSION);
+      }
+    } catch (_) {}
   }, []);
+
+  // On-demand hover/focus route prefetching (avoids saturating bandwidth right after login)
+  const prefetchAdminRoute = (path: string) => {
+    switch (path) {
+      case '/admin/dashboard': import('../pages/admin/AdminDashboard'); break;
+      case '/admin/certifications': import('../pages/admin/AdminCertifications'); break;
+      case '/admin/examinations': import('../pages/admin/AdminExaminations'); break;
+      case '/admin/candidates': import('../pages/admin/AdminCandidates'); break;
+      case '/admin/certificates': import('../pages/admin/AdminCertificates'); break;
+      case '/admin/verification': import('../pages/admin/AdminVerification'); break;
+      case '/admin/reports': import('../pages/admin/AdminReports'); break;
+      case '/admin/finance': import('../pages/admin/AdminFinance'); break;
+      case '/admin/settings': import('../pages/admin/AdminSettings'); break;
+      default: break;
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#F7F9FC] flex flex-col md:flex-row">
@@ -137,6 +144,8 @@ export const AdminLayout: React.FC = () => {
               <Link
                 key={item.path}
                 to={item.path}
+                onMouseEnter={() => prefetchAdminRoute(item.path)}
+                onFocus={() => prefetchAdminRoute(item.path)}
                 onClick={() => setSidebarOpen(false)}
                 className={`flex items-center space-x-3.5 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${active
                   ? 'bg-[#F47716] text-white shadow-md font-bold scale-[1.01]'

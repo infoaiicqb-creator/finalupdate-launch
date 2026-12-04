@@ -6,6 +6,7 @@ import { Certification, Certificate } from '../../types';
 import { RazorpayModal } from '../../components/RazorpayModal';
 import { CertificateModal } from '../../components/CertificateModal';
 import { SelectExamLevelModal } from '../../components/SelectExamLevelModal';
+import { formatUsd, getUsdPrice } from '../../utils/currency';
 import {
   Search,
   Award,
@@ -38,9 +39,9 @@ export const CandidateCertifications: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDomain, setSelectedDomain] = useState('All');
   const [activeTab, setActiveTab] = useState<'all' | 'enrolled' | 'completed'>('all');
-  const [selectedLevelFilter, setSelectedLevelFilter] = useState<'All' | 'foundation' | 'professional' | 'advanced' | 'expert'>('All');
-  const [showLevelMenu, setShowLevelMenu] = useState(false);
-  const [initialLevelModalId, setInitialLevelModalId] = useState<'foundation' | 'professional' | 'advanced' | 'expert'>('professional');
+  const [selectedLevelFilter, setSelectedLevelFilter] = useState<'All' | 'foundation' | 'professional' | 'expert'>('All');
+  const [examLevelsCatalog, setExamLevelsCatalog] = useState<any[]>([]);
+  const [initialLevelModalId, setInitialLevelModalId] = useState<'foundation' | 'professional' | 'expert'>('professional');
 
   // Candidate status (Enrolled & Completed)
   const [enrolledCertIds, setEnrolledCertIds] = useState<string[]>(() => {
@@ -82,14 +83,19 @@ export const CandidateCertifications: React.FC = () => {
   const loadData = async () => {
     try {
       if (certifications.length === 0) setLoading(true);
-      const [certRes, statusRes] = await Promise.all([
+      const [certRes, statusRes, levelsRes] = await Promise.all([
         api.getCertifications({
           search: searchTerm,
           domain: selectedDomain === 'All Categories' ? 'All' : selectedDomain,
           publicOnly: 'true',
         }).catch(() => ({ success: false, certifications: [] })),
         api.getCandidateCertificationStatus().catch(() => ({ success: false, enrolledCertIds: [], completedCertIds: [] })),
+        api.getExamLevels().catch(() => ({ success: false, levels: [] })),
       ]);
+
+      if (levelsRes && levelsRes.success && Array.isArray(levelsRes.levels)) {
+        setExamLevelsCatalog(levelsRes.levels);
+      }
 
       if (certRes.success && Array.isArray(certRes.certifications)) {
         setCertifications(certRes.certifications);
@@ -202,16 +208,72 @@ export const CandidateCertifications: React.FC = () => {
     );
   };
 
+  // Resolve active backend level configuration for any certification & target level (zero hardcoded prices)
+  const levelKeyFromName = (name?: string): 'foundation' | 'professional' | 'expert' => {
+    const l = (name || '').toLowerCase();
+    if (l.includes('foundation')) return 'foundation';
+    if (l.includes('expert') || l.includes('advanced')) return 'expert';
+    return 'professional';
+  };
+
+  const getActiveLevelsForCert = (cert: Certification): any[] => {
+    const fromCatalog = examLevelsCatalog.filter(
+      (el) =>
+        (el.certificationId === cert.id || el.certificationCode === cert.code) &&
+        (el.levelStatus || 'Active').toLowerCase() === 'active'
+    );
+    if (fromCatalog.length > 0) return fromCatalog;
+    const embedded = Array.isArray((cert as any).levels) ? (cert as any).levels : [];
+    return embedded.filter((el: any) => (el.levelStatus || 'Active').toLowerCase() === 'active');
+  };
+
+  const getLevelConfigForCert = (cert: Certification, targetLevelKey: 'All' | 'foundation' | 'professional' | 'expert') => {
+    const activeLevels = getActiveLevelsForCert(cert);
+    const desiredKey = targetLevelKey === 'All' ? levelKeyFromName(cert.level) : targetLevelKey;
+    const matched = activeLevels.find((el: any) => levelKeyFromName(el.levelName) === desiredKey);
+    if (matched) {
+      return {
+        levelId: matched.levelId || matched.id,
+        levelName: matched.levelName,
+        levelKey: levelKeyFromName(matched.levelName),
+        examFee: Number(matched.examFee ?? matched.examFeeINR ?? cert.examFee ?? 0),
+        examFeeUSD: Number(matched.examFeeUSD ?? getUsdPrice(matched, getUsdPrice(cert))),
+        examDuration: Number(matched.examDuration || parseInt(cert.duration) || 90),
+        passingPercentage: Number(matched.passingPercentage ?? matched.passingThreshold ?? cert.passingCriteria ?? 70),
+        totalQuestions: Number(matched.totalQuestions || 60),
+        taxPercentage: Number(matched.taxPercentage || 0),
+      };
+    }
+    return null;
+  };
+
+  // Strict dynamic filter by selected exam level (Foundation / Professional / Expert)
+  const matchesSelectedLevel = (cert: Certification): boolean => {
+    if (selectedLevelFilter === 'All') return true;
+    const enrollment = getEnrollmentForCert(cert);
+    if (activeTab === 'enrolled' && enrollment) {
+      return levelKeyFromName(enrollment.certificationLevel || enrollment.examLevel || cert.level) === selectedLevelFilter;
+    }
+    if (activeTab === 'completed') {
+      const matchedCert = getCertificateForCert(cert);
+      return levelKeyFromName(matchedCert?.credentialLevel || matchedCert?.certificationLevel || cert.level) === selectedLevelFilter;
+    }
+    // For All Certifications: show ONLY certifications that have an active backend config for the selected level
+    return Boolean(getLevelConfigForCert(cert, selectedLevelFilter));
+  };
+
   // Dynamic filter collections
   const enrolledCerts = certifications.filter((c) => isCertEnrolled(c));
   const completedCerts = certifications.filter((c) => isCertCompleted(c));
 
-  const displayCertifications =
+  const baseTabCertifications =
     activeTab === 'enrolled'
       ? enrolledCerts
       : activeTab === 'completed'
         ? completedCerts
         : certifications;
+
+  const displayCertifications = baseTabCertifications.filter(matchesSelectedLevel);
 
   return (
     <div className="space-y-6">
@@ -286,206 +348,103 @@ export const CandidateCertifications: React.FC = () => {
           </select>
         </div>
 
-        {/* Tab Pills (2x2 grid on mobile, inline flex-wrap on desktop — no scrolling) */}
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
-          <button
-            onClick={() => setActiveTab('all')}
-            className={`w-full sm:w-auto px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${activeTab === 'all'
-              ? 'bg-[#F47716] text-white shadow-sm'
-              : 'bg-slate-100 text-gray-600 hover:bg-slate-200'
-              }`}
-          >
-            All Certifications ({certifications.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('enrolled')}
-            className={`w-full sm:w-auto px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center space-x-1.5 ${activeTab === 'enrolled'
-              ? 'bg-[#10264B] text-white shadow-sm'
-              : 'bg-slate-100 text-gray-600 hover:bg-slate-200'
-              }`}
-          >
-            <span>Enrolled</span>
-            <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === 'enrolled' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-800'
+        {/* Tab Pills + Direct Dynamic Exam Level Selector */}
+        <div className="space-y-3 pt-2 border-t border-gray-100">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setActiveTab('all')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeTab === 'all'
+                ? 'bg-[#F47716] text-white shadow-sm'
+                : 'bg-slate-100 text-gray-600 hover:bg-slate-200'
                 }`}
             >
-              {enrolledCerts.length}
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveTab('completed')}
-            className={`w-full sm:w-auto px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center space-x-1.5 ${activeTab === 'completed'
-              ? 'bg-emerald-700 text-white shadow-sm'
-              : 'bg-slate-100 text-gray-600 hover:bg-slate-200'
-              }`}
-          >
-            <span>Completed</span>
-            <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === 'completed' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'
+              All Certifications ({certifications.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('enrolled')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 ${activeTab === 'enrolled'
+                ? 'bg-[#10264B] text-white shadow-sm'
+                : 'bg-slate-100 text-gray-600 hover:bg-slate-200'
                 }`}
             >
-              {completedCerts.length}
-            </span>
-          </button>
+              <span>Enrolled</span>
+              <span
+                className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === 'enrolled' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-800'
+                  }`}
+              >
+                {enrolledCerts.length}
+              </span>
+            </button>
+            <button
+              onClick={() => setActiveTab('completed')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 ${activeTab === 'completed'
+                ? 'bg-emerald-700 text-white shadow-sm'
+                : 'bg-slate-100 text-gray-600 hover:bg-slate-200'
+                }`}
+            >
+              <span>Completed</span>
+              <span
+                className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === 'completed' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'
+                  }`}
+              >
+                {completedCerts.length}
+              </span>
+            </button>
+          </div>
 
-          {/* Level of Exam Button */}
-          <div className="relative w-full sm:w-auto">
+          {/* Dynamic Exam Level Filter Pills: Foundation / Professional / Expert */}
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1 mr-1">
+              <GraduationCap className="w-3.5 h-3.5 text-[#F47716]" />
+              <span>Exam Level:</span>
+            </span>
             <button
               type="button"
-              onClick={() => setShowLevelMenu(!showLevelMenu)}
-              className={`w-full sm:w-auto px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center space-x-1.5 border shadow-2xs ${selectedLevelFilter !== 'All'
-                ? 'bg-gradient-to-r from-[#F47716] to-[#FF8C38] text-white border-orange-600'
-                : 'bg-slate-100 text-[#10264B] border-slate-200 hover:bg-slate-200'
-                }`}
+              onClick={() => setSelectedLevelFilter('All')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                selectedLevelFilter === 'All'
+                  ? 'bg-[#10264B] text-white border-[#10264B] shadow-xs'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              }`}
             >
-              <GraduationCap className={`w-3.5 h-3.5 flex-shrink-0 ${selectedLevelFilter !== 'All' ? 'text-white' : 'text-[#F47716]'}`} />
-              <span className="truncate">
-                {selectedLevelFilter === 'All'
-                  ? 'Level of Exam'
-                  : selectedLevelFilter === 'foundation'
-                    ? 'Foundation Level'
-                    : selectedLevelFilter === 'professional'
-                      ? 'Professional Level'
-                      : 'Expert Level'}
-              </span>
-              <ChevronDown className={`w-3.5 h-3.5 flex-shrink-0 transition-transform ${showLevelMenu ? 'rotate-180' : ''}`} />
+              All Levels
             </button>
-
-            {showLevelMenu && (
-              <>
-                <div
-                  className="fixed inset-0 z-20"
-                  onClick={() => setShowLevelMenu(false)}
-                />
-                <div className="absolute right-0 sm:left-0 sm:right-auto mt-1.5 w-64 max-w-[calc(100vw-2.5rem)] bg-white rounded-xl shadow-xl border border-gray-200 p-2 z-30 animate-scaleUp">
-                  <div className="px-2.5 py-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider flex items-center justify-between border-b border-gray-100 pb-1.5">
-                    <span>Filter by Exam Level</span>
-                    {selectedLevelFilter !== 'All' && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedLevelFilter('All');
-                          setShowLevelMenu(false);
-                        }}
-                        className="text-[10px] text-[#F47716] font-bold hover:underline cursor-pointer"
-                      >
-                        Reset
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Guide CTA */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowLevelMenu(false);
-                      const targetCert = certifications[0];
-                      if (targetCert) {
-                        setInitialLevelModalId(
-                          selectedLevelFilter !== 'All' ? selectedLevelFilter : 'professional'
-                        );
-                        setSelectedForLevelModal(targetCert);
-                      }
-                    }}
-                    className="w-full mt-1.5 mb-1.5 p-2 rounded-lg bg-orange-50 hover:bg-orange-100/80 border border-orange-200 text-left transition-colors flex items-center justify-between group cursor-pointer"
-                  >
-                    <div className="flex items-center space-x-2">
-                      <div className="w-6 h-6 rounded-full bg-[#F47716] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
-                        <GraduationCap className="w-3.5 h-3.5" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold text-[#10264B] group-hover:text-[#F47716]">
-                          Exam Levels Guide
-                        </p>
-                        <p className="text-[10px] text-gray-500">View CF, CP, CE & Fees</p>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-3.5 h-3.5 text-orange-500" />
-                  </button>
-
-                  <div className="space-y-1 pt-1 border-t border-gray-100">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedLevelFilter('All');
-                        setShowLevelMenu(false);
-                      }}
-                      className={`w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-left flex items-center justify-between transition-colors cursor-pointer ${selectedLevelFilter === 'All'
-                        ? 'bg-orange-50 text-[#10264B] font-bold'
-                        : 'text-gray-600 hover:bg-slate-50'
-                        }`}
-                    >
-                      <div className="flex items-center space-x-2">
-                        <span className="w-2 h-2 rounded-full bg-gray-400" />
-                        <span>All Exam Levels</span>
-                      </div>
-                      <span className="text-[10px] text-gray-400">All</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedLevelFilter('foundation');
-                        setShowLevelMenu(false);
-                      }}
-                      className={`w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-left flex items-center justify-between transition-colors cursor-pointer ${selectedLevelFilter === 'foundation'
-                        ? 'bg-blue-50 text-blue-900 font-bold'
-                        : 'text-gray-600 hover:bg-slate-50'
-                        }`}
-                    >
-                      <div className="flex items-center space-x-2">
-                        <span className="w-2 h-2 rounded-full bg-blue-500" />
-                        <span>Foundation Level</span>
-                      </div>
-                      <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-[#DCEAFE] text-[#1E40AF]">
-                        Beginner
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedLevelFilter('professional');
-                        setShowLevelMenu(false);
-                      }}
-                      className={`w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-left flex items-center justify-between transition-colors cursor-pointer ${selectedLevelFilter === 'professional'
-                        ? 'bg-orange-50 text-orange-950 font-bold'
-                        : 'text-gray-600 hover:bg-slate-50'
-                        }`}
-                    >
-                      <div className="flex items-center space-x-2">
-                        <span className="w-2 h-2 rounded-full bg-[#F47716]" />
-                        <span>Professional Level</span>
-                      </div>
-                      <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-[#F47716] text-white">
-                        ★ Popular
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedLevelFilter('expert');
-                        setShowLevelMenu(false);
-                      }}
-                      className={`w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-left flex items-center justify-between transition-colors cursor-pointer ${selectedLevelFilter === 'expert'
-                        ? 'bg-purple-50 text-purple-900 font-bold'
-                        : 'text-gray-600 hover:bg-slate-50'
-                        }`}
-                    >
-                      <div className="flex items-center space-x-2">
-                        <span className="w-2 h-2 rounded-full bg-purple-500" />
-                        <span>Expert Level</span>
-                      </div>
-                      <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-[#E9D5FF] text-[#6B21A8]">
-                        Expert
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
+            <button
+              type="button"
+              onClick={() => setSelectedLevelFilter('foundation')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                selectedLevelFilter === 'foundation'
+                  ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                  : 'bg-blue-50/70 text-blue-700 border-blue-200 hover:bg-blue-100/80'
+              }`}
+            >
+              <span className={`w-2 h-2 rounded-full ${selectedLevelFilter === 'foundation' ? 'bg-white' : 'bg-blue-500'}`} />
+              <span>Foundation Level</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedLevelFilter('professional')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                selectedLevelFilter === 'professional'
+                  ? 'bg-[#F47716] text-white border-[#F47716] shadow-xs'
+                  : 'bg-orange-50/70 text-[#F47716] border-orange-200 hover:bg-orange-100/80'
+              }`}
+            >
+              <span className={`w-2 h-2 rounded-full ${selectedLevelFilter === 'professional' ? 'bg-white' : 'bg-[#F47716]'}`} />
+              <span>Professional Level</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedLevelFilter('expert')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                selectedLevelFilter === 'expert'
+                  ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
+                  : 'bg-purple-50/70 text-purple-700 border-purple-200 hover:bg-purple-100/80'
+              }`}
+            >
+              <span className={`w-2 h-2 rounded-full ${selectedLevelFilter === 'expert' ? 'bg-white' : 'bg-purple-600'}`} />
+              <span>Expert Level</span>
+            </button>
           </div>
         </div>
       </div>
@@ -532,6 +491,33 @@ export const CandidateCertifications: React.FC = () => {
             const matchedCertificate = getCertificateForCert(cert);
             const enrollment = getEnrollmentForCert(cert);
             const lockedPaidLevel = enrollment?.certificationLevel || enrollment?.certification_level || cert.level || 'Professional Level';
+            const activeLevelCfg = enrolled
+              ? getLevelConfigForCert(cert, levelKeyFromName(lockedPaidLevel))
+              : getLevelConfigForCert(cert, selectedLevelFilter);
+            const displayLevelName = enrolled
+              ? lockedPaidLevel
+              : activeLevelCfg?.levelName || cert.level || 'Professional Level';
+            const displayLevelKey = levelKeyFromName(displayLevelName);
+            const displayDurationText = enrolled
+              ? `${enrollment?.examDuration || activeLevelCfg?.examDuration || parseInt(cert.duration) || 90} Minutes`
+              : `${activeLevelCfg?.examDuration || parseInt(cert.duration) || 90} Minutes`;
+            const displayPassingPct = activeLevelCfg?.passingPercentage ?? cert.passingCriteria ?? 70;
+            const displayTotalQuestions = activeLevelCfg?.totalQuestions;
+            const displayUsdFee = enrolled
+              ? (Number((enrollment as any)?.listedAmountUSD) ||
+                ((enrollment as any)?.currency === 'USD' ? Number(enrollment?.amount) : 0) ||
+                activeLevelCfg?.examFeeUSD ||
+                getUsdPrice(cert))
+              : (activeLevelCfg?.examFeeUSD ?? getUsdPrice(cert));
+            const rawExamStatus = (enrollment?.examStatus || 'NOT_STARTED').toUpperCase();
+            const examStatusLabel =
+              rawExamStatus === 'PASSED'
+                ? 'Passed'
+                : rawExamStatus === 'IN_PROGRESS'
+                  ? 'In Progress'
+                  : rawExamStatus === 'FAILED'
+                    ? 'Retake Available'
+                    : 'Not Started';
 
             return (
               <div
@@ -554,57 +540,74 @@ export const CandidateCertifications: React.FC = () => {
                   >
                     <Award className="w-5 h-5 sm:w-6 sm:h-6 text-[#F47716]" />
                   </div>
-                  <div className="space-y-1 min-w-0 flex-1">
+                  <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <h3 className="text-sm sm:text-base font-bold text-[#10264B] leading-snug">{cert.name}</h3>
                       <span className="text-[10px] sm:text-[11px] font-mono text-gray-500 font-semibold">
                         ({cert.code})
                       </span>
-                      {completed ? (
+                      {completed && (
                         <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
                           <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                           <span>Certified ✓</span>
                         </span>
-                      ) : enrolled ? (
-                        <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-300">
-                          <CalendarCheck className="w-3 h-3 text-blue-600" />
-                          <span>Enrolled</span>
-                        </span>
-                      ) : null}
+                      )}
                     </div>
+
+                    {/* Enrolled Status Pills: Payment Paid | Enrollment Enrolled | Exam Status */}
+                    {enrolled && (
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <CheckCircle2 className="w-3 h-3" />
+                          <span>Payment: Paid</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                          <span>Status: Enrolled</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          <span>Exam: {examStatusLabel}</span>
+                        </span>
+                      </div>
+                    )}
 
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-gray-500">
                       <span className="font-medium text-gray-700">{cert.domain}</span>
                       <span>•</span>
-                      <span>{cert.duration}</span>
+                      <span className="font-medium text-slate-700">{displayDurationText}</span>
+                      {displayTotalQuestions && (
+                        <>
+                          <span>•</span>
+                          <span>{displayTotalQuestions} Qs</span>
+                        </>
+                      )}
                       <span>•</span>
-                      <span className="text-green-600 font-medium">
-                        Pass: {cert.passingCriteria}%
+                      <span className="text-emerald-700 font-semibold">
+                        Pass: {displayPassingPct}%
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Right Side: Level, Price & Action */}
+                {/* Right Side: Level, Dynamic Backend Price & Action */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between sm:justify-end gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100">
                   <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
                     {enrolled ? (
                       <div
                         title="Enrolled & Paid Exam Level (Locked)"
-                        className={`px-2.5 py-1 text-[11px] font-bold rounded-md border flex items-center space-x-1.5 shadow-2xs cursor-default ${lockedPaidLevel.toLowerCase().includes('foundation')
+                        className={`px-2.5 py-1 text-[11px] font-bold rounded-md border flex items-center space-x-1.5 shadow-2xs cursor-default ${displayLevelKey === 'foundation'
                           ? 'bg-blue-50 text-blue-700 border-blue-200'
-                          : lockedPaidLevel.toLowerCase().includes('advanced') || lockedPaidLevel.toLowerCase().includes('expert')
+                          : displayLevelKey === 'expert'
                             ? 'bg-purple-50 text-purple-700 border-purple-200'
                             : 'bg-orange-50 text-orange-700 border-orange-200'
                           }`}
                       >
-                        <GraduationCap className={`w-3.5 h-3.5 ${lockedPaidLevel.toLowerCase().includes('foundation')
+                        <GraduationCap className={`w-3.5 h-3.5 ${displayLevelKey === 'foundation'
                           ? 'text-blue-600'
-                          : lockedPaidLevel.toLowerCase().includes('advanced') || lockedPaidLevel.toLowerCase().includes('expert')
+                          : displayLevelKey === 'expert'
                             ? 'text-purple-600'
                             : 'text-[#F47716]'
                           }`} />
-                        <span>{lockedPaidLevel}</span>
+                        <span>{displayLevelName}</span>
                       </div>
                     ) : completed ? (
                       <div
@@ -619,54 +622,38 @@ export const CandidateCertifications: React.FC = () => {
                         type="button"
                         onClick={() => {
                           setInitialLevelModalId(
-                            selectedLevelFilter !== 'All' ? selectedLevelFilter : 'professional'
+                            selectedLevelFilter !== 'All' ? selectedLevelFilter : displayLevelKey
                           );
                           setSelectedForLevelModal(cert);
                         }}
-                        title="Click to view or choose exam level"
-                        className={`px-2.5 py-1 text-[11px] font-semibold rounded-md border flex items-center space-x-1 transition-colors cursor-pointer ${(selectedLevelFilter === 'foundation')
+                        title="Click to compare or switch exam level"
+                        className={`px-2.5 py-1 text-[11px] font-bold rounded-md border flex items-center space-x-1 transition-colors cursor-pointer ${displayLevelKey === 'foundation'
                           ? 'bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200'
-                          : (selectedLevelFilter === 'advanced' || selectedLevelFilter === 'expert')
+                          : displayLevelKey === 'expert'
                             ? 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200'
                             : 'bg-orange-50 hover:bg-orange-100 text-orange-700 border-orange-200'
                           }`}
                       >
-                        <GraduationCap className={`w-3.5 h-3.5 ${(selectedLevelFilter === 'foundation')
+                        <GraduationCap className={`w-3.5 h-3.5 ${displayLevelKey === 'foundation'
                           ? 'text-blue-600'
-                          : (selectedLevelFilter === 'advanced' || selectedLevelFilter === 'expert')
+                          : displayLevelKey === 'expert'
                             ? 'text-purple-600'
                             : 'text-[#F47716]'
                           }`} />
-                        <span>
-                          {selectedLevelFilter === 'foundation'
-                            ? 'Foundation Level'
-                            : selectedLevelFilter === 'professional'
-                              ? 'Professional Level'
-                              : (selectedLevelFilter === 'advanced' || selectedLevelFilter === 'expert')
-                                ? 'Expert Level'
-                                : cert.level || 'Professional Level'}
-                        </span>
+                        <span>{displayLevelName}</span>
                       </button>
                     )}
 
                     <div className="text-right">
-                      <span className="text-[10px] text-gray-400 sm:hidden block font-medium">Exam Fee</span>
+                      <span className="text-[10px] text-gray-400 sm:hidden block font-medium">Exam Fee (USD)</span>
                       <span className="text-base sm:text-lg font-black text-[#10264B]">
-                        ₹{
-                          (enrolled
-                            ? (enrollment?.amount || cert.examFee || 9999)
-                            : selectedLevelFilter === 'foundation'
-                              ? 4500
-                              : selectedLevelFilter === 'expert'
-                                ? 13999
-                                : (cert.examFee || 9999)
-                          ).toLocaleString('en-IN')
-                        }
+                        {formatUsd(displayUsdFee)}
                       </span>
+                      <span className="text-[10px] text-gray-400 block font-semibold">USD</span>
                     </div>
                   </div>
 
-                  {/* Dynamic Action Button depending on Candidate Status (full-width on mobile) */}
+                  {/* Dynamic Action Button depending on Candidate Status */}
                   <div className="w-full sm:w-auto">
                     {completed ? (
                       <button
@@ -703,22 +690,39 @@ export const CandidateCertifications: React.FC = () => {
                     ) : enrolled ? (
                       <button
                         onClick={() => {
-                          navigate(`/portal/exams?level=${encodeURIComponent(lockedPaidLevel)}`, {
-                            state: { level: lockedPaidLevel, certificationCode: cert.code }
+                          navigate(`/portal/exams?level=${encodeURIComponent(lockedPaidLevel)}&cert=${encodeURIComponent(cert.id)}`, {
+                            state: { level: lockedPaidLevel, certificationId: cert.id, certificationCode: cert.code }
                           });
                         }}
-                        className="w-full sm:w-auto px-4 py-2.5 sm:py-2 bg-[#10264B] hover:bg-[#1E3A6E] text-white font-bold text-xs rounded-xl sm:rounded-lg shadow-sm transition-all flex items-center justify-center space-x-1 cursor-pointer"
+                        className="w-full sm:w-auto px-4 py-2.5 sm:py-2 bg-[#10264B] hover:bg-[#1E3A6E] text-white font-bold text-xs rounded-xl sm:rounded-lg shadow-sm transition-all flex items-center justify-center space-x-1.5 cursor-pointer"
                       >
                         <CalendarCheck className="w-3.5 h-3.5 text-[#F47716]" />
-                        <span>Schedule Exam &gt;</span>
+                        <span>Start Exam &gt;</span>
                       </button>
                     ) : (
                       <button
                         onClick={() => {
-                          setInitialLevelModalId(
-                            selectedLevelFilter !== 'All' ? selectedLevelFilter : 'professional'
-                          );
-                          setSelectedForLevelModal(cert);
+                          if (!user) {
+                            navigate(`/login?redirect=${encodeURIComponent('/portal/certifications')}`);
+                            return;
+                          }
+                          // Directly open Razorpay payment checkout page (no intermediate level popup)
+                          const targetKey = selectedLevelFilter !== 'All' ? selectedLevelFilter : displayLevelKey;
+                          const cfg = activeLevelCfg || getLevelConfigForCert(cert, targetKey);
+                          const cleanPrefix = cert.code.replace(/®/g, '').replace(/-\d+$/, '').replace(/-(CF|CP|CE)$/i, '');
+                          const suffix = targetKey === 'foundation' ? 'CF' : targetKey === 'expert' ? 'CE' : 'CP';
+                          setSelectedForEnroll({
+                            ...cert,
+                            level: cfg?.levelName || displayLevelName,
+                            code: `${cleanPrefix}-${suffix}®`,
+                            examFee: cfg?.examFee ?? cert.examFee,
+                            examFeeUSD: cfg?.examFeeUSD ?? displayUsdFee,
+                            examDuration: cfg?.examDuration ?? (parseInt(cert.duration) || 90),
+                            passingPercentage: cfg?.passingPercentage ?? displayPassingPct,
+                            totalQuestions: cfg?.totalQuestions,
+                            taxPercentage: cfg?.taxPercentage ?? 0,
+                            duration: `${cfg?.examDuration ?? (parseInt(cert.duration) || 90)} Minutes`,
+                          });
                         }}
                         className="w-full sm:w-auto px-4 py-2.5 sm:py-2 bg-[#F47716] hover:bg-[#DC660E] text-white font-bold text-xs rounded-xl sm:rounded-lg shadow-sm transition-all flex items-center justify-center cursor-pointer"
                       >
@@ -770,10 +774,12 @@ export const CandidateCertifications: React.FC = () => {
           certificationLevel={selectedForEnroll.level}
           amount={selectedForEnroll.examFee}
           amountUSD={selectedForEnroll.examFeeUSD}
+          examDuration={selectedForEnroll.examDuration || parseInt(selectedForEnroll.duration) || 90}
+          taxPercentage={selectedForEnroll.taxPercentage || 0}
           currency={selectedForEnroll.currency}
           onSuccess={() => {
             const enrolledItem = selectedForEnroll;
-            setSelectedForEnroll(null);
+            // Keep RazorpayModal open so the candidate sees the Payment Completed Successfully message & receipt
             if (enrolledItem) {
               setEnrolledSuccessBanner({
                 name: enrolledItem.name,

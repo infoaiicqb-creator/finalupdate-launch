@@ -31,14 +31,14 @@ export const AdminSettings: React.FC = () => {
   const [settingsSuccess, setSettingsSuccess] = useState('');
 
   const [settingsForm, setSettingsForm] = useState({
-    ceoName: 'Pushpak Wani',
+    ceoName: '',
     ceoTitle: 'Chief Executive Officer (CEO)',
-    directorName: 'Dr. Neha Kulkarni',
+    directorName: '',
     directorTitle: 'Director – Certification',
-    boardName: 'AI International Certification & Qualification Board (AICQB)',
+    boardName: 'AI International Certification & Qualification Board (AIICQB)',
     supportEmail: 'support@aiicqb.org',
-    razorpayKeyId: 'rzp_test_AICQB2026Key',
-    razorpayKeySecret: '••••••••••••••••',
+    razorpayKeyId: '',
+    razorpayKeySecret: '',
   });
 
   const [firebaseStatus, setFirebaseStatus] = useState<any>(null);
@@ -121,13 +121,13 @@ export const AdminSettings: React.FC = () => {
       const res = await api.getAdminSettings();
       if (res.success && res.settings) {
         setSettingsForm({
-          ceoName: res.settings.ceoName || 'Pushpak Wani',
-          ceoTitle: res.settings.ceoTitle || 'Chief Executive Officer (CEO)',
-          directorName: res.settings.directorName || 'Dr. Neha Kulkarni',
-          directorTitle: res.settings.directorTitle || 'Director – Certification',
-          boardName: res.settings.boardName || 'AI International Certification & Qualification Board (AICQB)',
-          supportEmail: res.settings.supportEmail || 'support@aiicqb.org',
-          razorpayKeyId: res.settings.razorpayKeyId || 'rzp_test_AICQB2026Key',
+          ceoName: res.settings.ceoName || '',
+          ceoTitle: res.settings.ceoTitle || '',
+          directorName: res.settings.directorName || '',
+          directorTitle: res.settings.directorTitle || '',
+          boardName: res.settings.boardName || '',
+          supportEmail: res.settings.supportEmail || '',
+          razorpayKeyId: res.settings.razorpayKeyId || '',
           razorpayKeySecret: res.settings.razorpayKeySecret ? '••••••••••••••••' : '',
         });
       }
@@ -377,38 +377,26 @@ export const AdminSettings: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {(auditLogs.length > 0
-                    ? auditLogs
-                    : [
-                        {
-                          action: 'REGISTRATION',
-                          module: 'Candidate Management',
-                          details: 'Candidate registered: Rahul Deshmukh',
-                          userEmail: 'rahul.deshmukh@gmail.com',
-                          ipAddress: '127.0.0.1',
-                          timestamp: new Date().toISOString(),
-                        },
-                        {
-                          action: 'ORDER_CREATED',
-                          module: 'Finance & Payments',
-                          details: 'Order initiated for AICQB-AI-CP (₹4,500)',
-                          userEmail: 'rahul.deshmukh@gmail.com',
-                          ipAddress: '127.0.0.1',
-                          timestamp: new Date().toISOString(),
-                        },
-                      ]
-                  ).map((l: any, i: number) => (
-                    <tr key={i} className="hover:bg-slate-50">
-                      <td className="py-3 px-4 font-mono font-bold text-[#F47716]">{l.action}</td>
-                      <td className="py-3 px-4 font-medium text-[#10264B]">{l.module}</td>
-                      <td className="py-3 px-4 text-gray-600">{l.details}</td>
-                      <td className="py-3 px-4 text-gray-500">{l.userEmail || 'System'}</td>
-                      <td className="py-3 px-4 font-mono text-gray-400">{l.ipAddress}</td>
-                      <td className="py-3 px-4 text-gray-400 text-right font-mono text-[11px]">
-                        {new Date(l.timestamp).toLocaleTimeString()}
+                  {auditLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-10 text-center text-xs text-gray-500">
+                        No audit logs recorded yet. Real system and administrative actions will appear here.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    auditLogs.map((l: any, i: number) => (
+                      <tr key={l.id || i} className="hover:bg-slate-50">
+                        <td className="py-3 px-4 font-mono font-bold text-[#F47716]">{l.action}</td>
+                        <td className="py-3 px-4 font-medium text-[#10264B]">{l.module || 'System'}</td>
+                        <td className="py-3 px-4 text-gray-600">{l.details}</td>
+                        <td className="py-3 px-4 text-gray-500">{l.userEmail || l.adminEmail || 'System'}</td>
+                        <td className="py-3 px-4 font-mono text-gray-400">{l.ipAddress || '—'}</td>
+                        <td className="py-3 px-4 text-gray-400 text-right font-mono text-[11px]">
+                          {l.timestamp ? new Date(l.timestamp).toLocaleString() : '—'}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

@@ -6,8 +6,8 @@ export const PricingPlans: React.FC = () => {
   const plans = [
     {
       name: 'Basic',
-      price: 2999,
-      period: 'per certification',
+      priceUSD: 35,
+      period: 'USD / certification',
       popular: false,
       features: [
         '1 Online Proctored Exam Attempt',
@@ -20,8 +20,8 @@ export const PricingPlans: React.FC = () => {
     },
     {
       name: 'Professional',
-      price: 4500,
-      period: 'per certification',
+      priceUSD: 53,
+      period: 'USD / certification',
       popular: true,
       tag: 'Most Popular',
       features: [
@@ -36,8 +36,8 @@ export const PricingPlans: React.FC = () => {
     },
     {
       name: 'Advance',
-      price: 5999,
-      period: 'per certification',
+      priceUSD: 71,
+      period: 'USD / certification',
       popular: false,
       features: [
         'Everything in Professional',
@@ -66,11 +66,10 @@ export const PricingPlans: React.FC = () => {
         {plans.map((plan) => (
           <div
             key={plan.name}
-            className={`rounded-2xl border p-8 flex flex-col justify-between transition-all relative bg-white ${
-              plan.popular
+            className={`rounded-2xl border p-8 flex flex-col justify-between transition-all relative bg-white ${plan.popular
                 ? 'border-2 border-[#F47716] shadow-xl ring-4 ring-orange-50'
                 : 'border-gray-200 shadow-sm hover:shadow-md'
-            }`}
+              }`}
           >
             {plan.popular && (
               <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#F47716] text-white text-[11px] font-bold uppercase tracking-wider py-1 px-4 rounded-full shadow">
@@ -82,9 +81,10 @@ export const PricingPlans: React.FC = () => {
               <div className="border-b border-gray-100 pb-4">
                 <h3 className="text-lg font-bold text-[#10264B]">{plan.name}</h3>
                 <div className="mt-2 flex items-baseline">
-                  <span className="text-3xl font-black text-[#10264B]">₹{plan.price.toLocaleString('en-IN')}</span>
+                  <span className="text-3xl font-black text-[#10264B]">${plan.priceUSD.toLocaleString('en-US')}</span>
                   <span className="text-xs text-gray-400 ml-1.5">{plan.period}</span>
                 </div>
+                <p className="text-[11px] text-slate-400 mt-1">Automatically converted to INR at checkout in India</p>
               </div>
 
               <ul className="space-y-3 text-xs text-gray-600">
@@ -100,11 +100,10 @@ export const PricingPlans: React.FC = () => {
             <div className="pt-8">
               <Link
                 to={plan.ctaLink}
-                className={`w-full py-3 rounded-lg text-xs font-bold text-center block transition-all ${
-                  plan.popular
+                className={`w-full py-3 rounded-lg text-xs font-bold text-center block transition-all ${plan.popular
                     ? 'bg-[#F47716] hover:bg-[#DC660E] text-white shadow-md'
                     : 'bg-slate-100 hover:bg-slate-200 text-[#10264B]'
-                }`}
+                  }`}
               >
                 {plan.ctaText}
               </Link>

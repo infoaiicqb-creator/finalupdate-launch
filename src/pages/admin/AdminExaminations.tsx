@@ -44,11 +44,6 @@ interface CertificationOption {
   level?: string;
 }
 
-const DEFAULT_CERTIFICATIONS: CertificationOption[] = [
-  { code: 'AIICQB-ST-CP-001', id: 'cert_aiicqb_st_cp_001', name: 'AIICQB-Playwright Automation Testing', level: 'Professional Level' },
-  { code: 'AIICQB-JD-CP-001', id: 'cert_aiicqb_wd_cp_001', name: 'AIICQB Java Developer', level: 'Professional Level' },
-];
-
 const EXAM_LEVELS = [
   'Foundation Level',
   'Professional Level',
@@ -160,7 +155,7 @@ export const AdminExaminations: React.FC = () => {
   const [resultSearch, setResultSearch] = useState('');
 
   // Dynamic Certifications
-  const [certificationsList, setCertificationsList] = useState<CertificationOption[]>(DEFAULT_CERTIFICATIONS);
+  const [certificationsList, setCertificationsList] = useState<CertificationOption[]>([]);
 
   // Modals
   const [showExamModal, setShowExamModal] = useState(false);
@@ -205,9 +200,15 @@ export const AdminExaminations: React.FC = () => {
     totalMarks: 100,
     passingPercentage: 70,
     allowedAttempts: 3,
+    easyPercentage: 60,
+    intermediatePercentage: 30,
+    hardPercentage: 10,
+    negativeMarkingEnabled: false,
+    negativeMarkingValue: 0,
+    taxPercentage: 0,
     questionBankId: 'qb_fnd_001',
     levelStatus: 'Active',
-    examSyllabus: 'Principles & Basics\nTest Suite Design & Assertions',
+    examSyllabus: '',
     examEligibility: 'Open to all candidates and QA practitioners.',
     certificationDetails: 'Foundational certification validating core technical competencies.',
   });
@@ -227,16 +228,16 @@ export const AdminExaminations: React.FC = () => {
 
   // Exam Form
   const [examForm, setExamForm] = useState({
-    examCode: 'AIICQB-ST-CP-001-EXAM',
-    examName: 'AIICQB Playwright Automation Testing Examination',
-    certificationCode: 'AIICQB-ST-CP-001',
-    scheduledDate: '24 Nov 2026',
-    scheduledTime: '10:00 AM – 11:30 AM (IST)',
+    examCode: '',
+    examName: '',
+    certificationCode: '',
+    scheduledDate: '',
+    scheduledTime: '',
     durationMinutes: 90,
     passingCriteria: 70,
     mode: 'Online (AI Proctored)',
     status: 'Scheduled',
-    candidatesCount: 20,
+    candidatesCount: 0,
   });
 
   // Question Form
@@ -443,17 +444,18 @@ export const AdminExaminations: React.FC = () => {
   // Exam Form Handlers
   const handleOpenAddExam = () => {
     setEditingExam(null);
+    const defaultCertCode = certificationsList[0]?.code || '';
     setExamForm({
-      examCode: 'AICQB-AI-CP-EXAM',
-      examName: 'AICQB Certified AI Professional Examination',
-      certificationCode: 'AICQB-AI-CP',
-      scheduledDate: '24 Nov 2026',
-      scheduledTime: '10:00 AM – 11:30 AM (IST)',
+      examCode: '',
+      examName: '',
+      certificationCode: defaultCertCode,
+      scheduledDate: '',
+      scheduledTime: '',
       durationMinutes: 90,
       passingCriteria: 70,
       mode: 'Online (AI Proctored)',
       status: 'Scheduled',
-      candidatesCount: 20,
+      candidatesCount: 0,
     });
     setShowExamModal(true);
   };
@@ -463,14 +465,14 @@ export const AdminExaminations: React.FC = () => {
     setExamForm({
       examCode: exam.examCode || exam.code || '',
       examName: exam.examName || exam.name || '',
-      certificationCode: exam.certificationCode || 'AICQB-AI-CP',
-      scheduledDate: exam.dateFormatted || exam.scheduledDate || '24 Nov 2026',
-      scheduledTime: exam.timeFormatted || exam.scheduledTime || '10:00 AM – 11:30 AM (IST)',
+      certificationCode: exam.certificationCode || '',
+      scheduledDate: exam.dateFormatted || exam.scheduledDate || '',
+      scheduledTime: exam.timeFormatted || exam.scheduledTime || '',
       durationMinutes: exam.durationMinutes || 90,
       passingCriteria: exam.passingCriteria || 70,
       mode: exam.mode || 'Online (AI Proctored)',
       status: exam.status || 'Scheduled',
-      candidatesCount: exam.candidatesCount || 10,
+      candidatesCount: exam.candidatesCount ?? 0,
     });
     setShowExamModal(true);
   };
@@ -648,29 +650,53 @@ export const AdminExaminations: React.FC = () => {
     });
   }, [exams, examSearch, examStatusFilter]);
 
-  const filteredQuestions = useMemo(() => {
-    return questions.filter((q) => {
-      const certCode = (q.certificationCode || q.certificationId || '').toLowerCase().trim();
-      const qLevel = (q.level || q.examLevel || 'Foundation Level').toLowerCase().trim();
+  // Questions filtered by selected Certification dropdown + Search (drives dynamic level pill counts)
+  const questionsByCertAndSearch = useMemo(() => {
+    const selectedCertObj =
+      questionCertFilter === 'All'
+        ? null
+        : certificationsList.find(
+            (c) =>
+              (c.code || '').toLowerCase().trim() === questionCertFilter.toLowerCase().trim() ||
+              (c.id || '').toLowerCase().trim() === questionCertFilter.toLowerCase().trim()
+          );
 
-      // Strict level filter: if a specific level is selected, match ONLY that level and strictly exclude others
-      const matchesLevel =
-        questionLevelFilter === 'All' ||
-        qLevel === questionLevelFilter.toLowerCase().trim();
+    return questions.filter((q) => {
+      const certCode = (q.certificationCode || '').toLowerCase().trim();
+      const certId = (q.certificationId || '').toLowerCase().trim();
+      const filterVal = questionCertFilter.toLowerCase().trim();
 
       const matchesCert =
         questionCertFilter === 'All' ||
-        certCode.includes(questionCertFilter.toLowerCase().trim());
+        certCode === filterVal ||
+        certId === filterVal ||
+        (certCode && certCode.includes(filterVal)) ||
+        (selectedCertObj &&
+          ((selectedCertObj.id && certId === selectedCertObj.id.toLowerCase().trim()) ||
+            (selectedCertObj.code && certCode === selectedCertObj.code.toLowerCase().trim())));
 
+      const searchVal = questionSearch.toLowerCase().trim();
       const matchesSearch =
-        questionSearch === '' ||
-        (q.question || '').toLowerCase().includes(questionSearch.toLowerCase().trim()) ||
-        certCode.includes(questionSearch.toLowerCase().trim()) ||
-        (q.id || '').toLowerCase().includes(questionSearch.toLowerCase().trim());
+        searchVal === '' ||
+        (q.question || '').toLowerCase().includes(searchVal) ||
+        certCode.includes(searchVal) ||
+        certId.includes(searchVal) ||
+        (q.id || '').toLowerCase().includes(searchVal);
 
-      return matchesCert && matchesLevel && matchesSearch;
+      return matchesCert && matchesSearch;
     });
-  }, [questions, questionCertFilter, questionLevelFilter, questionSearch]);
+  }, [questions, certificationsList, questionCertFilter, questionSearch]);
+
+  const filteredQuestions = useMemo(() => {
+    return questionsByCertAndSearch.filter((q) => {
+      const qLevel = (q.level || q.examLevel || 'Foundation Level').toLowerCase().trim();
+      // Strict level filter: if a specific level is selected, match ONLY that level and strictly exclude others
+      return (
+        questionLevelFilter === 'All' ||
+        qLevel === questionLevelFilter.toLowerCase().trim()
+      );
+    });
+  }, [questionsByCertAndSearch, questionLevelFilter]);
 
   const filteredMonitoring = useMemo(() => {
     return monitoringSessions.filter((s) => {
@@ -1087,13 +1113,31 @@ export const AdminExaminations: React.FC = () => {
       {/* ======================================================== */}
       {activeTab === 'questions' && (
         <div className="space-y-4">
-          {/* Quick Exam Level Filter Pills */}
+          {/* Quick Exam Level Filter Pills (Dynamically reflect selected Certification & Search) */}
           <div className="flex flex-wrap items-center gap-2">
             {[
-              { id: 'All', label: 'All Levels', count: questions.length },
-              { id: 'Foundation Level', label: 'Foundation Level Only', count: questions.filter(q => (q.level || q.examLevel) === 'Foundation Level').length },
-              { id: 'Professional Level', label: 'Professional Level Only', count: questions.filter(q => (q.level || q.examLevel) === 'Professional Level').length },
-              { id: 'Expert Level', label: 'Expert Level Only', count: questions.filter(q => (q.level || q.examLevel) === 'Expert Level').length },
+              { id: 'All', label: 'All Levels', count: questionsByCertAndSearch.length },
+              {
+                id: 'Foundation Level',
+                label: 'Foundation Level Only',
+                count: questionsByCertAndSearch.filter(
+                  (q) => (q.level || q.examLevel || '').toLowerCase().trim() === 'foundation level'
+                ).length,
+              },
+              {
+                id: 'Professional Level',
+                label: 'Professional Level Only',
+                count: questionsByCertAndSearch.filter(
+                  (q) => (q.level || q.examLevel || '').toLowerCase().trim() === 'professional level'
+                ).length,
+              },
+              {
+                id: 'Expert Level',
+                label: 'Expert Level Only',
+                count: questionsByCertAndSearch.filter(
+                  (q) => (q.level || q.examLevel || '').toLowerCase().trim() === 'expert level'
+                ).length,
+              },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -1125,7 +1169,10 @@ export const AdminExaminations: React.FC = () => {
               <Filter className="w-4 h-4 text-gray-400 flex-shrink-0" />
               <select
                 value={questionCertFilter}
-                onChange={(e) => setQuestionCertFilter(e.target.value)}
+                onChange={(e) => {
+                  setQuestionCertFilter(e.target.value);
+                  setQuestionPage(1);
+                }}
                 className="w-full sm:w-auto px-3 py-2 bg-slate-50 border border-gray-300 rounded-lg font-bold text-gray-700 focus:outline-none cursor-pointer"
               >
                 <option value="All">All Certifications ({questions.length})</option>
@@ -1455,9 +1502,11 @@ export const AdminExaminations: React.FC = () => {
                           <div>
                             <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                               <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                              <span>{s.verificationStatus || 'Identity Verified'}</span>
+                              <span>{s.verificationStatus || 'Pending Verification'}</span>
                             </span>
-                            <span className="text-[10px] text-gray-400 block font-mono">Match: {s.verificationMatchScore || 96.5}%</span>
+                            <span className="text-[10px] text-gray-400 block font-mono">
+                              Match: {s.verificationMatchScore != null ? `${s.verificationMatchScore}%` : 'N/A'}
+                            </span>
                           </div>
                         </div>
                       </td>
@@ -1665,7 +1714,7 @@ export const AdminExaminations: React.FC = () => {
 
                         <td className="py-4 px-6">
                           {isPass ? (
-                            <span className="font-mono font-bold text-[#F47716]">{r.certificateNo || 'AICQB-CERT-ISSUED'}</span>
+                            <span className="font-mono font-bold text-[#F47716]">{r.certificateNo || 'Pending Issuance'}</span>
                           ) : (
                             <span className="text-amber-700 font-semibold text-[11px]">Retake Chance Active</span>
                           )}
@@ -1807,9 +1856,15 @@ export const AdminExaminations: React.FC = () => {
                     totalMarks: 100,
                     passingPercentage: 70,
                     allowedAttempts: 3,
+                    easyPercentage: 60,
+                    intermediatePercentage: 30,
+                    hardPercentage: 10,
+                    negativeMarkingEnabled: false,
+                    negativeMarkingValue: 0,
+                    taxPercentage: 0,
                     questionBankId: 'qb_fnd_001',
                     levelStatus: 'Active',
-                    examSyllabus: 'Principles & Basics\nTest Suite Design & Assertions',
+                    examSyllabus: '',
                     examEligibility: 'Open to all candidates and QA practitioners.',
                     certificationDetails: 'Foundational certification validating core technical competencies.',
                   });
@@ -1941,6 +1996,12 @@ export const AdminExaminations: React.FC = () => {
                                     totalMarks: lvl.totalMarks || 100,
                                     passingPercentage: lvl.passingPercentage || 70,
                                     allowedAttempts: lvl.allowedAttempts || 3,
+                                    easyPercentage: lvl.easyPercentage ?? 30,
+                                    intermediatePercentage: lvl.intermediatePercentage ?? 50,
+                                    hardPercentage: lvl.hardPercentage ?? 20,
+                                    negativeMarkingEnabled: Boolean(lvl.negativeMarkingEnabled),
+                                    negativeMarkingValue: Number(lvl.negativeMarkingValue || 0),
+                                    taxPercentage: Number(lvl.taxPercentage || 0),
                                     questionBankId: lvl.questionBankId || 'qb_fnd_001',
                                     levelStatus: lvl.levelStatus || 'Active',
                                     examSyllabus: Array.isArray(lvl.examSyllabus) ? lvl.examSyllabus.join('\n') : (lvl.examSyllabus || ''),
@@ -2561,7 +2622,9 @@ export const AdminExaminations: React.FC = () => {
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">Pre-Exam Live Photograph</span>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Biometric Verified</span>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${selectedAuditSession.candidatePhoto ? 'text-emerald-700 bg-emerald-100' : 'text-slate-600 bg-slate-200'}`}>
+                    {selectedAuditSession.candidatePhoto ? (selectedAuditSession.verificationStatus || 'Captured') : 'Not Captured'}
+                  </span>
                 </div>
                 {selectedAuditSession.candidatePhoto ? (
                   <img
@@ -2574,7 +2637,11 @@ export const AdminExaminations: React.FC = () => {
                     No Live Photo Captured
                   </div>
                 )}
-                <p className="text-[10px] text-slate-500 text-center font-mono">Liveness Check: 100% Passed • Single Face Confirmed</p>
+                <p className="text-[10px] text-slate-500 text-center font-mono">
+                  {selectedAuditSession.candidatePhoto
+                    ? `Verification Status: ${selectedAuditSession.verificationStatus || 'Captured'}`
+                    : 'No biometric capture recorded for this session'}
+                </p>
               </div>
 
               {/* Submitted PAN / ID Document */}
@@ -2582,7 +2649,7 @@ export const AdminExaminations: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">Submitted PAN / Govt Photo ID</span>
                   <span className="text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
-                    Match: {selectedAuditSession.verificationMatchScore || 96.5}%
+                    Match: {selectedAuditSession.verificationMatchScore != null ? `${selectedAuditSession.verificationMatchScore}%` : 'N/A'}
                   </span>
                 </div>
                 {selectedAuditSession.idCardPhoto ? (
@@ -2704,7 +2771,7 @@ export const AdminExaminations: React.FC = () => {
                     {editingLevel ? 'Edit Examination Level Configuration' : 'Configure New Examination Level'}
                   </h3>
                   <p className="text-[11px] text-gray-500">
-                    Set level pricing, question limits, passing criteria, and syllabus highlights.
+                    Configure level pricing, duration, question distribution, passing %, attempts, and negative marking.
                   </p>
                 </div>
               </div>
@@ -2719,11 +2786,21 @@ export const AdminExaminations: React.FC = () => {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
+                const diffSum =
+                  Number(levelForm.easyPercentage || 0) +
+                  Number(levelForm.intermediatePercentage || 0) +
+                  Number(levelForm.hardPercentage || 0);
+                if (diffSum !== 100) {
+                  showToast(`Easy + Intermediate + Hard % must equal 100% (currently ${diffSum}%).`, 'error');
+                  return;
+                }
                 setSavingLevel(true);
                 try {
                   const payload = {
                     ...levelForm,
-                    examSyllabus: levelForm.examSyllabus.split('\n').map((s) => s.trim()).filter(Boolean),
+                    examSyllabus: levelForm.examSyllabus
+                      ? levelForm.examSyllabus.split('\n').map((s) => s.trim()).filter(Boolean)
+                      : [],
                   };
 
                   if (editingLevel) {
@@ -2821,22 +2898,34 @@ export const AdminExaminations: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                 <div>
                   <label className="block font-semibold text-gray-700 mb-1">Duration (Mins)</label>
                   <input
                     type="number"
+                    min="5"
                     value={levelForm.examDuration}
                     onChange={(e) => setLevelForm({ ...levelForm, examDuration: Number(e.target.value) })}
                     className="w-full p-2 bg-slate-50 border border-gray-300 rounded-lg font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Total Questions</label>
+                  <label className="block font-semibold text-gray-700 mb-1">Questions</label>
                   <input
                     type="number"
+                    min="1"
                     value={levelForm.totalQuestions}
                     onChange={(e) => setLevelForm({ ...levelForm, totalQuestions: Number(e.target.value) })}
+                    className="w-full p-2 bg-slate-50 border border-gray-300 rounded-lg font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-gray-700 mb-1">Total Marks</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={levelForm.totalMarks}
+                    onChange={(e) => setLevelForm({ ...levelForm, totalMarks: Number(e.target.value) })}
                     className="w-full p-2 bg-slate-50 border border-gray-300 rounded-lg font-mono"
                   />
                 </div>
@@ -2844,17 +2933,112 @@ export const AdminExaminations: React.FC = () => {
                   <label className="block font-semibold text-gray-700 mb-1">Passing %</label>
                   <input
                     type="number"
+                    min="1"
+                    max="100"
                     value={levelForm.passingPercentage}
                     onChange={(e) => setLevelForm({ ...levelForm, passingPercentage: Number(e.target.value) })}
                     className="w-full p-2 bg-slate-50 border border-gray-300 rounded-lg font-mono text-emerald-700 font-bold"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Attempts</label>
+                  <label className="block font-semibold text-gray-700 mb-1">Max Attempts</label>
                   <input
                     type="number"
+                    min="1"
                     value={levelForm.allowedAttempts}
                     onChange={(e) => setLevelForm({ ...levelForm, allowedAttempts: Number(e.target.value) })}
+                    className="w-full p-2 bg-slate-50 border border-gray-300 rounded-lg font-mono"
+                  />
+                </div>
+              </div>
+
+              {/* Difficulty Distribution (%) */}
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-[#10264B] text-[11px] uppercase tracking-wider">
+                    Question Difficulty Distribution (%)
+                  </span>
+                  <span
+                    className={`text-[10.5px] font-extrabold px-2 py-0.5 rounded-full ${
+                      levelForm.easyPercentage + levelForm.intermediatePercentage + levelForm.hardPercentage === 100
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : 'bg-rose-100 text-rose-700'
+                    }`}
+                  >
+                    Total: {levelForm.easyPercentage + levelForm.intermediatePercentage + levelForm.hardPercentage}%
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-emerald-700 mb-1">Easy %</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={levelForm.easyPercentage}
+                      onChange={(e) => setLevelForm({ ...levelForm, easyPercentage: Number(e.target.value) })}
+                      className="w-full p-2 bg-white border border-gray-300 rounded-lg font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-amber-700 mb-1">Intermediate %</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={levelForm.intermediatePercentage}
+                      onChange={(e) => setLevelForm({ ...levelForm, intermediatePercentage: Number(e.target.value) })}
+                      className="w-full p-2 bg-white border border-gray-300 rounded-lg font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-rose-700 mb-1">Hard %</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={levelForm.hardPercentage}
+                      onChange={(e) => setLevelForm({ ...levelForm, hardPercentage: Number(e.target.value) })}
+                      className="w-full p-2 bg-white border border-gray-300 rounded-lg font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Negative Marking & Tax % */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+                <label className="flex items-center space-x-2 p-2.5 bg-slate-50 border border-gray-200 rounded-lg cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={levelForm.negativeMarkingEnabled}
+                    onChange={(e) => setLevelForm({ ...levelForm, negativeMarkingEnabled: e.target.checked })}
+                    className="w-4 h-4 rounded text-[#F47716] border-gray-300"
+                  />
+                  <span className="font-semibold text-gray-700 text-[11px]">Negative Marking</span>
+                </label>
+
+                <div>
+                  <label className="block font-semibold text-gray-700 mb-1">Penalty per Wrong Q</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.25"
+                    disabled={!levelForm.negativeMarkingEnabled}
+                    value={levelForm.negativeMarkingValue}
+                    onChange={(e) => setLevelForm({ ...levelForm, negativeMarkingValue: Number(e.target.value) })}
+                    className="w-full p-2 bg-slate-50 border border-gray-300 rounded-lg font-mono disabled:opacity-50"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-gray-700 mb-1">Applicable Tax %</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="50"
+                    step="0.5"
+                    value={levelForm.taxPercentage}
+                    onChange={(e) => setLevelForm({ ...levelForm, taxPercentage: Number(e.target.value) })}
                     className="w-full p-2 bg-slate-50 border border-gray-300 rounded-lg font-mono"
                   />
                 </div>
@@ -2868,16 +3052,6 @@ export const AdminExaminations: React.FC = () => {
                   onChange={(e) => setLevelForm({ ...levelForm, questionBankId: e.target.value })}
                   placeholder="e.g. qb_st_fnd_001"
                   className="w-full p-2 bg-slate-50 border border-gray-300 rounded-lg font-mono text-[11px]"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-gray-700 mb-1">Exam Syllabus (One topic per line)</label>
-                <textarea
-                  rows={3}
-                  value={levelForm.examSyllabus}
-                  onChange={(e) => setLevelForm({ ...levelForm, examSyllabus: e.target.value })}
-                  className="w-full p-2 bg-slate-50 border border-gray-300 rounded-lg text-[11px]"
                 />
               </div>
 

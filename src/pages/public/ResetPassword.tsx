@@ -130,6 +130,19 @@ export const ResetPassword: React.FC = () => {
         }
       }
 
+      if (email) {
+        try {
+          const win = window as any;
+          if (win?.PasswordCredential && navigator?.credentials?.store) {
+            const cred = new win.PasswordCredential({
+              id: email,
+              password: newPassword,
+            });
+            navigator.credentials.store(cred).catch(() => { });
+          }
+        } catch (_) { }
+      }
+
       setStatus('success');
     } catch (err: any) {
       console.error('Password reset confirmation error:', err);
@@ -282,10 +295,29 @@ export const ResetPassword: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form
+              id="reset-password-form"
+              name="reset-password"
+              method="post"
+              action="/reset-password"
+              autoComplete="on"
+              onSubmit={handleSubmit}
+              className="space-y-4"
+            >
+              {/* Hidden username hint so browser password managers update the matching saved account */}
+              <input
+                type="email"
+                name="username"
+                autoComplete="username"
+                value={email}
+                readOnly
+                tabIndex={-1}
+                aria-hidden="true"
+                className="sr-only"
+              />
               {/* New Password */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                <label htmlFor="reset-new-password" className="block text-xs font-semibold text-gray-700 mb-1">
                   New Password
                 </label>
                 <div className="relative">
@@ -293,7 +325,10 @@ export const ResetPassword: React.FC = () => {
                     <Lock className="w-4 h-4" />
                   </div>
                   <input
+                    id="reset-new-password"
+                    name="new-password"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
                     required
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
@@ -316,7 +351,7 @@ export const ResetPassword: React.FC = () => {
 
               {/* Confirm Password */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                <label htmlFor="reset-confirm-password" className="block text-xs font-semibold text-gray-700 mb-1">
                   Confirm New Password
                 </label>
                 <div className="relative">
@@ -324,7 +359,10 @@ export const ResetPassword: React.FC = () => {
                     <Lock className="w-4 h-4" />
                   </div>
                   <input
+                    id="reset-confirm-password"
+                    name="confirm-password"
                     type={showConfirmPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}

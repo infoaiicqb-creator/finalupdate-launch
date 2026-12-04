@@ -4,6 +4,7 @@ import { api } from '../../services/api';
 import { Payment } from '../../types';
 import { CreditCard, Download, CheckCircle2, AlertCircle, Clock, FileText, ArrowRight, Loader2 } from 'lucide-react';
 import { downloadInvoicePdf } from '../../utils/generateInvoicePdf';
+import { formatUsd } from '../../utils/currency';
 
 export const CandidatePayments: React.FC = () => {
   const { user, candidate } = useAuth();
@@ -66,7 +67,27 @@ export const CandidatePayments: React.FC = () => {
     return unique;
   }, [payments]);
 
-  const totalPaid = displayPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  const formatPaymentAmount = (p: Payment) => {
+    const cur = (p.currency || 'INR').toUpperCase();
+    const amt = Number(p.amount) || 0;
+    if (cur === 'USD') {
+      return `${formatUsd(amt)} USD`;
+    }
+    return `₹ ${amt.toLocaleString('en-IN')}`;
+  };
+
+  const totalPaidInr = displayPayments
+    .filter((p) => (p.currency || 'INR').toUpperCase() !== 'USD')
+    .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  const totalPaidUsd = displayPayments
+    .filter((p) => (p.currency || 'INR').toUpperCase() === 'USD')
+    .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  const totalPaidDisplay =
+    totalPaidInr > 0 && totalPaidUsd > 0
+      ? `₹ ${totalPaidInr.toLocaleString('en-IN')} + ${formatUsd(totalPaidUsd)} USD`
+      : totalPaidUsd > 0
+        ? `${formatUsd(totalPaidUsd)} USD`
+        : `₹ ${totalPaidInr.toLocaleString('en-IN')}`;
 
   const handleDownloadInvoice = (payment: Payment) => {
     try {
@@ -138,7 +159,7 @@ export const CandidatePayments: React.FC = () => {
                   <th>Description</th>
                   <th>Level</th>
                   <th>Qty</th>
-                  <th style="text-align: right;">Amount (INR)</th>
+                  <th style="text-align: right;">Amount (${(payment.currency || 'INR').toUpperCase()})</th>
                 </tr>
               </thead>
               <tbody>
@@ -146,11 +167,11 @@ export const CandidatePayments: React.FC = () => {
                   <td><strong>${payment.certificationName || payment.description || 'AIICQB International Certification Assessment'}</strong></td>
                   <td>${payment.certificationLevel || (payment as any).examLevel || 'Professional Level'}</td>
                   <td>1</td>
-                  <td style="text-align: right;">₹ ${(payment.amount || 0).toLocaleString('en-IN')}</td>
+                  <td style="text-align: right;">${formatPaymentAmount(payment)}</td>
                 </tr>
                 <tr class="total-row">
                   <td colspan="3" style="text-align: right;">Total Paid:</td>
-                  <td style="text-align: right;">₹ ${(payment.amount || 0).toLocaleString('en-IN')}</td>
+                  <td style="text-align: right;">${formatPaymentAmount(payment)}</td>
                 </tr>
               </tbody>
             </table>
@@ -232,7 +253,12 @@ export const CandidatePayments: React.FC = () => {
                         {p.description || p.certificationName || 'AIICQB Certification'}
                       </td>
                       <td className="py-4 px-6 font-extrabold text-[#10264B]">
-                        ₹ {p.amount ? p.amount.toLocaleString('en-IN') : '0'}
+                        <div>{formatPaymentAmount(p)}</div>
+                        {(p.currency || 'INR').toUpperCase() === 'INR' && Number((p as any).listedAmountUSD) > 0 && (
+                          <div className="text-[10px] font-semibold text-gray-400">
+                            {formatUsd(Number((p as any).listedAmountUSD))} USD converted
+                          </div>
+                        )}
                       </td>
                       <td className="py-4 px-6">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-green-50 text-green-700 border border-green-200">
@@ -274,7 +300,7 @@ export const CandidatePayments: React.FC = () => {
               </div>
               <div>
                 <p className="text-[11px] text-gray-500 font-medium">Total Payments</p>
-                <p className="text-xl font-black text-[#10264B]">₹ {totalPaid.toLocaleString('en-IN')}</p>
+                <p className="text-xl font-black text-[#10264B]">{totalPaidDisplay}</p>
               </div>
             </div>
 
@@ -317,7 +343,12 @@ export const CandidatePayments: React.FC = () => {
                           {p.certificationName || p.description || 'AIICQB Assessment'}
                         </td>
                         <td className="py-4 px-6 font-extrabold text-[#10264B]">
-                          ₹ {p.amount ? p.amount.toLocaleString('en-IN') : '0'}
+                          <div>{formatPaymentAmount(p)}</div>
+                          {(p.currency || 'INR').toUpperCase() === 'INR' && Number((p as any).listedAmountUSD) > 0 && (
+                            <div className="text-[10px] font-semibold text-gray-400">
+                              {formatUsd(Number((p as any).listedAmountUSD))} USD
+                            </div>
+                          )}
                         </td>
                         <td className="py-4 px-6 text-right">
                           <button

@@ -469,89 +469,126 @@ export async function scheduleExam(req, res) {
 export async function startExam(req, res) {
   try {
     const { scheduleId } = req.params;
-    const uid = req.user?.uid || 'usr_candidate';
-    const currentUser = (uid && db.findOne('users', u => u.uid === uid || u.id === uid)) || req.user || {};
-    const cand = (uid && db.findOne('candidates', c => c.uid === uid || c.id === uid)) || null;
+    const uid = req.user?.uid;
+    if (!uid) {
+      return res.status(401).json({ success: false, message: 'Authentication required to start an examination.' });
+    }
+    const currentUser = db.findOne('users', u => u.uid === uid || u.id === uid) || req.user || {};
+    const cand = db.findOne('candidates', c => c.uid === uid || c.id === uid) || null;
 
     const candidateName = req.user?.fullName || currentUser.fullName || cand?.fullName || 'Candidate';
-    const candidateId = req.user?.candidateId || currentUser.candidateId || cand?.candidateId || 'AICQB-1004582';
+    const candidateId = req.user?.candidateId || currentUser.candidateId || cand?.candidateId || '';
+    const candidateEmail = (req.user?.email || currentUser.email || cand?.email || '').toLowerCase().trim();
+
+    const matchesCandidate = (rec) => {
+      if (!rec) return false;
+      if (uid && (rec.candidateUid === uid || rec.uid === uid)) return true;
+      if (candidateEmail && (rec.candidateEmail?.toLowerCase() === candidateEmail || rec.candidate_email?.toLowerCase() === candidateEmail)) return true;
+      if (candidateId && (rec.candidateId === candidateId || rec.candidate_id === candidateId)) return true;
+      return false;
+    };
 
     let schedule = db.findOne('examSchedules', s => s.id === scheduleId || s.scheduleId === scheduleId);
 
-    // Resilient fallback so candidate exam session always initializes cleanly
-    if (!schedule) {
-      const allCerts = db.getCollection('certifications');
-      let cert;
-      if (scheduleId === 'sch_demo_2' || scheduleId === 'sch_nitin_002' || scheduleId.toLowerCase().includes('pw') || scheduleId.toLowerCase().includes('playwright') || scheduleId.toLowerCase().includes('st')) {
-        cert = allCerts.find(c => (c.code && (c.code === 'AIICQB-ST-CP-001' || c.code.includes('ST-CP') || c.code === 'AICQB-PW-CP')) || (c.name && c.name.toLowerCase().includes('playwright'))) || allCerts[0];
-      } else {
-        cert = allCerts.find(c => scheduleId.toLowerCase().includes(c.code?.toLowerCase() || '') || scheduleId.toLowerCase().includes(c.id?.toLowerCase() || ''))
-          || allCerts.find(c => c.code === 'AIICQB-ST-CP-001')
-          || allCerts[0];
-      }
-
-      schedule = {
-        id: scheduleId,
-        candidateUid: uid,
-        candidateId,
-        candidateName,
-        certificationId: cert.id,
-        certificationName: cert.name,
-        certificationCode: cert.code,
-        examCode: `${cert.code}-EXAM`,
-        examName: `${cert.name} Online Proctored Examination`,
-        durationMinutes: 90,
-        status: 'scheduled',
-      };
-    } else {
-      // Overwrite candidate details with the active logged-in candidate
-      schedule = {
-        ...schedule,
-        candidateUid: uid,
-        candidateId,
-        candidateName,
-      };
+    // Prevent unauthorized access to another candidate's exam schedule
+    if (schedule && !matchesCandidate(schedule) && req.user?.role !== 'Super Admin') {
+      logAudit(req, 'UNAUTHORIZED_EXAM_ACCESS', 'Security', `Blocked unauthorized exam start for schedule ${scheduleId} by ${candidateEmail || uid}`);
+      return res.status(403).json({
+        success: false,
+        message: 'Unauthorized: You do not have permission to access this examination session.',
+      });
     }
 
-    // Strict Payment Verification before starting examination
+    // If caller passed certificationId or enrollmentId instead of scheduleId, look up candidate's own schedule/enrollment
+    if (!schedule) {
+      const candidateEnr = db.findOne('enrollments', e =>
+        matchesCandidate(e) &&
+        (e.id === scheduleId || e.enrollmentId === scheduleId || e.certificationId === scheduleId || e.certificationCode === scheduleId)
+      );
+      if (candidateEnr) {
+        schedule = db.findOne('examSchedules', s =>
+          matchesCandidate(s) && (s.certificationId === candidateEnr.certificationId || s.enrollmentId === candidateEnr.id)
+        ) || {
+          id: `sch_${candidateEnr.id}`,
+          scheduleId: `sch_${candidateEnr.id}`,
+          enrollmentId: candidateEnr.id,
+          candidateUid: uid,
+          candidateId,
+          candidateName,
+          candidateEmail,
+          certificationId: candidateEnr.certificationId,
+          certificationName: candidateEnr.certificationName,
+          certificationCode: candidateEnr.certificationCode,
+          certificationLevel: candidateEnr.certificationLevel || candidateEnr.certification_level,
+          level: candidateEnr.certificationLevel || candidateEnr.certification_level,
+          examLevel: candidateEnr.certificationLevel || candidateEnr.certification_level,
+          examCode: `${candidateEnr.certificationCode}-EXAM`,
+          examName: `${candidateEnr.certificationName} Online Proctored Examination`,
+          durationMinutes: candidateEnr.examDuration || 90,
+          status: 'scheduled',
+          createdAt: new Date().toISOString(),
+        };
+        if (!db.findOne('examSchedules', s => s.id === schedule.id)) {
+          db.addDoc('examSchedules', schedule);
+        }
+      }
+    }
+
+    if (!schedule) {
+      return res.status(402).json({
+        success: false,
+        paymentRequired: true,
+        message: 'Payment & Enrollment Required: No active exam schedule found for your account. Please enroll and complete payment first.',
+      });
+    }
+
+    // Bind active candidate details cleanly
+    schedule = {
+      ...schedule,
+      candidateUid: uid,
+      candidateId: candidateId || schedule.candidateId,
+      candidateName,
+      candidateEmail: candidateEmail || schedule.candidateEmail,
+    };
+
     const certId = schedule.certificationId;
     const certCode = schedule.certificationCode;
     const cert = db.findOne('certifications', c => (certId && c.id === certId) || (certCode && c.code === certCode));
-    
-    // Check for a verified payment if certification has an exam fee
-    if (cert && (cert.examFee > 0 || cert.examFeeUSD > 0)) {
-      const verifiedPayment = db.findOne('payments', p =>
-        ((uid && p.candidateUid === uid) ||
-         (candidateId && (p.candidateId === candidateId || p.candidate_id === candidateId)) ||
-         (req.user.email && p.candidateEmail?.toLowerCase() === req.user.email.toLowerCase())) &&
-        (p.certificationId === cert.id || p.certificationCode === cert.code || (schedule.certificationId && p.certificationId === schedule.certificationId)) &&
-        (p.payment_status === 'successful' || p.paymentStatus === 'success')
-      );
 
-      const enrollment = db.findOne('enrollments', e =>
-        ((uid && e.candidateUid === uid) ||
-         (candidateId && (e.candidateId === candidateId || e.candidate_id === candidateId)) ||
-         (req.user.email && e.candidateEmail?.toLowerCase() === req.user.email.toLowerCase())) &&
-        (e.certificationId === cert.id || e.certificationCode === cert.code || (schedule.certificationId && e.certificationId === schedule.certificationId))
-      );
+    // Strict Payment & Enrollment Verification before starting examination
+    const verifiedPayment = db.findOne('payments', p =>
+      matchesCandidate(p) &&
+      (p.certificationId === certId || (cert && p.certificationId === cert.id) || (certCode && p.certificationCode === certCode)) &&
+      (p.payment_status === 'successful' || p.paymentStatus === 'success')
+    );
 
-      if (!verifiedPayment && !enrollment) {
-        return res.status(402).json({
-          success: false,
-          paymentRequired: true,
-          message: 'Payment Required: Access to this examination is restricted. Please complete payment for this certification program before taking the exam.',
-        });
-      }
+    const enrollment = db.findOne('enrollments', e =>
+      matchesCandidate(e) &&
+      (e.certificationId === certId || (cert && e.certificationId === cert.id) || (certCode && e.certificationCode === certCode))
+    );
+
+    const isPaidCert = !cert || Number(cert.examFee || 0) > 0 || Number(cert.examFeeUSD || 0) > 0;
+    if (isPaidCert && (!verifiedPayment || !enrollment)) {
+      logAudit(req, 'UNPAID_EXAM_BLOCKED', 'Security', `Blocked unpaid exam start for ${cert?.name || certId} by ${candidateEmail || uid}`);
+      return res.status(402).json({
+        success: false,
+        paymentRequired: true,
+        message: 'Payment Required: You must complete verified payment and enrollment before starting this certification examination.',
+      });
     }
 
-    // Determine the exact exam level strictly from persistent registration: cannot be modified from frontend
-    const reg = db.findOne('examRegistrations', r => 
+    // Lock the purchased exam level strictly from server-side enrollment / registration / verified payment
+    // (cannot be modified from frontend query/body)
+    const reg = db.findOne('examRegistrations', r =>
       (schedule.registrationId && (r.registrationId === schedule.registrationId || r.id === schedule.registrationId)) ||
-      ((r.candidateUid === uid || r.candidateId === candidateId || (req.user?.email && r.candidateEmail?.toLowerCase() === req.user.email.toLowerCase())) &&
-       (r.certificationId === certId || r.certificationCode === certCode || (cert && r.certificationId === cert.id)))
+      (matchesCandidate(r) && (r.certificationId === certId || r.certificationCode === certCode || (cert && r.certificationId === cert.id)))
     );
 
     const targetLevel = (
+      enrollment?.certificationLevel ||
+      enrollment?.certification_level ||
+      verifiedPayment?.certificationLevel ||
+      verifiedPayment?.certification_level ||
       reg?.levelName ||
       reg?.selectedExamLevel ||
       schedule.level ||
@@ -561,7 +598,13 @@ export async function startExam(req, res) {
       'Professional Level'
     ).trim();
 
-    // Persist level on schedule so future calls stay aligned
+    const targetExamLevelCode = targetLevel.toLowerCase().includes('foundation')
+      ? 'FOUNDATION'
+      : (targetLevel.toLowerCase().includes('expert') || targetLevel.toLowerCase().includes('advanced'))
+        ? 'EXPERT'
+        : 'PROFESSIONAL';
+
+    // Persist locked level on schedule so future calls stay aligned
     if (schedule && schedule.id && schedule.level !== targetLevel) {
       schedule.level = targetLevel;
       schedule.examLevel = targetLevel;
@@ -571,20 +614,41 @@ export async function startExam(req, res) {
       } catch (_) {}
     }
 
+    // Load authoritative Admin Exam Level Configuration
     const allExamLevels = db.getCollection('examLevels') || [];
     const levelConfig = allExamLevels.find(l =>
-      (l.certificationId === certId || (cert && l.certificationId === cert.id)) &&
+      (l.certificationId === certId || (cert && l.certificationId === cert.id) || (cert && l.certificationCode === cert.code)) &&
       l.levelName?.toLowerCase() === targetLevel.toLowerCase()
     ) || allExamLevels.find(l => l.levelName?.toLowerCase() === targetLevel.toLowerCase());
 
-    const durationMinutes = levelConfig?.examDuration || schedule.durationMinutes || (cert?.duration ? parseInt(cert.duration) : 90);
-    const passingPercentage = levelConfig?.passingPercentage || 70;
-    const allowedAttempts = levelConfig?.allowedAttempts || schedule.allowedAttempts || 3;
+    const durationMinutes = Number(levelConfig?.examDuration || enrollment?.examDuration || schedule.durationMinutes || (cert?.duration ? parseInt(cert.duration) : 90));
+    const passingPercentage = Number(levelConfig?.passingPercentage || enrollment?.passingPercentage || cert?.passingCriteria || 70);
+    const allowedAttempts = Number(levelConfig?.allowedAttempts || schedule.allowedAttempts || 3);
+    const configuredQuestionCount = Number(levelConfig?.totalQuestions || 0);
+    const totalMarks = Number(levelConfig?.totalMarks || 0);
+    const easyPct = Number(levelConfig?.easyPercentage ?? (targetExamLevelCode === 'FOUNDATION' ? 60 : targetExamLevelCode === 'EXPERT' ? 10 : 30));
+    const intermediatePct = Number(levelConfig?.intermediatePercentage ?? (targetExamLevelCode === 'FOUNDATION' ? 30 : targetExamLevelCode === 'EXPERT' ? 40 : 50));
+    const hardPct = Number(levelConfig?.hardPercentage ?? (targetExamLevelCode === 'FOUNDATION' ? 10 : targetExamLevelCode === 'EXPERT' ? 50 : 20));
+    const negativeMarkingEnabled = Boolean(levelConfig?.negativeMarkingEnabled);
+    const negativeMarkingValue = Number(levelConfig?.negativeMarkingValue || 0);
+
+    // Check attempt eligibility against configured maximum attempts
+    const completedAttemptsForCert = db.find('examAttempts', a =>
+      matchesCandidate(a) &&
+      (a.certificationId === certId || (cert && a.certificationId === cert.id)) &&
+      (a.status === 'completed' || a.submitted === true)
+    );
+    if (completedAttemptsForCert.length >= allowedAttempts) {
+      return res.status(403).json({
+        success: false,
+        message: `Maximum attempts reached (${allowedAttempts}/${allowedAttempts}) for ${targetLevel}. Please contact AIICQB Support.`,
+      });
+    }
 
     const activeCertCode = (cert?.code || certCode || '').toUpperCase();
     const activeCertId = cert?.id || certId;
 
-    // 1. Retrieve all questions for this certification
+    // 1. Strict Certification Isolation: fetch ONLY questions belonging to this enrolled certification
     const certQuestions = db.find('questions', q => {
       if (activeCertId && (q.certificationId === activeCertId || q.certificationId === certId)) return true;
       if (activeCertCode && q.certificationCode) {
@@ -596,17 +660,75 @@ export async function startExam(req, res) {
       return false;
     });
 
-    // 2. Strict Level Isolation: If candidate selected/scheduled this level, filter ONLY questions for that level, never others!
+    // 2. Strict Level Isolation: assign ONLY questions for the purchased exam level (never Foundation/Expert when Professional was purchased)
     const levelQuestions = certQuestions.filter(q => {
       const qLvl = (q.level || q.examLevel || '').toLowerCase().trim();
       const tLvl = targetLevel.toLowerCase().trim();
+      if (!qLvl) return false;
       if (qLvl === tLvl) return true;
+      if (tLvl.includes('foundation') && qLvl.includes('foundation')) return true;
+      if (tLvl.includes('professional') && qLvl.includes('professional')) return true;
       if ((tLvl.includes('advanced') || tLvl.includes('expert')) && (qLvl.includes('advanced') || qLvl.includes('expert'))) return true;
       return false;
     });
 
-    // 3. Strict assignment: Only show that test question, not other levels
-    let questions = levelQuestions.length > 0 ? levelQuestions : certQuestions;
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    const normalizeDiff = (q) => {
+      const d = (q.difficulty || '').toLowerCase().trim();
+      if (d === 'easy' || d === 'beginner' || d === 'foundation' || d === 'basic') return 'easy';
+      if (d === 'hard' || d === 'expert' || d === 'advanced' || d === 'difficult') return 'hard';
+      return 'intermediate';
+    };
+
+    // 3. Apply configured question count & Easy / Intermediate / Hard difficulty distribution
+    const sourcePool = levelQuestions.length > 0 ? levelQuestions : certQuestions;
+    let selectedQuestions = [];
+    if (sourcePool.length > 0) {
+      const targetCount = configuredQuestionCount > 0 ? Math.min(configuredQuestionCount, sourcePool.length) : sourcePool.length;
+      const easyPool = shuffleArray(sourcePool.filter(q => normalizeDiff(q) === 'easy'));
+      const interPool = shuffleArray(sourcePool.filter(q => normalizeDiff(q) === 'intermediate'));
+      const hardPool = shuffleArray(sourcePool.filter(q => normalizeDiff(q) === 'hard'));
+
+      const pctSum = (easyPct + intermediatePct + hardPct) || 100;
+      const easyQuota = Math.round((targetCount * easyPct) / pctSum);
+      const hardQuota = Math.round((targetCount * hardPct) / pctSum);
+      const interQuota = Math.max(0, targetCount - easyQuota - hardQuota);
+
+      const pickedIds = new Set();
+      const pickFrom = (pool, count) => {
+        const picked = [];
+        for (const item of pool) {
+          if (picked.length >= count) break;
+          if (!pickedIds.has(item.id)) {
+            pickedIds.add(item.id);
+            picked.push(item);
+          }
+        }
+        return picked;
+      };
+
+      selectedQuestions = [
+        ...pickFrom(easyPool, easyQuota),
+        ...pickFrom(interPool, interQuota),
+        ...pickFrom(hardPool, hardQuota),
+      ];
+
+      // Fill any shortfall up to targetCount from remaining questions in the SAME certification & level pool
+      if (selectedQuestions.length < targetCount) {
+        const remaining = shuffleArray(sourcePool.filter(q => !pickedIds.has(q.id)));
+        selectedQuestions.push(...remaining.slice(0, targetCount - selectedQuestions.length));
+      }
+    }
+
+    let questions = selectedQuestions;
 
     // Guaranteed high-standard questions if bank is empty
     if (!questions || questions.length === 0) {
@@ -674,15 +796,6 @@ export async function startExam(req, res) {
     }
 
     // 1. RANDOMIZE QUESTION ORDER FOR THIS CANDIDATE (Fisher-Yates Shuffle)
-    function shuffleArray(arr) {
-      const copy = [...arr];
-      for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      return copy;
-    }
-
     const randomizedQuestions = shuffleArray(questions);
 
     // 2. RANDOMIZE ANSWER OPTIONS (A, B, C, D) FOR EACH QUESTION
@@ -739,6 +852,11 @@ export async function startExam(req, res) {
       attemptId = attempt.id || attempt.attemptId;
       attempt.questionMap = questionMap;
       attempt.questionOrder = sanitizedQuestions.map(q => q.id);
+      attempt.passingPercentage = passingPercentage;
+      attempt.negativeMarkingEnabled = negativeMarkingEnabled;
+      attempt.negativeMarkingValue = negativeMarkingValue;
+      attempt.levelName = targetLevel;
+      attempt.examLevel = targetExamLevelCode;
       db.updateDoc('examAttempts', attempt.id, attempt);
     } else {
       attemptId = `att_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
@@ -755,10 +873,15 @@ export async function startExam(req, res) {
         certificationCode: schedule.certificationCode,
         levelId: reg?.levelId || levelConfig?.levelId || null,
         levelName: targetLevel,
-        attemptNumber: schedule.attemptNumber || 1,
+        examLevel: targetExamLevelCode,
+        attemptNumber: completedAttemptsForCert.length + 1,
         startTime: new Date().toISOString(),
         durationMinutes,
+        passingPercentage,
+        negativeMarkingEnabled,
+        negativeMarkingValue,
         totalQuestions: sanitizedQuestions.length,
+        totalMarks: totalMarks || (sanitizedQuestions.length * 2),
         status: 'in-progress',
         answers: {},
         questionMap,
@@ -766,6 +889,20 @@ export async function startExam(req, res) {
       };
       db.addDoc('examAttempts', attempt);
     }
+
+    // Mark enrollment examStatus as IN_PROGRESS
+    if (enrollment && enrollment.id && enrollment.examStatus !== 'PASSED') {
+      try {
+        db.updateDoc('enrollments', enrollment.id, { examStatus: 'IN_PROGRESS' });
+      } catch (_) {}
+    }
+
+    logAudit(
+      req,
+      'EXAM_STARTED',
+      'Examination Engine',
+      `Candidate ${candidateName} started ${schedule.certificationName} (${targetLevel}) • ${sanitizedQuestions.length} Qs • ${durationMinutes}m • Pass ${passingPercentage}%`
+    );
 
     return res.json({
       success: true,
@@ -780,13 +917,17 @@ export async function startExam(req, res) {
       certificationName: schedule.certificationName,
       level: targetLevel,
       examLevel: targetLevel,
+      examLevelCode: targetExamLevelCode,
       certificationLevel: targetLevel,
       questions: sanitizedQuestions,
       durationMinutes,
       totalQuestions: sanitizedQuestions.length,
-      totalMarks: levelConfig?.totalMarks || (sanitizedQuestions.length * 2),
+      totalMarks: totalMarks || (sanitizedQuestions.length * 2),
       passingPercentage,
-      attemptNumber: schedule.attemptNumber || 1,
+      negativeMarkingEnabled,
+      negativeMarkingValue,
+      difficultyDistribution: { easy: easyPct, intermediate: intermediatePct, hard: hardPct },
+      attemptNumber: attempt.attemptNumber || 1,
       allowedAttempts,
       startTime: attempt.startTime,
     });
@@ -839,9 +980,11 @@ export async function submitExam(req, res) {
 
     const safeAnswers = answers && typeof answers === 'object' ? answers : {};
 
-    // Evaluate against randomized question and answer mapping if available
+    // Evaluate against randomized question and answer mapping with optional negative marking
     let totalScore = 0;
     let maxScore = 0;
+    const negEnabled = Boolean(attempt.negativeMarkingEnabled);
+    const negPenalty = Number(attempt.negativeMarkingValue || 0);
 
     if (attempt.questionMap && Object.keys(attempt.questionMap).length > 0) {
       Object.entries(attempt.questionMap).forEach(([qId, meta]) => {
@@ -850,9 +993,10 @@ export async function submitExam(req, res) {
         const candidateAns = safeAnswers[qId];
 
         if (meta.questionType === 'mcq') {
-          // Evaluated against the randomized option position for this specific session
           if (candidateAns === meta.correctOptionIndex) {
             totalScore += qPoints;
+          } else if (negEnabled && negPenalty > 0 && candidateAns !== undefined && candidateAns !== null && candidateAns !== '') {
+            totalScore -= negPenalty;
           }
         } else if (meta.questionType === 'coding') {
           if (candidateAns && String(candidateAns).trim().length > 30) {
@@ -868,8 +1012,12 @@ export async function submitExam(req, res) {
           const qPoints = q.points || 10;
           maxScore += qPoints;
           const candidateAns = safeAnswers[q.id];
-          if (q.questionType === 'mcq' && candidateAns === q.correctAnswer) {
-            totalScore += qPoints;
+          if (q.questionType === 'mcq') {
+            if (candidateAns === q.correctAnswer) {
+              totalScore += qPoints;
+            } else if (negEnabled && negPenalty > 0 && candidateAns !== undefined && candidateAns !== null && candidateAns !== '') {
+              totalScore -= negPenalty;
+            }
           } else if (q.questionType === 'coding' && candidateAns && candidateAns.length > 30) {
             totalScore += qPoints;
           }
@@ -880,8 +1028,10 @@ export async function submitExam(req, res) {
       }
     }
 
+    totalScore = Math.max(0, Number(totalScore.toFixed(2)));
+    const effectivePassingPct = Number(attempt.passingPercentage || 70);
     const percentage = Math.round((totalScore / (maxScore || 1)) * 100);
-    const passed = percentage >= 70;
+    const passed = percentage >= effectivePassingPct;
     const submitTime = new Date().toISOString();
 
     // Update attempt
@@ -939,8 +1089,10 @@ export async function submitExam(req, res) {
     const candidateName = req.user?.fullName || attempt.candidateName || 'Candidate';
     const effectiveCandidateId = candidateId || attempt.candidateId || (req.user?.uid ? `AICQB-${req.user.uid.slice(0, 6).toUpperCase()}` : 'AICQB-CAND');
 
+    const resolvedCredentialLevel = attempt.levelName || schedule?.certificationLevel || schedule?.level || 'Professional Level';
+
     if (passed) {
-      // Auto-issue official AICQB certificate!
+      // Auto-issue official AICQB certificate with the exact purchased exam level!
       certificate = await generateCertificate({
         candidateUid: uid,
         candidateName,
@@ -949,7 +1101,7 @@ export async function submitExam(req, res) {
         certificationId: attempt.certificationId,
         certificationName: attempt.certificationName,
         certificationCode: attempt.certificationCode,
-        credentialLevel: 'Professional Level',
+        credentialLevel: resolvedCredentialLevel,
         domainCode: (attempt.certificationCode || 'TECH').split('-')[1] || 'TECH',
         percentage,
       });
@@ -971,6 +1123,7 @@ export async function submitExam(req, res) {
       if (enrollment) {
         db.updateDoc('enrollments', enrollment.id, {
           status: 'completed',
+          examStatus: 'PASSED',
           progressPercentage: 100,
         });
       }
@@ -1900,6 +2053,12 @@ export async function createExamLevel(req, res) {
       totalMarks,
       passingPercentage,
       allowedAttempts,
+      easyPercentage,
+      intermediatePercentage,
+      hardPercentage,
+      negativeMarkingEnabled,
+      negativeMarkingValue,
+      taxPercentage,
       questionBankId,
       levelStatus,
       examSyllabus,
@@ -1919,6 +2078,16 @@ export async function createExamLevel(req, res) {
       ? 'lvl_exp'
       : 'lvl_prf';
 
+    const easyPct = Number(easyPercentage ?? (levelId === 'lvl_fnd' ? 60 : levelId === 'lvl_exp' ? 10 : 30));
+    const interPct = Number(intermediatePercentage ?? (levelId === 'lvl_fnd' ? 30 : levelId === 'lvl_exp' ? 40 : 50));
+    const hardPct = Number(hardPercentage ?? (levelId === 'lvl_fnd' ? 10 : levelId === 'lvl_exp' ? 50 : 20));
+    if (easyPct + interPct + hardPct !== 100) {
+      return res.status(400).json({
+        success: false,
+        message: `Difficulty percentages must add up to 100% (currently ${easyPct + interPct + hardPct}%).`,
+      });
+    }
+
     const newId = `ex_lvl_${Date.now().toString().slice(-6)}`;
     const newExamLevel = {
       id: newId,
@@ -1933,6 +2102,12 @@ export async function createExamLevel(req, res) {
       totalMarks: Number(totalMarks) || 120,
       passingPercentage: Number(passingPercentage) || 70,
       allowedAttempts: Number(allowedAttempts) || 3,
+      easyPercentage: easyPct,
+      intermediatePercentage: interPct,
+      hardPercentage: hardPct,
+      negativeMarkingEnabled: Boolean(negativeMarkingEnabled),
+      negativeMarkingValue: negativeMarkingEnabled ? Number(negativeMarkingValue || 0) : 0,
+      taxPercentage: Number(taxPercentage || 0),
       questionBankId: questionBankId || `qb_${levelId}`,
       levelStatus: levelStatus || 'Active',
       examSyllabus: Array.isArray(examSyllabus) ? examSyllabus : (examSyllabus ? [examSyllabus] : []),
@@ -1975,6 +2150,29 @@ export async function updateExamLevel(req, res) {
     if (updates.totalMarks !== undefined) updates.totalMarks = Number(updates.totalMarks);
     if (updates.passingPercentage !== undefined) updates.passingPercentage = Number(updates.passingPercentage);
     if (updates.allowedAttempts !== undefined) updates.allowedAttempts = Number(updates.allowedAttempts);
+    if (updates.easyPercentage !== undefined) updates.easyPercentage = Number(updates.easyPercentage);
+    if (updates.intermediatePercentage !== undefined) updates.intermediatePercentage = Number(updates.intermediatePercentage);
+    if (updates.hardPercentage !== undefined) updates.hardPercentage = Number(updates.hardPercentage);
+    if (updates.negativeMarkingEnabled !== undefined) updates.negativeMarkingEnabled = Boolean(updates.negativeMarkingEnabled);
+    if (updates.negativeMarkingValue !== undefined) updates.negativeMarkingValue = Number(updates.negativeMarkingValue);
+    if (updates.taxPercentage !== undefined) updates.taxPercentage = Number(updates.taxPercentage);
+
+    if (
+      updates.easyPercentage !== undefined ||
+      updates.intermediatePercentage !== undefined ||
+      updates.hardPercentage !== undefined
+    ) {
+      const sum =
+        (updates.easyPercentage ?? existing.easyPercentage ?? 30) +
+        (updates.intermediatePercentage ?? existing.intermediatePercentage ?? 50) +
+        (updates.hardPercentage ?? existing.hardPercentage ?? 20);
+      if (sum !== 100) {
+        return res.status(400).json({
+          success: false,
+          message: `Difficulty percentages must total 100% (currently ${sum}%).`,
+        });
+      }
+    }
 
     const updated = db.updateDoc('examLevels', existing.id, updates);
 
