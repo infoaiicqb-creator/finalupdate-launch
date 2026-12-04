@@ -103,20 +103,10 @@ export const CandidateCertifications: React.FC = () => {
       }
 
       if (statusRes.success) {
-        setEnrolledCertIds((prev) => {
-          const fromStorage = (() => {
-            try {
-              const raw = localStorage.getItem('aicqb_enrolled_cert_ids');
-              return raw ? JSON.parse(raw) : [];
-            } catch (_) { return []; }
-          })();
-          const merged = Array.from(new Set([...(statusRes.enrolledCertIds || []), ...prev, ...fromStorage]));
-          try {
-            localStorage.setItem('aicqb_enrolled_cert_ids', JSON.stringify(merged));
-          } catch (_) { }
-          return merged;
-        });
-        setCompletedCertIds(statusRes.completedCertIds || []);
+        const freshCompleted = statusRes.completedCertIds || [];
+        const freshEnrolled = (statusRes.enrolledCertIds || []).filter((id: string) => !freshCompleted.includes(id));
+        setEnrolledCertIds(freshEnrolled);
+        setCompletedCertIds(freshCompleted);
         if (Array.isArray(statusRes.enrollments)) {
           setCandidateEnrollments(statusRes.enrollments);
           try {
@@ -124,8 +114,8 @@ export const CandidateCertifications: React.FC = () => {
           } catch (_) { }
         }
         try {
-          localStorage.setItem('aicqb_enrolled_cert_ids', JSON.stringify(statusRes.enrolledCertIds || []));
-          localStorage.setItem('aicqb_completed_cert_ids', JSON.stringify(statusRes.completedCertIds || []));
+          localStorage.setItem('aicqb_enrolled_cert_ids', JSON.stringify(freshEnrolled));
+          localStorage.setItem('aicqb_completed_cert_ids', JSON.stringify(freshCompleted));
         } catch (_) { }
         if (Array.isArray(statusRes.certificates)) {
           setCandidateCertificates(statusRes.certificates);
@@ -547,9 +537,9 @@ export const CandidateCertifications: React.FC = () => {
                         ({cert.code})
                       </span>
                       {completed && (
-                        <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                          <span>Certified ✓</span>
+                        <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white shadow-2xs">
+                          <CheckCircle2 className="w-3 h-3 text-white" />
+                          <span>Done • Exam Completed</span>
                         </span>
                       )}
                     </div>

@@ -36,7 +36,7 @@ export const CandidateExams: React.FC = () => {
   const candidateName = user?.fullName || candidate?.fullName || 'Candidate';
   const candidateId = user?.candidateId || candidate?.candidateId || (user?.id ? `AICQB-${user.id.slice(0, 6).toUpperCase()}` : '');
 
-  const [activeTab, setActiveTab] = useState<'upcoming' | 'completed' | 'all'>('upcoming');
+  const [activeTab, setActiveTab] = useState<'upcoming' | 'completed' | 'all'>('all');
   const [upcoming, setUpcoming] = useState<any[]>(() => {
     try {
       const raw = localStorage.getItem('aicqb_my_upcoming') || localStorage.getItem('aicqb_my_schedules');
@@ -110,31 +110,12 @@ export const CandidateExams: React.FC = () => {
           ? res.completed.filter((item: any) => !item.isMock && !item.isSeed && item.id !== 'mock_schedule')
           : [];
 
-        // Seamlessly merge with any instant locally scheduled exam
-        const localUpcoming = (() => {
-          try {
-            const raw = localStorage.getItem('aicqb_my_upcoming') || localStorage.getItem('aicqb_my_schedules');
-            return raw ? JSON.parse(raw) : [];
-          } catch (_) { return []; }
-        })();
-
-        const mergedUpcoming = [...cleanUpcoming];
-        localUpcoming.forEach((lu: any) => {
-          const alreadyIn = mergedUpcoming.some(
-            (u) => (lu.certificationId && u.certificationId === lu.certificationId) ||
-              (lu.certificationCode && u.certificationCode === lu.certificationCode) ||
-              (lu.id && u.id === lu.id)
-          );
-          if (!alreadyIn) {
-            mergedUpcoming.push(lu);
-          }
-        });
-
-        setUpcoming(mergedUpcoming);
+        // Trust server truth directly so completed exams are NEVER re-injected from stale localStorage
+        setUpcoming(cleanUpcoming);
         setCompleted(cleanCompleted);
         try {
-          localStorage.setItem('aicqb_my_upcoming', JSON.stringify(mergedUpcoming));
-          localStorage.setItem('aicqb_my_schedules', JSON.stringify(mergedUpcoming));
+          localStorage.setItem('aicqb_my_upcoming', JSON.stringify(cleanUpcoming));
+          localStorage.setItem('aicqb_my_schedules', JSON.stringify(cleanUpcoming));
           localStorage.setItem('aicqb_my_completed', JSON.stringify(cleanCompleted));
         } catch (_) { }
       } else {
@@ -164,22 +145,22 @@ export const CandidateExams: React.FC = () => {
   };
 
   // Candidate's live upcoming and completed exams:
-  // Rule: If any test fails, do NOT add to Completed Exams section; keep in Upcoming Exams.
+  const normCode = (val?: string) => (val || '').replace(/®/g, '').trim().toLowerCase();
+  const displayCompleted = completed.filter(
+    (c) => c.passed === true || c.completed === true || c.examStatus === 'COMPLETED'
+  );
   const displayUpcoming = upcoming.filter((u) => {
-    // Only exclude from upcoming if already completed and passed in completed list
-    const isCompletedAndPassed = completed.some(
-      (c) =>
-        (c.certificationId && c.certificationId === u.certificationId) ||
-        (c.certificationCode && c.certificationCode === u.certificationCode)
-    );
+    const uCode = normCode(u.certificationCode);
+    const isCompletedAndPassed =
+      u.status === 'completed' ||
+      u.passed === true ||
+      displayCompleted.some(
+        (c) =>
+          (c.certificationId && u.certificationId && c.certificationId === u.certificationId) ||
+          (uCode && normCode(c.certificationCode) === uCode)
+      );
     return !isCompletedAndPassed;
   });
-  const displayCompleted = completed.filter(
-    (c) =>
-      c.passed === true &&
-      ((c.percentage !== undefined && c.percentage >= 70) ||
-        (c.score !== undefined && c.score >= 70))
-  );
 
   return (
     <div className="w-full space-y-4 sm:space-y-6 overflow-y-auto">
@@ -362,6 +343,12 @@ export const CandidateExams: React.FC = () => {
                     </div>
                     <div className="space-y-1.5 sm:space-y-2 flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        {isCompPassed && (
+                          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 font-extrabold text-[10px] rounded-full bg-emerald-600 text-white shadow-2xs">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Done • Completed</span>
+                          </span>
+                        )}
                         {renderLevelBadge(comp.level || comp.examLevel || comp.certificationLevel || comp.credentialLevel)}
                         <span
                           className={`px-2.5 py-0.5 font-bold text-[10px] rounded-full border ${isCompPassed

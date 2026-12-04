@@ -258,17 +258,48 @@ export async function getCandidateCertificationStatus(req, res) {
       fullName: req.user?.fullName,
     });
 
-    const schedules = db.find('examSchedules', s =>
-      ((uid && s.candidateUid === uid) ||
+    const allCandidateSchedules = db.find('examSchedules', s =>
+      (uid && s.candidateUid === uid) ||
       (email && s.candidateEmail?.toLowerCase() === email) ||
-      (candidateId && (s.candidateId === candidateId || s.candidate_id === candidateId))) &&
-      (s.status === 'scheduled' || s.status === 'in-progress')
+      (candidateId && (s.candidateId === candidateId || s.candidate_id === candidateId))
+    );
+
+    const passedResults = db.find('results', r =>
+      ((uid && r.candidateUid === uid) ||
+       (candidateId && (r.candidateId === candidateId || r.candidate_id === candidateId)) ||
+       (email && r.candidateEmail && r.candidateEmail.toLowerCase() === email)) &&
+      r.passed === true
+    );
+    const passedSchedules = allCandidateSchedules.filter(s =>
+      s.passed === true || (s.status === 'completed' && s.certificateNo)
+    );
+
+    const normVal = (v) => (v || '').replace(/®/g, '').trim().toLowerCase();
+    const isAlreadyCompletedCert = (cId, cCode) => {
+      const nCode = normVal(cCode);
+      return (
+        certificates.some(c => (cId && c.certificationId === cId) || (nCode && normVal(c.certificationCode) === nCode)) ||
+        passedResults.some(r => (cId && r.certificationId === cId) || (nCode && normVal(r.certificationCode) === nCode)) ||
+        passedSchedules.some(s => (cId && s.certificationId === cId) || (nCode && normVal(s.certificationCode) === nCode))
+      );
+    };
+
+    const schedules = allCandidateSchedules.filter(s =>
+      (s.status === 'scheduled' || s.status === 'in-progress') &&
+      !isAlreadyCompletedCert(s.certificationId, s.certificationCode)
     );
 
     for (const enr of enrollments) {
-      const alreadyScheduled = schedules.some(
+      // NEVER auto-schedule an enrollment whose exam is already completed / passed
+      const isEnrCompleted =
+        String(enr.status || '').toLowerCase() === 'completed' ||
+        String(enr.examStatus || '').toUpperCase() === 'PASSED' ||
+        isAlreadyCompletedCert(enr.certificationId, enr.certificationCode);
+      if (isEnrCompleted) continue;
+
+      const alreadyScheduled = allCandidateSchedules.some(
         s => (enr.certificationId && s.certificationId === enr.certificationId) ||
-             (enr.certificationCode && s.certificationCode === enr.certificationCode) ||
+             (enr.certificationCode && normVal(s.certificationCode) === normVal(enr.certificationCode)) ||
              (enr.certificationId && s.examId === `exam_${enr.certificationId}`)
       );
 
@@ -315,27 +346,15 @@ export async function getCandidateCertificationStatus(req, res) {
 
         db.addDoc('examSchedules', autoSchedule);
         schedules.push(autoSchedule);
+        allCandidateSchedules.push(autoSchedule);
       }
     }
-
-    const passedResults = db.find('results', r =>
-      ((uid && r.candidateUid === uid) ||
-       (candidateId && (r.candidateId === candidateId || r.candidate_id === candidateId)) ||
-       (email && r.candidateEmail && r.candidateEmail.toLowerCase() === email)) &&
-      r.passed
-    );
-    const passedSchedules = db.find('examSchedules', s =>
-      ((uid && s.candidateUid === uid) ||
-       (candidateId && (s.candidateId === candidateId || s.candidate_id === candidateId)) ||
-       (email && s.candidateEmail && s.candidateEmail.toLowerCase() === email)) &&
-      (s.passed || (s.status === 'completed' && s.certificateNo))
-    );
 
     const completedCertIds = Array.from(new Set([
       ...certificates.map(c => c.certificationId),
       ...certificates.map(c => c.certificationCode),
-      ...enrollments.filter(e => e.status === 'completed').map(e => e.certificationId),
-      ...enrollments.filter(e => e.status === 'completed').map(e => e.certificationCode),
+      ...enrollments.filter(e => String(e.status || '').toLowerCase() === 'completed' || String(e.examStatus || '').toUpperCase() === 'PASSED').map(e => e.certificationId),
+      ...enrollments.filter(e => String(e.status || '').toLowerCase() === 'completed' || String(e.examStatus || '').toUpperCase() === 'PASSED').map(e => e.certificationCode),
       ...passedResults.map(r => r.certificationId),
       ...passedResults.map(r => r.certificationCode),
       ...passedSchedules.map(s => s.certificationId),

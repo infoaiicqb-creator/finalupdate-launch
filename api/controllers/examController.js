@@ -14,6 +14,7 @@ export async function getExams(req, res) {
 export async function getCandidateSchedules(req, res) {
   try {
     const norm = (str) => (str || '').toString().trim().toLowerCase();
+    const normCode = (val) => (val || '').toString().replace(/®/g, '').trim().toLowerCase();
     const cleanCandId = (id) => norm(id).replace(/[^a-z0-9]/g, '');
 
     const userUid = norm(req.user.uid);
@@ -143,8 +144,6 @@ export async function getCandidateSchedules(req, res) {
     const validEnrollmentStatuses = ['enrolled', 'in-progress', 'PAID', 'paid', 'active', 'success', 'confirmed'];
     const activeEnrollments = enrollments.filter(e => !e.status || validEnrollmentStatuses.includes(e.status));
 
-    const normCode = (val) => (val || '').replace(/®/g, '').trim().toLowerCase();
-
     // 3. For any course enrollment without an exam schedule, automatically add it to My Exams!
     for (const enr of activeEnrollments) {
       const enrCertId = enr.certificationId || enr.certification_id;
@@ -220,92 +219,141 @@ export async function getCandidateSchedules(req, res) {
     const certificates = db.find('certificates', c => isMatch(c));
 
     // RULES IMPLEMENTATION:
-    // Rule 1: "Without exam do not show score report" -> A result/score report can ONLY be shown if the candidate ACTUALLY took the exam (completed attempt exists).
-    // Rule 2: Minimum 70% passing criteria -> Score >= 70 is Passed.
-    // Rule 3: "If any test fail do not add in completed Exam section, keep in upcoming exam only" -> Failed results (< 70) are NEVER shown in completedList.
+    // Rule 1: Only exams actually taken (completed attempt / passed schedule / issued certificate) appear in Completed.
+    // Rule 2: Respect each exam's dynamic passing threshold (`passed === true`).
+    // Rule 3: Deduplicate completed exams by certification and NEVER show a completed/passed exam in Upcoming Exams.
     const verifiedPassedResults = results.filter(r => {
       const hasTakenExam =
         (r.attemptId && completedAttemptIds.has(r.attemptId)) ||
         (r.certificationId && completedAttemptCertIds.has(r.certificationId)) ||
-        (r.certificationCode && completedAttemptCertCodes.has(r.certificationCode));
+        (r.certificationCode && completedAttemptCertCodes.has(normCode(r.certificationCode)));
 
       if (!hasTakenExam) return false;
-
-      const isPassed =
-        r.passed === true &&
-        ((r.percentage !== undefined && r.percentage >= 70) || (r.score !== undefined && r.score >= 70));
-
-      return isPassed;
+      const threshold = Number(r.passingThreshold || 70);
+      return (
+        r.passed === true ||
+        (r.percentage !== undefined && Number(r.percentage) >= threshold)
+      );
     });
 
-    const completedList = verifiedPassedResults.map(r => {
-      const matchedCert = certificates.find(c => c.certificationId === r.certificationId || c.certificationCode === r.certificationCode);
-      return {
+    const completedList = [];
+    const pushCompletedUnique = (item) => {
+      const itemNormCode = normCode(item.certificationCode);
+      const exists = completedList.some(c =>
+        (item.certificationId && c.certificationId === item.certificationId) ||
+        (itemNormCode && normCode(c.certificationCode) === itemNormCode)
+      );
+      if (!exists) completedList.push(item);
+    };
+
+    verifiedPassedResults.forEach(r => {
+      const matchedCert = certificates.find(c => c.certificationId === r.certificationId || normCode(c.certificationCode) === normCode(r.certificationCode));
+      const matchedSchedule = schedules.find(s => s.certificationId === r.certificationId || normCode(s.certificationCode) === normCode(r.certificationCode));
+      const lvl = r.certificationLevel || r.examLevel || matchedCert?.credentialLevel || matchedSchedule?.certificationLevel || matchedSchedule?.level || 'Professional Level';
+      const threshold = Number(r.passingThreshold || 70);
+      pushCompletedUnique({
         id: `comp_${r.id}`,
         examName: r.certificationName,
         certificationCode: r.certificationCode,
         certificationId: r.certificationId,
-        scheduledDate: r.publishedAt ? r.publishedAt.split('T')[0] : '2026-10-10',
+        level: lvl,
+        examLevel: lvl,
+        certificationLevel: lvl,
+        scheduledDate: r.publishedAt ? r.publishedAt.split('T')[0] : new Date().toISOString().split('T')[0],
         scheduledDateFormatted: r.publishedAt
           ? new Date(r.publishedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-          : '10 Oct 2026',
-        duration: '90 Mins',
+          : new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        duration: `${matchedSchedule?.durationMinutes || 90} Mins`,
         score: r.score,
+        maxScore: r.maxScore,
         percentage: r.percentage,
-        passingCriteria: 70,
-        status: `Passed (${r.percentage}%)`,
+        passingCriteria: threshold,
+        status: `Done • Completed (${r.percentage}%)`,
+        examStatus: 'COMPLETED',
+        completed: true,
         passed: true,
-        certificateNo: matchedCert?.certificateNo,
-      };
+        certificateNo: matchedCert?.certificateNo || r.certificateNo,
+      });
     });
 
     // Also include any schedules that are completed and passed into completedList
     schedules.forEach(s => {
-      const isPassedSchedule = s.passed === true || (s.status === 'completed' && ((s.percentage !== undefined && s.percentage >= 70) || (s.score !== undefined && s.score >= 70)));
+      const threshold = Number(s.passingThreshold || 70);
+      const isPassedSchedule = s.passed === true || (s.status === 'completed' && ((s.percentage !== undefined && Number(s.percentage) >= threshold) || (s.score !== undefined && Number(s.score) >= threshold)));
       if (isPassedSchedule) {
         const normSCode = normCode(s.certificationCode);
-        const alreadyInCompleted = completedList.some(c =>
+        const matchedCert = certificates.find(c =>
           c.certificationId === s.certificationId ||
-          (c.certificationCode && normCode(c.certificationCode) === normSCode)
+          (c.certificationCode && normCode(c.certificationCode) === normSCode) ||
+          (c.certificationName && normCode(c.certificationName) === normCode(s.certificationName))
         );
-        if (!alreadyInCompleted) {
-          const matchedCert = certificates.find(c =>
-            c.certificationId === s.certificationId ||
-            (c.certificationCode && normCode(c.certificationCode) === normSCode) ||
-            (c.certificationName && normCode(c.certificationName) === normCode(s.certificationName))
-          );
-          completedList.push({
-            id: `comp_${s.id}`,
-            examName: s.examName || s.certificationName,
-            certificationCode: s.certificationCode,
-            certificationId: s.certificationId,
-            scheduledDate: s.scheduledDate || '2026-12-02',
-            scheduledDateFormatted: s.scheduledDateFormatted || '02 Dec 2026',
-            duration: `${s.durationMinutes || 90} Mins`,
-            score: s.score || s.percentage || 85,
-            percentage: s.percentage || s.score || 85,
-            passingCriteria: 70,
-            status: `Passed (${s.percentage || 85}%)`,
-            passed: true,
-            certificateNo: s.certificateNo || matchedCert?.certificateNo,
-          });
-        }
+        const lvl = s.certificationLevel || s.level || s.examLevel || matchedCert?.credentialLevel || 'Professional Level';
+        pushCompletedUnique({
+          id: `comp_${s.id}`,
+          examName: s.examName || s.certificationName,
+          certificationCode: s.certificationCode,
+          certificationId: s.certificationId,
+          level: lvl,
+          examLevel: lvl,
+          certificationLevel: lvl,
+          scheduledDate: s.scheduledDate || new Date().toISOString().split('T')[0],
+          scheduledDateFormatted: s.scheduledDateFormatted || new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+          duration: `${s.durationMinutes || 90} Mins`,
+          score: s.score ?? s.percentage ?? 100,
+          percentage: s.percentage ?? s.score ?? 100,
+          passingCriteria: threshold,
+          status: `Done • Completed (${s.percentage ?? s.score ?? 100}%)`,
+          examStatus: 'COMPLETED',
+          completed: true,
+          passed: true,
+          certificateNo: s.certificateNo || matchedCert?.certificateNo,
+        });
       }
+    });
+
+    // Also include any issued certificates that might not have matched above
+    certificates.forEach(cert => {
+      const lvl = cert.credentialLevel || cert.certificationLevel || 'Professional Level';
+      pushCompletedUnique({
+        id: `comp_${cert.id || cert.certificateNo}`,
+        examName: cert.certificationName,
+        certificationCode: cert.certificationCode,
+        certificationId: cert.certificationId,
+        level: lvl,
+        examLevel: lvl,
+        certificationLevel: lvl,
+        scheduledDate: cert.issueDate || new Date().toISOString().split('T')[0],
+        scheduledDateFormatted: cert.issueDateFormatted || new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        duration: '90 Mins',
+        score: cert.score ?? 100,
+        percentage: cert.score ?? 100,
+        passingCriteria: 70,
+        status: `Done • Completed (${cert.score ?? 100}%)`,
+        examStatus: 'COMPLETED',
+        completed: true,
+        passed: true,
+        certificateNo: cert.certificateNo,
+      });
     });
 
     const passedCertIds = new Set(completedList.map(c => c.certificationId).filter(Boolean));
     const passedCertCodes = new Set(completedList.map(c => normCode(c.certificationCode)).filter(Boolean));
 
-    // STRICT RULE: If any test is enrolled and not passed, it MUST remain in Upcoming Exams!
+    // STRICT RULE: Completed / passed exams NEVER stay in Upcoming Exams. Deduplicate remaining upcoming schedules by cert.
+    const seenUpcomingKeys = new Set();
     const pendingUpcoming = schedules.filter(s => {
       const normSCode = normCode(s.certificationCode);
       const isPassed = s.passed === true ||
-        (s.percentage !== undefined && s.percentage >= 70) ||
-        (s.score !== undefined && s.score >= 70) ||
+        s.status === 'completed' ||
         (s.certificationId && passedCertIds.has(s.certificationId)) ||
         (normSCode && passedCertCodes.has(normSCode));
 
-      return !isPassed;
+      if (isPassed) return false;
+
+      const dedupKey = s.certificationId || normSCode || s.id;
+      if (seenUpcomingKeys.has(dedupKey)) return false;
+      seenUpcomingKeys.add(dedupKey);
+      return true;
     }).map(s => {
       const normSCode = normCode(s.certificationCode);
       const certAttempts = attempts.filter(a =>
@@ -795,99 +843,122 @@ export async function startExam(req, res) {
       ];
     }
 
-    // 1. RANDOMIZE QUESTION ORDER FOR THIS CANDIDATE (Fisher-Yates Shuffle)
-    const randomizedQuestions = shuffleArray(questions);
-
-    // 2. RANDOMIZE ANSWER OPTIONS (A, B, C, D) FOR EACH QUESTION
-    const questionMap = {};
-    const sanitizedQuestions = randomizedQuestions.map((q, idx) => {
-      const rawOptions = Array.isArray(q.options) && q.options.length > 0 ? q.options : ['True', 'False'];
-      const rawCorrectIndex =
-        typeof q.correctAnswer === 'number'
-          ? q.correctAnswer
-          : typeof q.correctOptionIndex === 'number'
-            ? q.correctOptionIndex
-            : 0;
-
-      // Pair each option with whether it's the correct answer
-      const indexedOptions = rawOptions.map((opt, i) => ({
-        text: opt,
-        isCorrect: i === rawCorrectIndex,
-      }));
-
-      // Shuffle options randomly so option positions vary per exam
-      const shuffledOptions = shuffleArray(indexedOptions);
-      const newCorrectIndex = shuffledOptions.findIndex(o => o.isCorrect);
-
-      questionMap[q.id] = {
-        correctOptionIndex: newCorrectIndex >= 0 ? newCorrectIndex : 0,
-        originalCorrectAnswer: rawCorrectIndex,
-        points: q.points || 10,
-        questionType: q.questionType || (q.sampleCode ? 'coding' : 'mcq'),
-      };
-
-      return {
-        id: q.id,
-        number: idx + 1,
-        type: q.questionType || (q.sampleCode ? 'coding' : 'mcq'),
-        question: q.question,
-        options: shuffledOptions.map(o => o.text),
-        sampleCode: q.sampleCode || '',
-        language: q.language || 'javascript',
-        points: q.points || 10,
-        difficulty: q.difficulty || 'Intermediate',
-      };
-    });
-
     // Check if there is already an unsubmitted in-progress attempt for this candidate and schedule
-    let attempt = db.findOne('examAttempts', a =>
+    // Reuse its saved sanitizedQuestions + questionMap verbatim so concurrent/StrictMode calls
+    // NEVER re-shuffle options and cause an answer-key mismatch on submit.
+    let attempt = db.find('examAttempts', a =>
       (a.scheduleId === schedule.id || a.scheduleId === schedule.scheduleId) &&
       (a.candidateUid === uid || a.candidateId === schedule.candidateId) &&
-      a.status === 'in-progress' &&
-      (!a.answers || Object.keys(a.answers).length === 0)
-    );
+      a.status === 'in-progress'
+    ).slice(-1)[0];
 
+    let sanitizedQuestions;
+    let questionMap;
     let attemptId;
-    if (attempt) {
+
+    const canReuseAttempt =
+      attempt &&
+      Array.isArray(attempt.sanitizedQuestions) &&
+      attempt.sanitizedQuestions.length > 0 &&
+      attempt.questionMap &&
+      Object.keys(attempt.questionMap).length === attempt.sanitizedQuestions.length &&
+      (!attempt.examLevel || attempt.examLevel === targetExamLevelCode);
+
+    if (canReuseAttempt) {
       attemptId = attempt.id || attempt.attemptId;
-      attempt.questionMap = questionMap;
-      attempt.questionOrder = sanitizedQuestions.map(q => q.id);
-      attempt.passingPercentage = passingPercentage;
-      attempt.negativeMarkingEnabled = negativeMarkingEnabled;
-      attempt.negativeMarkingValue = negativeMarkingValue;
-      attempt.levelName = targetLevel;
-      attempt.examLevel = targetExamLevelCode;
-      db.updateDoc('examAttempts', attempt.id, attempt);
+      // Always strip any legacy answer keys before returning questions to the client
+      sanitizedQuestions = attempt.sanitizedQuestions.map(({ correctOptionIndex, explanation, ...safeQ }) => safeQ);
+      questionMap = attempt.questionMap;
     } else {
-      attemptId = `att_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
-      attempt = {
-        id: attemptId,
-        attemptId,
-        registrationId: reg?.registrationId || schedule.registrationId,
-        scheduleId: schedule.id,
-        candidateUid: uid,
-        candidateId: schedule.candidateId,
-        candidateName: schedule.candidateName,
-        certificationId: schedule.certificationId,
-        certificationName: schedule.certificationName,
-        certificationCode: schedule.certificationCode,
-        levelId: reg?.levelId || levelConfig?.levelId || null,
-        levelName: targetLevel,
-        examLevel: targetExamLevelCode,
-        attemptNumber: completedAttemptsForCert.length + 1,
-        startTime: new Date().toISOString(),
-        durationMinutes,
-        passingPercentage,
-        negativeMarkingEnabled,
-        negativeMarkingValue,
-        totalQuestions: sanitizedQuestions.length,
-        totalMarks: totalMarks || (sanitizedQuestions.length * 2),
-        status: 'in-progress',
-        answers: {},
-        questionMap,
-        questionOrder: sanitizedQuestions.map(q => q.id),
-      };
-      db.addDoc('examAttempts', attempt);
+      // 1. RANDOMIZE QUESTION ORDER FOR THIS CANDIDATE (Fisher-Yates Shuffle)
+      const randomizedQuestions = shuffleArray(questions);
+
+      // 2. RANDOMIZE ANSWER OPTIONS (A, B, C, D) FOR EACH QUESTION
+      questionMap = {};
+      sanitizedQuestions = randomizedQuestions.map((q, idx) => {
+        const rawOptions = Array.isArray(q.options) && q.options.length > 0 ? q.options : ['True', 'False'];
+        const rawCorrectIndex =
+          typeof q.correctAnswer === 'number'
+            ? q.correctAnswer
+            : typeof q.correctOptionIndex === 'number'
+              ? q.correctOptionIndex
+              : 0;
+
+        // Pair each option with whether it's the correct answer
+        const indexedOptions = rawOptions.map((opt, i) => ({
+          text: opt,
+          isCorrect: i === rawCorrectIndex,
+        }));
+
+        // Shuffle options randomly so option positions vary per exam
+        const shuffledOptions = shuffleArray(indexedOptions);
+        const newCorrectIndex = shuffledOptions.findIndex(o => o.isCorrect);
+
+        questionMap[q.id] = {
+          correctOptionIndex: newCorrectIndex >= 0 ? newCorrectIndex : 0,
+          originalCorrectAnswer: rawCorrectIndex,
+          points: q.points || 10,
+          questionType: q.questionType || (q.sampleCode ? 'coding' : 'mcq'),
+        };
+
+        return {
+          id: q.id,
+          number: idx + 1,
+          type: q.questionType || (q.sampleCode ? 'coding' : 'mcq'),
+          question: q.question,
+          options: shuffledOptions.map(o => o.text),
+          sampleCode: q.sampleCode || '',
+          language: q.language || 'javascript',
+          points: q.points || 10,
+          difficulty: q.difficulty || 'Intermediate',
+        };
+      });
+
+      if (attempt && (!attempt.answers || Object.keys(attempt.answers).length === 0)) {
+        attemptId = attempt.id || attempt.attemptId;
+        attempt.questionMap = questionMap;
+        attempt.sanitizedQuestions = sanitizedQuestions;
+        attempt.questionOrder = sanitizedQuestions.map(q => q.id);
+        attempt.passingPercentage = passingPercentage;
+        attempt.allowedAttempts = allowedAttempts;
+        attempt.negativeMarkingEnabled = negativeMarkingEnabled;
+        attempt.negativeMarkingValue = negativeMarkingValue;
+        attempt.levelName = targetLevel;
+        attempt.examLevel = targetExamLevelCode;
+        db.updateDoc('examAttempts', attempt.id, attempt);
+      } else {
+        attemptId = `att_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+        attempt = {
+          id: attemptId,
+          attemptId,
+          registrationId: reg?.registrationId || schedule.registrationId,
+          scheduleId: schedule.id,
+          candidateUid: uid,
+          candidateId: schedule.candidateId,
+          candidateName: schedule.candidateName,
+          certificationId: schedule.certificationId,
+          certificationName: schedule.certificationName,
+          certificationCode: schedule.certificationCode,
+          levelId: reg?.levelId || levelConfig?.levelId || null,
+          levelName: targetLevel,
+          examLevel: targetExamLevelCode,
+          attemptNumber: completedAttemptsForCert.length + 1,
+          allowedAttempts,
+          startTime: new Date().toISOString(),
+          durationMinutes,
+          passingPercentage,
+          negativeMarkingEnabled,
+          negativeMarkingValue,
+          totalQuestions: sanitizedQuestions.length,
+          totalMarks: totalMarks || (sanitizedQuestions.length * 2),
+          status: 'in-progress',
+          answers: {},
+          questionMap,
+          sanitizedQuestions,
+          questionOrder: sanitizedQuestions.map(q => q.id),
+        };
+        db.addDoc('examAttempts', attempt);
+      }
     }
 
     // Mark enrollment examStatus as IN_PROGRESS
@@ -936,16 +1007,29 @@ export async function startExam(req, res) {
   }
 }
 
+function findAttemptByIdOrSchedule(attemptId, scheduleId) {
+  // 1. Always prioritize exact attemptId match so older attempts for the same schedule are never mismatched
+  if (attemptId) {
+    const exact = db.findOne('examAttempts', a => a.id === attemptId || a.attemptId === attemptId);
+    if (exact) return exact;
+  }
+  // 2. Fallback to the latest in-progress attempt for this schedule
+  if (scheduleId) {
+    const bySchedule = db.find('examAttempts', a => a.scheduleId === scheduleId || a.schedule_id === scheduleId);
+    const activeInProgress = bySchedule.filter(a => a.status === 'in-progress');
+    if (activeInProgress.length > 0) return activeInProgress[activeInProgress.length - 1];
+    if (bySchedule.length > 0) return bySchedule[bySchedule.length - 1];
+  }
+  return null;
+}
+
 export async function submitExam(req, res) {
   try {
     const { attemptId, answers = {}, scheduleId } = req.body;
     const uid = req.user?.uid || 'guest_user';
     const candidateId = req.user?.candidateId;
 
-    let attempt = db.findOne('examAttempts', a =>
-      (attemptId && (a.id === attemptId || a.attemptId === attemptId)) ||
-      (scheduleId && (a.scheduleId === scheduleId || a.schedule_id === scheduleId))
-    );
+    let attempt = findAttemptByIdOrSchedule(attemptId, scheduleId);
 
     // If attempt not found or initialized client-side, dynamically auto-create or link from schedule
     if (!attempt) {
@@ -983,24 +1067,47 @@ export async function submitExam(req, res) {
     // Evaluate against randomized question and answer mapping with optional negative marking
     let totalScore = 0;
     let maxScore = 0;
+    let totalQuestionsCount = 0;
+    let answeredCount = 0;
+    let correctCount = 0;
+    let wrongCount = 0;
+    let unansweredCount = 0;
+    let negativePenaltyDeducted = 0;
     const negEnabled = Boolean(attempt.negativeMarkingEnabled);
     const negPenalty = Number(attempt.negativeMarkingValue || 0);
 
     if (attempt.questionMap && Object.keys(attempt.questionMap).length > 0) {
-      Object.entries(attempt.questionMap).forEach(([qId, meta]) => {
-        const qPoints = meta.points || 10;
+      const entries = Object.entries(attempt.questionMap);
+      totalQuestionsCount = entries.length;
+      entries.forEach(([qId, meta]) => {
+        const qPoints = Number(meta.points) || 2;
         maxScore += qPoints;
         const candidateAns = safeAnswers[qId];
+        const hasAnswer = candidateAns !== undefined && candidateAns !== null && String(candidateAns).trim() !== '';
 
-        if (meta.questionType === 'mcq') {
-          if (candidateAns === meta.correctOptionIndex) {
+        if (!hasAnswer) {
+          unansweredCount += 1;
+          return;
+        }
+        answeredCount += 1;
+
+        if ((meta.questionType || 'mcq').toLowerCase() === 'mcq') {
+          if (Number(candidateAns) === Number(meta.correctOptionIndex)) {
             totalScore += qPoints;
-          } else if (negEnabled && negPenalty > 0 && candidateAns !== undefined && candidateAns !== null && candidateAns !== '') {
-            totalScore -= negPenalty;
+            correctCount += 1;
+          } else {
+            wrongCount += 1;
+            if (negEnabled && negPenalty > 0) {
+              totalScore -= negPenalty;
+              negativePenaltyDeducted += negPenalty;
+            }
           }
-        } else if (meta.questionType === 'coding') {
-          if (candidateAns && String(candidateAns).trim().length > 30) {
+        } else if ((meta.questionType || '').toLowerCase() === 'coding') {
+          if (String(candidateAns).trim().length > 30) {
             totalScore += qPoints;
+            correctCount += 1;
+          } else {
+            wrongCount += 1;
           }
         }
       });
@@ -1008,38 +1115,71 @@ export async function submitExam(req, res) {
       // Fallback: evaluate against static questions collection
       const questions = db.find('questions', q => q.certificationId === attempt.certificationId || q.certificationCode === attempt.certificationCode);
       if (questions.length > 0) {
+        totalQuestionsCount = questions.length;
         questions.forEach(q => {
-          const qPoints = q.points || 10;
+          const qPoints = Number(q.points) || 2;
           maxScore += qPoints;
           const candidateAns = safeAnswers[q.id];
-          if (q.questionType === 'mcq') {
-            if (candidateAns === q.correctAnswer) {
+          const hasAnswer = candidateAns !== undefined && candidateAns !== null && String(candidateAns).trim() !== '';
+          if (!hasAnswer) {
+            unansweredCount += 1;
+            return;
+          }
+          answeredCount += 1;
+          if ((q.questionType || 'mcq').toLowerCase() === 'mcq') {
+            if (Number(candidateAns) === Number(q.correctAnswer ?? q.correctOptionIndex)) {
               totalScore += qPoints;
-            } else if (negEnabled && negPenalty > 0 && candidateAns !== undefined && candidateAns !== null && candidateAns !== '') {
-              totalScore -= negPenalty;
+              correctCount += 1;
+            } else {
+              wrongCount += 1;
+              if (negEnabled && negPenalty > 0) {
+                totalScore -= negPenalty;
+                negativePenaltyDeducted += negPenalty;
+              }
             }
-          } else if (q.questionType === 'coding' && candidateAns && candidateAns.length > 30) {
-            totalScore += qPoints;
+          } else if ((q.questionType || '').toLowerCase() === 'coding') {
+            if (String(candidateAns).trim().length > 30) {
+              totalScore += qPoints;
+              correctCount += 1;
+            } else {
+              wrongCount += 1;
+            }
           }
         });
-      } else {
-        maxScore = 24;
-        totalScore = 20;
       }
     }
 
     totalScore = Math.max(0, Number(totalScore.toFixed(2)));
-    const effectivePassingPct = Number(attempt.passingPercentage || 70);
-    const percentage = Math.round((totalScore / (maxScore || 1)) * 100);
+    negativePenaltyDeducted = Number(negativePenaltyDeducted.toFixed(2));
+    // Resolve dynamic passing threshold & allowed attempts from saved attempt or level configuration
+    const allLevelsForSubmit = db.getCollection('examLevels') || [];
+    const submitLevelCfg = allLevelsForSubmit.find(
+      l =>
+        (l.certificationId === attempt.certificationId || l.certificationCode === attempt.certificationCode) &&
+        attempt.levelName &&
+        l.levelName?.toLowerCase() === attempt.levelName.toLowerCase()
+    );
+    const effectivePassingPct = Number(attempt.passingPercentage || submitLevelCfg?.passingPercentage || 70);
+    const maxAttemptsAllowed = Number(attempt.allowedAttempts || submitLevelCfg?.allowedAttempts || 3);
+    const percentage = maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0;
     const passed = percentage >= effectivePassingPct;
     const submitTime = new Date().toISOString();
 
     // Update attempt
     db.updateDoc('examAttempts', attempt.id, {
       status: 'completed',
-      answers,
+      submitted: true,
+      answers: safeAnswers,
       score: totalScore,
       maxScore,
+      totalQuestions: totalQuestionsCount,
+      answeredCount,
+      correctCount,
+      wrongCount,
+      unansweredCount,
+      negativePenaltyDeducted,
+      passingPercentage: effectivePassingPct,
+      allowedAttempts: maxAttemptsAllowed,
       percentage,
       passed,
       submitTime,
@@ -1115,21 +1255,35 @@ export async function submitExam(req, res) {
         });
       }
 
-      // Update enrollment to completed
-      const enrollment = db.findOne(
+      // Update ALL matching enrollments for this candidate + certification to completed
+      const normCodeMatch = (v) => (v || '').replace(/®/g, '').trim().toLowerCase();
+      const matchingEnrollments = db.find(
         'enrollments',
-        e => (e.candidateUid === uid || e.candidateId === attempt.candidateId) && e.certificationId === attempt.certificationId
+        e =>
+          (e.candidateUid === uid || e.candidateId === attempt.candidateId || e.candidateId === effectiveCandidateId) &&
+          (e.certificationId === attempt.certificationId ||
+            (attempt.certificationCode && normCodeMatch(e.certificationCode) === normCodeMatch(attempt.certificationCode)))
       );
-      if (enrollment) {
-        db.updateDoc('enrollments', enrollment.id, {
+      matchingEnrollments.forEach((enr) => {
+        db.updateDoc('enrollments', enr.id, {
           status: 'completed',
           examStatus: 'PASSED',
           progressPercentage: 100,
+          completedAt: submitTime,
         });
-      }
+      });
 
-      if (schedule) {
-        db.updateDoc('examSchedules', schedule.id, {
+      // Mark ALL schedules for this candidate + certification as completed so no duplicate stays in Upcoming
+      const matchingSchedules = db.find(
+        'examSchedules',
+        s =>
+          (schedule && s.id === schedule.id) ||
+          ((s.candidateUid === uid || s.candidateId === attempt.candidateId || s.candidateId === effectiveCandidateId) &&
+            (s.certificationId === attempt.certificationId ||
+              (attempt.certificationCode && normCodeMatch(s.certificationCode) === normCodeMatch(attempt.certificationCode))))
+      );
+      matchingSchedules.forEach((sched) => {
+        db.updateDoc('examSchedules', sched.id, {
           candidateUid: uid,
           candidateId: effectiveCandidateId,
           candidateName,
@@ -1141,7 +1295,7 @@ export async function submitExam(req, res) {
           completedAt: submitTime,
           updatedAt: submitTime,
         });
-      }
+      });
     } else {
       // -------------------------------------------------------------------
       // FAILED ATTEMPT: STRICTLY DO NOT GENERATE CERTIFICATE
@@ -1149,18 +1303,19 @@ export async function submitExam(req, res) {
       // -------------------------------------------------------------------
       certificate = null;
 
-      // Check all attempts for this candidate and certification
-      const priorAttempts = db.find(
+      // Check completed attempts for this candidate and certification
+      const completedPriorAttempts = db.find(
         'examAttempts',
-        a => (a.candidateUid === uid || (req.user?.email && a.candidateEmail === req.user.email)) &&
-          (a.certificationId === attempt.certificationId || a.certificationCode === attempt.certificationCode)
+        a =>
+          (a.candidateUid === uid || (req.user?.email && a.candidateEmail === req.user.email)) &&
+          (a.certificationId === attempt.certificationId || a.certificationCode === attempt.certificationCode) &&
+          (a.status === 'completed' || a.submitted === true)
       );
-      const attemptCount = priorAttempts.length; // Includes current attempt
-      const maxAttemptsAllowed = 3;
+      const attemptCount = Math.max(1, completedPriorAttempts.length);
 
       if (attemptCount < maxAttemptsAllowed) {
         retakeGranted = true;
-        const retakeNumber = attemptCount + 1; // 2 or 3
+        const retakeNumber = attemptCount + 1;
         const now = new Date();
         const day = String(now.getDate()).padStart(2, '0');
         const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -1178,20 +1333,20 @@ export async function submitExam(req, res) {
           certificationName: attempt.certificationName,
           certificationCode: attempt.certificationCode,
           examId: attempt.examId || `exam_${attempt.certificationId}`,
-          examName: `${attempt.certificationName} (Retake - Attempt ${retakeNumber} of 3)`,
+          examName: `${attempt.certificationName} (Retake - Attempt ${retakeNumber} of ${maxAttemptsAllowed})`,
           examCode: `${attempt.certificationCode}-EXAM`,
           scheduledDate: now.toISOString().split('T')[0],
           scheduledDateDay: day,
           scheduledDateMonth: monthYear,
           scheduledTime: '10:00 AM – 11:30 AM (IST)',
-          mode: `Online Proctored (Retake Attempt ${retakeNumber} of 3)`,
+          mode: `Online Proctored (Retake Attempt ${retakeNumber} of ${maxAttemptsAllowed})`,
           durationMinutes: attempt.durationMinutes || 90,
           status: 'scheduled',
           isRetake: true,
           retakeAttemptNumber: retakeNumber,
-          totalAttemptsAllowed: 3,
-          attemptsCompleted: Math.min(3, attemptCount),
-          attemptsRemaining: Math.max(0, 3 - attemptCount),
+          totalAttemptsAllowed: maxAttemptsAllowed,
+          attemptsCompleted: Math.min(maxAttemptsAllowed, attemptCount),
+          attemptsRemaining: Math.max(0, maxAttemptsAllowed - attemptCount),
           lastAttemptScore: totalScore,
           lastAttemptPercentage: percentage,
           passed: false,
@@ -1211,10 +1366,10 @@ export async function submitExam(req, res) {
             retakeGranted: true,
             isRetake: true,
             retakeAttemptNumber: retakeNumber,
-            totalAttemptsAllowed: 3,
-            attemptsCompleted: Math.min(3, attemptCount),
-            attemptsRemaining: Math.max(0, 3 - attemptCount),
-            examName: `${attempt.certificationName} (Retake - Attempt ${retakeNumber} of 3)`,
+            totalAttemptsAllowed: maxAttemptsAllowed,
+            attemptsCompleted: Math.min(maxAttemptsAllowed, attemptCount),
+            attemptsRemaining: Math.max(0, maxAttemptsAllowed - attemptCount),
+            examName: `${attempt.certificationName} (Retake - Attempt ${retakeNumber} of ${maxAttemptsAllowed})`,
             scheduledTime: '10:00 AM – 11:30 AM (IST)',
           });
         } else {
@@ -1234,7 +1389,7 @@ export async function submitExam(req, res) {
             status: 'exhausted',
             passed: false,
             retakeGranted: false,
-            totalAttemptsAllowed: 3,
+            totalAttemptsAllowed: maxAttemptsAllowed,
             attemptsCompleted: attemptCount,
             attemptsRemaining: 0,
             nextAttemptEligibility: false,
@@ -1243,36 +1398,63 @@ export async function submitExam(req, res) {
       }
     }
 
-    const calculatedGrade = certificate?.grade || (percentage >= 90 ? 'Grade A+ (Distinction)' : percentage >= 80 ? 'Grade A (Merit)' : percentage >= 70 ? 'Grade B (Pass)' : 'Fail');
+    const calculatedGrade =
+      certificate?.grade ||
+      (!passed
+        ? 'Fail'
+        : percentage >= 90
+          ? 'Grade A+ (Distinction)'
+          : percentage >= 80
+            ? 'Grade A (Merit)'
+            : 'Grade B (Pass)');
+
+    const completedCountAll = Math.max(
+      1,
+      db.find(
+        'examAttempts',
+        a =>
+          (a.candidateUid === uid || (req.user?.email && a.candidateEmail === req.user.email)) &&
+          (a.certificationId === attempt.certificationId || a.certificationCode === attempt.certificationCode) &&
+          (a.status === 'completed' || a.submitted === true)
+      ).length
+    );
 
     logAudit(
       req,
       'EXAM_SUBMISSION',
       'Examination Management',
-      `Exam submitted for ${attempt.certificationName} by ${req.user.email} - Score: ${percentage}% (${passed ? 'PASSED' : retakeGranted ? 'FAILED - RETAKE GRANTED' : 'FAILED - ALL ATTEMPTS EXHAUSTED'}) - ${calculatedGrade}`
+      `Exam submitted for ${attempt.certificationName} (${resolvedCredentialLevel}) by ${req.user.email} - Score: ${percentage}% (${correctCount}/${totalQuestionsCount} correct, pass >= ${effectivePassingPct}%) - ${calculatedGrade}`
     );
 
     return res.json({
       success: true,
       message: passed
-        ? 'Congratulations! You have successfully completed your AIICQB examination.'
+        ? 'Congratulations! You have passed your AIICQB certification examination.'
         : retakeGranted
-          ? 'Your score did not meet the 70% passing threshold. No certificate has been generated. You have been granted a retake attempt to clear this examination.'
-          : 'You have used all 3 examination attempts. Please contact AIICQB support for further assistance.',
+          ? `Your score of ${percentage}% did not meet the ${effectivePassingPct}% passing threshold. You may retake this examination.`
+          : `You have used all ${maxAttemptsAllowed} examination attempts. Please contact AIICQB support for further assistance.`,
       results: {
         score: totalScore,
         maxScore,
         percentage,
+        totalQuestions: totalQuestionsCount,
+        answeredCount,
+        correctCount,
+        wrongCount,
+        unansweredCount,
+        negativeMarkingEnabled: negEnabled,
+        negativePenaltyDeducted,
         grade: calculatedGrade,
         passed,
-        passingThreshold: 70,
+        passingThreshold: effectivePassingPct,
+        certificationLevel: resolvedCredentialLevel,
         candidateName,
-        candidateId,
+        candidateId: effectiveCandidateId,
         certificate: certificate || null,
         retakeGranted,
-        totalAttemptsAllowed: 3,
-        attemptsCompleted: (db.find('examAttempts', a => (a.candidateUid === uid || (req.user?.email && a.candidateEmail === req.user.email)) && (a.certificationId === attempt.certificationId || a.certificationCode === attempt.certificationCode)).length) || 1,
-        attemptsRemaining: passed ? 0 : Math.max(0, 3 - ((db.find('examAttempts', a => (a.candidateUid === uid || (req.user?.email && a.candidateEmail === req.user.email)) && (a.certificationId === attempt.certificationId || a.certificationCode === attempt.certificationCode)).length) || 1)),
+        totalAttemptsAllowed: maxAttemptsAllowed,
+        attemptsCompleted: completedCountAll,
+        attemptsRemaining: passed ? 0 : Math.max(0, maxAttemptsAllowed - completedCountAll),
         retakeScheduleId: retakeScheduleRecord?.id || null,
       },
     });
@@ -1619,10 +1801,7 @@ export async function deleteQuestionAdmin(req, res) {
 export async function saveAnswers(req, res) {
   try {
     const { attemptId, scheduleId, answers } = req.body;
-    let attempt = db.findOne('examAttempts', a =>
-      (attemptId && (a.id === attemptId || a.attemptId === attemptId)) ||
-      (scheduleId && (a.scheduleId === scheduleId || a.schedule_id === scheduleId))
-    );
+    let attempt = findAttemptByIdOrSchedule(attemptId, scheduleId);
 
     if (attempt) {
       db.updateDoc('examAttempts', attempt.id, {
@@ -1745,10 +1924,7 @@ export async function exitExamSession(req, res) {
     const { attemptId, scheduleId, answers = {} } = req.body;
     const exitTime = new Date().toISOString();
 
-    let attempt = db.findOne('examAttempts', a =>
-      (attemptId && (a.id === attemptId || a.attemptId === attemptId)) ||
-      (scheduleId && (a.scheduleId === scheduleId || a.schedule_id === scheduleId))
-    );
+    let attempt = findAttemptByIdOrSchedule(attemptId, scheduleId);
 
     if (attempt) {
       db.updateDoc('examAttempts', attempt.id, {

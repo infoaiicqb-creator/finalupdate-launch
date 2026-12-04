@@ -61,6 +61,7 @@ const defaultFallbackQuestions = [
     type: 'mcq',
     question: 'In modern machine learning and artificial intelligence systems, which evaluation metric is most appropriate for evaluating classification models on heavily imbalanced datasets?',
     options: ['Accuracy', 'F1-Score / Harmonic Mean of Precision & Recall', 'Mean Absolute Error (MAE)', 'Root Mean Squared Deviation (RMSD)'],
+    correctOptionIndex: 1,
     points: 4,
   },
   {
@@ -69,6 +70,7 @@ const defaultFallbackQuestions = [
     type: 'mcq',
     question: 'Which of the following architectural patterns best ensures zero-downtime, fault-tolerant microservices under peak loads?',
     options: ['Direct synchronous RPC chaining', 'Idempotent consumer patterns, asynchronous event queues, and circuit breaking', 'Single monolithic database connection pool', 'Global lock mutex synchronization'],
+    correctOptionIndex: 1,
     points: 4,
   },
   {
@@ -77,6 +79,7 @@ const defaultFallbackQuestions = [
     type: 'mcq',
     question: 'What is the primary objective of automated CI/CD regression gating before production releases?',
     options: ['Manual sign-off tracking', 'Early defect detection and deterministic artifact verification', 'Increasing network latency', 'Eliminating source version control'],
+    correctOptionIndex: 1,
     points: 4,
   },
   {
@@ -85,6 +88,7 @@ const defaultFallbackQuestions = [
     type: 'mcq',
     question: 'In deep learning neural networks, what is the mathematical role of the Backpropagation algorithm during training?',
     options: ['Decreasing model layers', 'Calculating the gradient of the loss function with respect to weights using the chain rule', 'Formatting input dataset tensors', 'Selecting host hardware architecture'],
+    correctOptionIndex: 1,
     points: 4,
   },
   {
@@ -93,6 +97,7 @@ const defaultFallbackQuestions = [
     type: 'mcq',
     question: 'When deploying LLM applications to production, which defensive engineering technique best mitigates prompt injection vulnerabilities?',
     options: ['Removing system prompts', 'Input sandboxing, strict output schemas, and dual-LLM verification', 'Increasing temperature', 'Disabling API keys'],
+    correctOptionIndex: 1,
     points: 4,
   },
   {
@@ -106,6 +111,7 @@ const defaultFallbackQuestions = [
       'Accepting expired tokens for background refreshes without validation',
       'Storing raw unsigned tokens in cleartext URL query parameters',
     ],
+    correctOptionIndex: 0,
     points: 4,
   },
 ];
@@ -138,6 +144,7 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
   const [proctorEvents, setProctorEvents] = useState<any[]>([]);
 
   const hasEnteredFullscreen = useRef(false);
+  const sessionRequestIdRef = useRef(0);
   const isExamStartedRef = useRef(false);
   const resultRef = useRef<any>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -406,22 +413,29 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
   }, [isExamStarted, result, answers, sessionData, scheduleId]);
 
   const loadSession = async () => {
+    const reqId = ++sessionRequestIdRef.current;
     try {
       setLoading(true);
       setAccessError(null);
       const targetExamLvl = examLevel || level;
       const res = await api.startExamSession(scheduleId, targetExamLvl);
+      // Ignore stale responses if StrictMode or retake triggered a newer request
+      if (reqId !== sessionRequestIdRef.current) return;
       if (res && res.success) {
         setSessionData(res);
         setTimeLeft((res.durationMinutes || 90) * 60);
+        setAnswers({});
       } else {
         setAccessError(res?.message || 'Unable to verify exam eligibility or payment status.');
       }
     } catch (err: any) {
+      if (reqId !== sessionRequestIdRef.current) return;
       console.error('Failed to load exam session:', err);
       setAccessError(err?.message || 'Access Restricted: Verified payment and enrollment are required to start this examination.');
     } finally {
-      setLoading(false);
+      if (reqId === sessionRequestIdRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -595,13 +609,33 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
             origin: { y: 0.5 },
           });
 
-          // Sync local storage immediately for candidate certifications & certificates view
+          // Sync local storage immediately for candidate certifications, exams & certificates view
           try {
             const certId = sessionData?.certificationId || sessionData?.schedule?.certificationId;
             const certCodeVal = certCode;
+            const normCodeVal = (certCodeVal || '').replace(/®/g, '').trim().toLowerCase();
+
             const currentCompleted = JSON.parse(localStorage.getItem('aicqb_completed_cert_ids') || '[]');
             const updatedCompleted = Array.from(new Set([...currentCompleted, certId, certCodeVal].filter(Boolean)));
             localStorage.setItem('aicqb_completed_cert_ids', JSON.stringify(updatedCompleted));
+
+            // Remove completed exam from local upcoming/enrolled caches immediately so it shows as Done/Completed
+            const filterNotThisCert = (item: any) => {
+              if (!item) return false;
+              if (typeof item === 'string') {
+                return item !== certId && item.replace(/®/g, '').trim().toLowerCase() !== normCodeVal;
+              }
+              const iCode = (item.certificationCode || '').replace(/®/g, '').trim().toLowerCase();
+              return item.certificationId !== certId && iCode !== normCodeVal && item.id !== scheduleId;
+            };
+            ['aicqb_my_upcoming', 'aicqb_my_schedules', 'aicqb_enrolled_cert_ids'].forEach((key) => {
+              try {
+                const existing = JSON.parse(localStorage.getItem(key) || '[]');
+                if (Array.isArray(existing)) {
+                  localStorage.setItem(key, JSON.stringify(existing.filter(filterNotThisCert)));
+                }
+              } catch (_) { }
+            });
 
             if (res.results.certificate) {
               const currentCerts = JSON.parse(localStorage.getItem('aicqb_my_certs') || '[]');
@@ -617,28 +651,74 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
       }
     } catch (err: any) {
       console.warn('Backend submission fallback evaluation:', err);
-      // Graceful assessment evaluation so candidate is NEVER stuck
+      // Graceful dynamic assessment evaluation so candidate is NEVER stuck
       const currentQuestions = (sessionData?.questions && sessionData.questions.length > 0) ? sessionData.questions : defaultFallbackQuestions;
       let totalPts = 0;
       let maxPts = 0;
+      let answeredCount = 0;
+      let correctCount = 0;
+      let wrongCount = 0;
+      let unansweredCount = 0;
+      let negativePenaltyDeducted = 0;
+      const negEnabled = Boolean(sessionData?.negativeMarkingEnabled);
+      const negVal = Number(sessionData?.negativeMarkingValue || 0);
+
       currentQuestions.forEach((q: any) => {
-        const pts = q.points || 10;
+        const pts = Number(q.points) || 10;
         maxPts += pts;
         const candidateAns = answers[q.id];
-        if (candidateAns !== undefined && candidateAns !== null && String(candidateAns).trim() !== '') {
-          totalPts += pts;
+        const hasAns = candidateAns !== undefined && candidateAns !== null && String(candidateAns).trim() !== '';
+        if (!hasAns) {
+          unansweredCount += 1;
+          return;
+        }
+        answeredCount += 1;
+        if (typeof q.correctOptionIndex === 'number') {
+          if (Number(candidateAns) === Number(q.correctOptionIndex)) {
+            totalPts += pts;
+            correctCount += 1;
+          } else {
+            wrongCount += 1;
+            if (negEnabled && negVal > 0) {
+              totalPts -= negVal;
+              negativePenaltyDeducted += negVal;
+            }
+          }
+        } else {
+          // Coding / descriptive fallback
+          if (String(candidateAns).trim().length > 15) {
+            totalPts += pts;
+            correctCount += 1;
+          } else {
+            wrongCount += 1;
+          }
         }
       });
-      const pct = Math.round((totalPts / (maxPts || 1)) * 100);
+
+      const finalScore = Math.max(0, Math.round(totalPts * 100) / 100);
+      const pct = maxPts > 0 ? Math.min(100, Math.max(0, Math.round((finalScore / maxPts) * 100))) : 0;
       const passingPct = Number(sessionData?.passingPercentage || 70);
       const isPassed = pct >= passingPct;
+      const maxAttempts = Number(sessionData?.allowedAttempts || 3);
+      const attemptsDone = Number(sessionData?.attemptNumber || 1);
+      const attemptsLeft = Math.max(0, maxAttempts - attemptsDone);
+      const resolvedLevel = sessionData?.level || sessionData?.examLevel || examLevel || level || 'Professional Level';
+
       setResult({
-        score: totalPts,
+        score: finalScore,
         maxScore: maxPts,
         percentage: pct,
-        grade: isPassed ? (pct >= 90 ? 'Grade A+ (Distinction)' : pct >= 80 ? 'Grade A (Merit)' : 'Grade B (Pass)') : 'Fail',
+        totalQuestions: currentQuestions.length,
+        answeredCount,
+        correctCount,
+        wrongCount,
+        unansweredCount,
+        negativeMarkingEnabled: negEnabled,
+        negativePenaltyDeducted: Math.round(negativePenaltyDeducted * 100) / 100,
+        grade: !isPassed ? 'Fail' : (pct >= 90 ? 'Grade A+ (Distinction)' : pct >= 80 ? 'Grade A (Merit)' : 'Grade B (Pass)'),
         passed: isPassed,
         passingThreshold: passingPct,
+        certificationLevel: resolvedLevel,
         candidateName,
         candidateId,
         certificate: isPassed ? {
@@ -649,11 +729,14 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
           certificationCode: certCode,
           issueDateFormatted: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
           validUntilFormatted: new Date(Date.now() + 86400000 * 365 * 3).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-          grade: pct >= 90 ? 'Grade A+ (Distinction)' : 'Grade A (Merit)',
+          grade: pct >= 90 ? 'Grade A+ (Distinction)' : pct >= 80 ? 'Grade A (Merit)' : 'Grade B (Pass)',
           score: pct,
           status: 'Issued',
         } : null,
-        retakeGranted: !isPassed,
+        retakeGranted: !isPassed && attemptsLeft > 0,
+        totalAttemptsAllowed: maxAttempts,
+        attemptsCompleted: attemptsDone,
+        attemptsRemaining: attemptsLeft,
       });
       if (isPassed) {
         confetti({
@@ -1050,7 +1133,7 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
                 </div>
                 <div>
                   <span className="text-[8px] sm:text-[9px] text-slate-500 font-extrabold uppercase tracking-wider block">Passing Threshold</span>
-                  <span className="text-xs sm:text-sm font-black text-[#F47716]">70% Score</span>
+                  <span className="text-xs sm:text-sm font-black text-[#F47716]">{sessionData?.passingPercentage || 70}% Score</span>
                 </div>
               </div>
 
@@ -1167,204 +1250,314 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
         </div>
       )}
 
-      {/* Body: Result Screen (Failed / Passed matching Reference Screenshot Exactly) */}
-      {result && (
-        <div className="flex-1 overflow-y-auto w-full p-4 sm:p-8 md:p-10 bg-gradient-to-br from-[#071326] via-[#0D1E3A] to-[#122A54] flex flex-col items-center justify-start relative">
-          {/* Ambient luminous glow & curved background waves */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-35">
-            <div className="absolute -top-32 -right-32 w-96 h-96 bg-orange-500/30 rounded-full blur-[120px]"></div>
-            <div className="absolute top-1/2 -left-32 w-96 h-96 bg-blue-600/30 rounded-full blur-[120px]"></div>
-            <div className="absolute -bottom-32 right-1/4 w-[500px] h-[300px] bg-orange-600/20 rounded-full blur-[140px]"></div>
-            <svg className="absolute w-full h-full inset-0 opacity-40" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="0 0 1440 800">
-              <path d="M-100,180 C320,80 620,440 1500,140" stroke="url(#orangeGradResult)" strokeWidth="3" fill="none" />
-              <path d="M-100,240 C420,160 820,490 1500,210" stroke="url(#orangeGradResult)" strokeWidth="1.5" fill="none" opacity="0.6" />
-              <defs>
-                <linearGradient id="orangeGradResult" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#F47716" stopOpacity="0.8" />
-                  <stop offset="100%" stopColor="#E35D00" stopOpacity="0.1" />
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
+      {/* Body: Single-Page Compact Dynamic Exam Result Dashboard (Fits 100% on One Screen) */}
+      {result && (() => {
+        const passingThreshold = Number(result.passingThreshold ?? sessionData?.passingPercentage ?? 70);
+        const totalQs = Number(result.totalQuestions ?? questions.length);
+        const correctCnt = Number(result.correctCount ?? 0);
+        const wrongCnt = Number(result.wrongCount ?? 0);
+        const unansweredCnt = Number(
+          result.unansweredCount ?? Math.max(0, totalQs - correctCnt - wrongCnt)
+        );
+        const answeredCnt = Number(result.answeredCount ?? (correctCnt + wrongCnt));
+        const maxAttempts = Number(result.totalAttemptsAllowed ?? sessionData?.allowedAttempts ?? 3);
+        const attemptsDone = Number(result.attemptsCompleted ?? sessionData?.attemptNumber ?? 1);
+        const attemptsLeft = Number(result.attemptsRemaining ?? Math.max(0, maxAttempts - attemptsDone));
+        const activeLvl = result.certificationLevel || sessionData?.level || sessionData?.examLevel || examLevel || level || 'Professional Level';
+        const isFnd = activeLvl.toLowerCase().includes('foundation');
+        const isExp = activeLvl.toLowerCase().includes('expert') || activeLvl.toLowerCase().includes('advanced');
+        const lvlBadgeClass = isFnd
+          ? 'bg-blue-50 text-blue-700 border-blue-200'
+          : isExp
+            ? 'bg-purple-50 text-purple-700 border-purple-200'
+            : 'bg-orange-50 text-[#F47716] border-orange-200';
+        const pctClamped = Math.max(0, Math.min(100, Number(result.percentage) || 0));
 
-          <div className="relative z-10 bg-white rounded-3xl shadow-2xl max-w-xl w-full p-8 sm:p-10 border border-slate-200 text-center space-y-6 my-auto animate-fadeIn">
-            {/* Warning / Success Icon with Halo Ring */}
-            <div
-              className={`w-24 h-24 rounded-full mx-auto flex items-center justify-center ring-8 ${result.passed
-                ? 'bg-emerald-50 text-emerald-600 ring-emerald-100/60'
-                : 'bg-red-50 text-red-500 ring-red-100/60'
+        return (
+          <div className="flex-1 overflow-y-auto w-full p-3 sm:p-5 bg-gradient-to-br from-[#071326] via-[#0D1E3A] to-[#122A54] flex items-center justify-center relative">
+            {/* Subtle Ambient Glow */}
+            <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-30">
+              <div className="absolute -top-28 -right-28 w-80 h-80 bg-orange-500/30 rounded-full blur-[110px]" />
+              <div className="absolute -bottom-28 -left-28 w-80 h-80 bg-blue-600/30 rounded-full blur-[110px]" />
+            </div>
+
+            <div className="relative z-10 bg-white rounded-3xl shadow-2xl max-w-5xl w-full overflow-hidden border border-slate-200/90 animate-fadeIn">
+              {/* TOP COMPACT RESULT BANNER */}
+              <div
+                className={`px-5 sm:px-7 py-4 sm:py-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                  result.passed
+                    ? 'bg-gradient-to-r from-[#082032] via-[#0E3654] to-[#0B4F4A]'
+                    : 'bg-gradient-to-r from-[#1E1028] via-[#10264B] to-[#3B1224]'
                 }`}
-            >
-              {result.passed ? (
-                <Award className="w-12 h-12 stroke-[2.2]" />
-              ) : (
-                <AlertTriangle className="w-12 h-12 stroke-[2.2]" />
-              )}
-            </div>
-
-            {/* Badge & Heading */}
-            <div>
-              <span
-                className={`inline-block px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider border ${result.passed
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-red-50 text-red-600 border-red-100'
-                  }`}
               >
-                {result.passed ? 'RESULT: PASSED (≥ 70% SCORE)' : 'RESULT: FAILED (< 70% SCORE)'}
-              </span>
-              <h3 className="text-xl sm:text-2xl font-black text-[#10264B] mt-3">
-                Congratulations! You have successfully completed your AIICQB examination.
-              </h3>
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mt-3 text-left space-y-1.5 text-xs text-slate-700">
-                <div className="flex justify-between">
-                  <span className="text-slate-500 font-medium">Candidate Name:</span>
-                  <span className="font-bold text-[#10264B]">{candidateName}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500 font-medium">Candidate ID:</span>
-                  <span className="font-mono font-bold text-slate-800">{candidateId}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500 font-medium">Examination Name:</span>
-                  <span className="font-bold text-[#10264B]">{certName}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500 font-medium">Certification Level:</span>
-                  <span className="font-semibold text-slate-800">{sessionData?.level || 'Professional Level'}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500 font-medium">Completion Date:</span>
-                  <span className="font-medium text-slate-800">{new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-                </div>
-                <div className="flex justify-between border-t border-slate-200 pt-1.5">
-                  <span className="text-slate-500 font-medium">Examination Result:</span>
-                  <span className={`font-black ${result.passed ? 'text-emerald-600' : 'text-red-600'}`}>
-                    {result.passed ? 'PASSED (Certificate Issued)' : 'FAILED (Minimum 70% Required)'}
-                  </span>
-                </div>
-              </div>
-              <p className="text-xs sm:text-sm text-slate-600 mt-2 max-w-md mx-auto leading-relaxed">
-                {result.passed
-                  ? `Your score of ${result.percentage}% meets or exceeds the mandatory 70% passing criteria. Your official AIICQB International Certificate has been cryptographically generated and issued to your candidate registry.`
-                  : `Your score of ${result.percentage}% did not meet the mandatory 70% passing criteria. As per official AIICQB regulations, no certificate is generated for this attempt.`}
-              </p>
-            </div>
-
-            {/* 4-Column Metric Box with Clean Vertical Dividers */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs grid grid-cols-2 sm:grid-cols-4 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 text-center">
-              {/* Col 1: OBTAINED MARKS */}
-              <div className="flex flex-col items-center justify-center">
-                <ClipboardList className="w-6 h-6 text-blue-500 mb-1" />
-                <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">OBTAINED MARKS</span>
-                <span className="text-xl sm:text-2xl font-black text-[#10264B] mt-1">{result.score} pts</span>
-                <span className="text-xs text-slate-400">out of {result.maxScore || 100}</span>
-              </div>
-
-              {/* Col 2: PERCENTAGE */}
-              <div className="flex flex-col items-center justify-center pt-2 sm:pt-0">
-                <div className="w-6 h-6 rounded-full border-2 border-orange-500 text-[#F47716] flex items-center justify-center font-bold text-xs mb-1">
-                  %
-                </div>
-                <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">PERCENTAGE</span>
-                <span className="text-xl sm:text-2xl font-black text-[#F47716] mt-1">{result.percentage}%</span>
-                <span className="text-xs text-slate-400">Final Score</span>
-              </div>
-
-              {/* Col 3: PASSING PERCENTAGE */}
-              <div className="flex flex-col items-center justify-center pt-2 sm:pt-0">
-                <Target className="w-6 h-6 text-blue-600 mb-1" />
-                <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">PASSING PERCENTAGE</span>
-                <span className="text-xl sm:text-2xl font-black text-[#10264B] mt-1">70%</span>
-                <span className="text-xs text-slate-400">Minimum Required</span>
-              </div>
-
-              {/* Col 4: RESULT STATUS */}
-              <div className="flex flex-col items-center justify-center pt-2 sm:pt-0">
-                {result.passed ? (
-                  <FileCheck className="w-6 h-6 text-emerald-500 mb-1" />
-                ) : (
-                  <FileX className="w-6 h-6 text-red-500 mb-1" />
-                )}
-                <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">RESULT STATUS</span>
-                <span className={`text-xl sm:text-2xl font-black mt-1 ${result.passed ? 'text-emerald-600' : 'text-red-600'}`}>
-                  {result.passed ? 'PASSED' : 'FAILED'}
-                </span>
-                <span className="mt-1 inline-block">
-                  {result.passed ? (
-                    <span className="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-200">
-                      Certificate Issued
-                    </span>
-                  ) : (
-                    <span className="bg-red-50 text-red-600 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-red-100">
-                      No Certificate
-                    </span>
-                  )}
-                </span>
-              </div>
-            </div>
-
-            {/* Bottom Action Buttons */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-              {result.passed ? (
-                <>
-                  <button
-                    onClick={() => setShowCertificate(true)}
-                    className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-[#F47716] to-[#E35D00] hover:from-[#E35D00] hover:to-[#C94E00] text-white font-extrabold text-sm rounded-xl shadow-lg transition-all flex items-center justify-center space-x-2 cursor-pointer border border-orange-400"
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div
+                    className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center flex-shrink-0 ring-4 ${
+                      result.passed
+                        ? 'bg-emerald-500/20 text-emerald-300 ring-emerald-400/25'
+                        : 'bg-rose-500/20 text-rose-300 ring-rose-400/25'
+                    }`}
                   >
-                    <Award className="w-4 h-4" />
-                    <span>View Official Certificate</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      handleExit();
-                      window.location.href = '/portal/certificates';
-                    }}
-                    className="w-full sm:w-auto px-6 py-3.5 bg-[#10264B] hover:bg-[#1E3A6E] text-white font-extrabold text-sm rounded-xl shadow-md transition-all flex items-center justify-center space-x-2 cursor-pointer"
-                  >
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    <span>Go to My Certificates &gt;</span>
-                  </button>
-                </>
-              ) : (
-                <div className="w-full flex flex-col items-center space-y-3">
-                  {(result.attemptsCompleted >= 3 || result.retakeGranted === false) ? (
-                    <div className="p-4 bg-red-50 border-2 border-red-300 rounded-2xl text-xs font-bold text-red-800 max-w-md text-center">
-                      <AlertTriangle className="w-5 h-5 text-red-600 mx-auto mb-1.5" />
-                      <p>You have used all 3 examination attempts. Please contact AIICQB support for further assistance.</p>
-                      <p className="text-[11px] text-red-600 font-normal mt-1">Email: support@aiicqb.org • Candidate ID: {candidateId}</p>
+                    {result.passed ? (
+                      <Award className="w-7 h-7 stroke-[2.2]" />
+                    ) : (
+                      <AlertTriangle className="w-7 h-7 stroke-[2.2]" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${
+                        result.passed
+                          ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/35'
+                          : 'bg-rose-500/20 text-rose-200 border-rose-400/35'
+                      }`}
+                    >
+                      {result.passed
+                        ? `RESULT: PASSED (≥ ${passingThreshold}% REQUIRED)`
+                        : `RESULT: FAILED (< ${passingThreshold}% REQUIRED)`}
+                    </span>
+                    <h3 className="text-base sm:text-xl font-black tracking-tight text-white mt-1 leading-snug">
+                      {result.passed
+                        ? 'Congratulations! You Passed Your AIICQB Examination!'
+                        : 'Examination Completed — Passing Score Not Reached'}
+                    </h3>
+                  </div>
+                </div>
+
+                {/* Live Score Pill */}
+                <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-2.5 flex-shrink-0 self-start sm:self-center">
+                  <div className="text-right">
+                    <span className="block text-[9.5px] uppercase tracking-wider font-bold text-slate-300">
+                      Final Score
+                    </span>
+                    <span className={`text-2xl sm:text-3xl font-black leading-none ${result.passed ? 'text-emerald-300' : 'text-rose-300'}`}>
+                      {pctClamped}%
+                    </span>
+                  </div>
+                  <div className="h-9 w-px bg-white/20" />
+                  <div className="text-left text-[11px]">
+                    <span className="block font-extrabold text-white">
+                      {result.score} / {result.maxScore || 0} Marks
+                    </span>
+                    <span className="block text-slate-300 font-semibold">
+                      {result.grade || (result.passed ? 'Passed' : 'Fail')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* MAIN 2-COLUMN BODY (FITS ON ONE SINGLE PAGE) */}
+              <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                {/* LEFT COLUMN: Candidate & Examination Details */}
+                <div className="lg:col-span-5 bg-slate-50/90 border border-slate-200 rounded-2xl p-4 flex flex-col justify-between space-y-3">
+                  <div>
+                    <h4 className="text-[11px] font-black uppercase tracking-wider text-[#10264B] pb-2 border-b border-slate-200 flex items-center justify-between">
+                      <span>Candidate &amp; Exam Summary</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${lvlBadgeClass}`}>
+                        {activeLvl}
+                      </span>
+                    </h4>
+                    <div className="mt-2.5 space-y-2 text-xs">
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-500 font-medium">Candidate Name</span>
+                        <span className="font-bold text-[#10264B] text-right">{candidateName}</span>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-500 font-medium">Candidate ID</span>
+                        <span className="font-mono font-bold text-slate-800">{candidateId}</span>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-500 font-medium">Examination</span>
+                        <span className="font-bold text-[#10264B] text-right truncate max-w-[200px]">{certName}</span>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-500 font-medium">Completion Date</span>
+                        <span className="font-semibold text-slate-800">
+                          {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        </span>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-500 font-medium">Attempt Used</span>
+                        <span className="font-bold text-slate-800">
+                          Attempt {attemptsDone} of {maxAttempts}
+                        </span>
+                      </div>
+                      <div className="flex justify-between gap-2 pt-2 border-t border-slate-200">
+                        <span className="text-slate-500 font-medium">Official Status</span>
+                        <span className={`font-black ${result.passed ? 'text-emerald-600' : 'text-rose-600'}`}>
+                          {result.passed
+                            ? 'PASSED • Certificate Issued'
+                            : `FAILED (Min ${passingThreshold}% Required)`}
+                        </span>
+                      </div>
                     </div>
-                  ) : (
+                  </div>
+
+                  {/* Concise Regulatory Note */}
+                  <div
+                    className={`p-2.5 rounded-xl border text-[11px] leading-snug font-medium ${
+                      result.passed
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                        : 'bg-rose-50 border-rose-200 text-rose-900'
+                    }`}
+                  >
+                    {result.passed
+                      ? `Score of ${pctClamped}% meets the ${passingThreshold}% threshold. Official AIICQB certificate has been generated.`
+                      : `Score of ${pctClamped}% is below the ${passingThreshold}% threshold. No certificate is issued for this attempt.`}
+                  </div>
+                </div>
+
+                {/* RIGHT COLUMN: Live Dynamic Score & Question Breakdown */}
+                <div className="lg:col-span-7 flex flex-col justify-between space-y-4">
+                  {/* Dynamic Score Progress Bar with Passing Threshold Marker */}
+                  <div className="bg-slate-50/90 border border-slate-200 rounded-2xl p-4 space-y-2.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-extrabold text-[#10264B]">Score vs Passing Threshold</span>
+                      <span className="font-mono font-bold text-slate-600">
+                        {pctClamped}% / {passingThreshold}% required
+                      </span>
+                    </div>
+                    <div className="relative h-3.5 bg-slate-200 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-700 ${
+                          result.passed
+                            ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
+                            : 'bg-gradient-to-r from-rose-500 to-orange-500'
+                        }`}
+                        style={{ width: `${pctClamped}%` }}
+                      />
+                      {/* Dynamic Passing Threshold Marker */}
+                      <div
+                        title={`Passing Threshold: ${passingThreshold}%`}
+                        className="absolute top-0 bottom-0 w-0.5 bg-[#10264B]"
+                        style={{ left: `${Math.min(99, passingThreshold)}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[10.5px] text-slate-500 font-medium">
+                      <span>0%</span>
+                      <span className="font-bold text-[#10264B]">Pass Mark: {passingThreshold}%</span>
+                      <span>100%</span>
+                    </div>
+                  </div>
+
+                  {/* 6-Tile Dynamic Performance Breakdown Grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    <div className="p-3 rounded-xl bg-white border border-slate-200 text-center">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        Total Questions
+                      </span>
+                      <span className="text-lg font-black text-[#10264B]">{totalQs}</span>
+                      <span className="text-[10px] text-slate-500 block">{answeredCnt} Answered</span>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-center">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
+                        Correct Answers
+                      </span>
+                      <span className="text-lg font-black text-emerald-700">{correctCnt}</span>
+                      <span className="text-[10px] text-emerald-700/80 block">
+                        {totalQs > 0 ? Math.round((correctCnt / totalQs) * 100) : 0}% Accuracy
+                      </span>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200 text-center">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 block">
+                        Wrong Answers
+                      </span>
+                      <span className="text-lg font-black text-rose-600">{wrongCnt}</span>
+                      <span className="text-[10px] text-rose-700/80 block">
+                        {result.negativeMarkingEnabled && result.negativePenaltyDeducted > 0
+                          ? `-${result.negativePenaltyDeducted} penalty`
+                          : 'No penalty'}
+                      </span>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                        Unanswered
+                      </span>
+                      <span className="text-lg font-black text-slate-700">{unansweredCnt}</span>
+                      <span className="text-[10px] text-slate-400 block">Skipped</span>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-orange-50/70 border border-orange-200 text-center">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-orange-700 block">
+                        Marks Obtained
+                      </span>
+                      <span className="text-lg font-black text-[#F47716]">{result.score}</span>
+                      <span className="text-[10px] text-slate-500 block">out of {result.maxScore || 0}</span>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-center">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 block">
+                        Passing Required
+                      </span>
+                      <span className="text-lg font-black text-[#10264B]">{passingThreshold}%</span>
+                      <span className="text-[10px] text-slate-500 block">
+                        {result.passed ? 'Qualified ✓' : `${Math.max(0, passingThreshold - pctClamped)}% short`}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* BOTTOM COMPACT ACTION BAR */}
+              <div className="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p className="text-[11px] text-slate-500">
+                  Evaluation support:{' '}
+                  <a href="mailto:support@aiicqb.org" className="font-bold text-[#F47716] hover:underline">
+                    support@aiicqb.org
+                  </a>
+                </p>
+
+                <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 w-full sm:w-auto">
+                  {result.passed ? (
+                    <>
+                      <button
+                        onClick={() => setShowCertificate(true)}
+                        className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-[#F47716] to-[#E35D00] hover:brightness-105 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-md transition-all flex items-center justify-center space-x-2 cursor-pointer"
+                      >
+                        <Award className="w-4 h-4" />
+                        <span>View Official Certificate</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          handleExit();
+                          window.location.href = '/portal/certificates';
+                        }}
+                        className="w-full sm:w-auto px-5 py-2.5 bg-[#10264B] hover:bg-[#1E3A6E] text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm transition-all flex items-center justify-center space-x-2 cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                        <span>My Certificates</span>
+                      </button>
+                    </>
+                  ) : attemptsLeft > 0 && result.retakeGranted !== false ? (
                     <button
                       onClick={() => handleRetakeExam()}
-                      className="w-full sm:w-auto px-7 py-3.5 bg-gradient-to-r from-[#F47716] to-[#E35D00] hover:from-[#E35D00] hover:to-[#C94E00] text-white font-extrabold text-sm rounded-xl shadow-lg transition-all flex items-center justify-center space-x-2 cursor-pointer border border-orange-400"
+                      className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-[#F47716] to-[#E35D00] hover:brightness-105 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-md transition-all flex items-center justify-center space-x-2 cursor-pointer"
                     >
                       <RotateCcw className="w-4 h-4" />
-                      <span>Take Retake Examination (Attempt {(result.attemptsCompleted || 1) + 1} of 3) &gt;</span>
+                      <span>Retake Exam (Attempt {attemptsDone + 1} of {maxAttempts})</span>
                     </button>
+                  ) : (
+                    <span className="px-3.5 py-2 bg-rose-50 border border-rose-200 rounded-xl text-xs font-bold text-rose-700">
+                      All {maxAttempts} attempts used • Contact support@aiicqb.org
+                    </span>
                   )}
-                </div>
-              )}
-              <button
-                onClick={handleExit}
-                className="w-full sm:w-auto px-6 py-3.5 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm rounded-xl border border-slate-300 shadow-xs transition-all flex items-center justify-center space-x-2 cursor-pointer"
-              >
-                <Home className="w-4 h-4 text-slate-500" />
-                <span>Close & Return</span>
-              </button>
-            </div>
 
-            {/* Candidate Helpdesk Notice */}
-            <div className="pt-2 text-center">
-              <p className="text-[11px] text-slate-400">
-                For questions regarding results or score evaluation, contact{' '}
-                <a href="mailto:support@aiicqb.org" className="font-semibold text-[#F47716] hover:underline">
-                  support@aiicqb.org
-                </a>
-              </p>
+                  <button
+                    onClick={handleExit}
+                    className="w-full sm:w-auto px-5 py-2.5 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs sm:text-sm rounded-xl border border-slate-300 transition-all flex items-center justify-center space-x-1.5 cursor-pointer"
+                  >
+                    <Home className="w-4 h-4 text-slate-500" />
+                    <span>Close &amp; Return</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Body: Active Examination Layout in WHITE & NAVY BLUE Theme */}
       {isExamStarted && !result && currentQuestion && (
@@ -1392,7 +1585,7 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
 
                 <button
                   onClick={() => toggleFlag(currentQuestion.id)}
-                  className={`inline-flex items-center space-x-1.5 text-xs font-bold px-3.5 py-1.5 rounded-lg border transition-all ${flagged[currentQuestion.id]
+                  className={`inline-flex items-center space-x-1.5 text-xs font-bold px-3.5 py-1.5 rounded-lg border transition-all cursor-pointer ${flagged[currentQuestion.id]
                     ? 'bg-orange-50 border-[#F47716] text-[#F47716] shadow-sm'
                     : 'bg-white border-slate-300 text-slate-600 hover:border-[#10264B] hover:text-[#10264B]'
                     }`}
@@ -1425,7 +1618,7 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
                 </h3>
 
                 {/* Multiple Choice Options (White & Navy Blue Card Theme) */}
-                {currentQuestion.type === 'mcq' && currentQuestion.options && (
+                {(currentQuestion.type || 'mcq').toLowerCase() === 'mcq' && currentQuestion.options && (
                   <div className="space-y-3 pt-2">
                     {currentQuestion.options.map((option: string, optIdx: number) => {
                       const selected = answers[currentQuestion.id] === optIdx;
@@ -1434,23 +1627,29 @@ export const ExamEngineModal: React.FC<ExamEngineModalProps> = ({ scheduleId, ex
                         <div
                           key={optIdx}
                           onClick={() => handleSelectAnswer(currentQuestion.id, optIdx)}
-                          className={`flex items-start space-x-4 p-4 rounded-xl border-2 cursor-pointer transition-all ${selected
-                            ? 'border-[#10264B] bg-[#10264B] text-white shadow-md transform scale-[1.008]'
-                            : 'border-slate-200 bg-white hover:border-[#10264B] hover:bg-slate-50/80 text-slate-800'
-                            }`}
+                          className={`flex items-start space-x-4 p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                            selected
+                              ? 'border-[#10264B] bg-[#10264B] text-white shadow-md transform scale-[1.008]'
+                              : 'border-slate-200 bg-white hover:border-[#10264B] hover:bg-slate-50/80 text-slate-800'
+                          }`}
                         >
                           {/* Option Badge (A, B, C, D) */}
                           <div
-                            className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs flex-shrink-0 transition-colors ${selected
-                              ? 'bg-[#F47716] text-white shadow-sm'
-                              : 'bg-slate-100 text-[#10264B] border border-slate-300'
-                              }`}
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs flex-shrink-0 transition-colors ${
+                              selected
+                                ? 'bg-[#F47716] text-white shadow-sm'
+                                : 'bg-slate-100 text-[#10264B] border border-slate-300'
+                            }`}
                           >
                             {selected ? <Check className="w-4 h-4" /> : optionLetter}
                           </div>
 
                           <div className="flex-1 pt-0.5">
-                            <span className={`text-sm sm:text-base leading-snug ${selected ? 'font-semibold text-white' : 'font-medium text-slate-800'}`}>
+                            <span
+                              className={`text-sm sm:text-base leading-snug ${
+                                selected ? 'font-semibold text-white' : 'font-medium text-slate-800'
+                              }`}
+                            >
                               {option}
                             </span>
                           </div>

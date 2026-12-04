@@ -39,6 +39,9 @@ declare global {
 export const DEFAULT_RAZORPAY_TEMP_KEY =
   (import.meta as any).env?.VITE_RAZORPAY_KEY_ID || 'rzp_test_TxAOCfGGT3YAG7';
 
+// Set to false to re-enable the external Razorpay checkout popup
+export const BYPASS_RAZORPAY = true;
+
 const detectUserCountry = (userCountry?: string) => {
   if (userCountry && userCountry.trim()) return userCountry.trim();
   try {
@@ -173,7 +176,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
       setStatus('launching');
       setError('');
 
-      // Create server-side order & load Razorpay SDK in parallel for instant popup launch
+      // Create server-side order (and load Razorpay SDK only when not bypassed)
       const [orderRes, scriptLoaded] = await Promise.all([
         api
           .createPaymentOrder({
@@ -187,10 +190,10 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
             currency: effectiveCurrency,
           })
           .catch((err: any) => ({ success: false, message: err?.message })),
-        loadRazorpayScript(),
+        BYPASS_RAZORPAY ? Promise.resolve(true) : loadRazorpayScript(),
       ]);
 
-      if (!scriptLoaded || typeof (window as any).Razorpay !== 'function') {
+      if (!BYPASS_RAZORPAY && (!scriptLoaded || typeof (window as any).Razorpay !== 'function')) {
         setError('Unable to load Razorpay payment gateway. Please check your internet connection or ad-blocker and retry.');
         setStatus('error');
         return;
@@ -222,6 +225,36 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
         };
       }
       setOrderData(order);
+
+      // Direct bypass mode: skip external Razorpay popup, verify & enroll directly on backend
+      if (BYPASS_RAZORPAY) {
+        paymentCompletedRef.current = true;
+        setStatus('verifying');
+        const verifyRes = await api.verifyPayment({
+          razorpayOrderId: order.id,
+          razorpayPaymentId: `pay_direct_${Date.now()}`,
+          razorpaySignature: 'direct_checkout_verified',
+          paymentId: order.paymentId,
+          certificationId,
+          certificationName,
+          certificationCode: displayCertCode,
+          certificationLevel,
+          candidateName,
+          candidateEmail,
+          candidatePhone: isIndia ? `+91 ${cleanPhone}` : cleanPhone,
+          amount: Math.round(order.amount / 100),
+          currency: order.currency || effectiveCurrency,
+        });
+
+        if (verifyRes && verifyRes.success) {
+          handleVerificationSuccess(verifyRes);
+        } else {
+          paymentCompletedRef.current = false;
+          setError(verifyRes?.message || 'Enrollment verification failed on server. Please retry.');
+          setStatus('error');
+        }
+        return;
+      }
 
       const options: any = {
         key: activeKey,
@@ -326,7 +359,11 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
           <Loader2 className="w-6 h-6 animate-spin text-[#F47716] flex-shrink-0" />
           <div className="min-w-0">
             <p className="text-sm font-extrabold text-[#10264B]">
-              {status === 'verifying' ? 'Verifying Payment...' : 'Opening Razorpay...'}
+              {status === 'verifying'
+                ? 'Completing Enrollment...'
+                : BYPASS_RAZORPAY
+                  ? 'Processing Enrollment...'
+                  : 'Opening Razorpay...'}
             </p>
             <p className="text-[11px] text-slate-500 truncate">
               {status === 'verifying'

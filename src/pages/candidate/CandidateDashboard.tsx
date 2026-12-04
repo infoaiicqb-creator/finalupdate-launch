@@ -35,6 +35,7 @@ export const CandidateDashboard: React.FC = () => {
 
   const [activeCertificates, setActiveCertificates] = useState<Certificate[]>([]);
   const [upcomingExams, setUpcomingExams] = useState<ExamSchedule[]>([]);
+  const [completedExams, setCompletedExams] = useState<any[]>([]);
   const [selectedCert, setSelectedCert] = useState<Certificate | null>(null);
   const [loading, setLoading] = useState(false);
   const [showReferModal, setShowReferModal] = useState(false);
@@ -62,20 +63,16 @@ export const CandidateDashboard: React.FC = () => {
         } catch (_) { return []; }
       })();
 
-      if (examRes.success && examRes.upcoming) {
-        const mergedUpcoming = [...examRes.upcoming];
-        localUpcoming.forEach((lu: any) => {
-          const alreadyIn = mergedUpcoming.some(
-            (u) => (lu.certificationId && u.certificationId === lu.certificationId) ||
-              (lu.certificationCode && u.certificationCode === lu.certificationCode) ||
-              (lu.id && u.id === lu.id)
-          );
-          if (!alreadyIn) {
-            mergedUpcoming.push(lu);
-          }
-        });
-        setUpcomingExams(mergedUpcoming);
-        try { localStorage.setItem('aicqb_my_schedules', JSON.stringify(mergedUpcoming)); } catch (_) { }
+      if (examRes.success) {
+        const freshUpcoming = Array.isArray(examRes.upcoming) ? examRes.upcoming : [];
+        const freshCompleted = Array.isArray((examRes as any).completed) ? (examRes as any).completed : [];
+        setUpcomingExams(freshUpcoming);
+        setCompletedExams(freshCompleted);
+        try {
+          localStorage.setItem('aicqb_my_upcoming', JSON.stringify(freshUpcoming));
+          localStorage.setItem('aicqb_my_schedules', JSON.stringify(freshUpcoming));
+          localStorage.setItem('aicqb_my_completed', JSON.stringify(freshCompleted));
+        } catch (_) { }
       } else if (localUpcoming.length > 0) {
         setUpcomingExams(localUpcoming);
       }
@@ -404,6 +401,64 @@ export const CandidateDashboard: React.FC = () => {
                       className="inline-flex items-center space-x-1.5 px-4 py-2 bg-[#F47716] hover:bg-[#DC660E] text-white text-xs font-bold rounded-lg shadow-sm transition-all"
                     >
                       <span>View Exam Details</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            ) : completedExams.length > 0 ? (
+              <div className="flex flex-col sm:flex-row items-center gap-6">
+                <div className="relative w-28 h-28 flex items-center justify-center flex-shrink-0">
+                  <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                    <path
+                      className="text-emerald-100"
+                      strokeWidth="3.5"
+                      stroke="currentColor"
+                      fill="none"
+                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                    />
+                    <path
+                      className="text-emerald-500"
+                      strokeDasharray="100, 100"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      stroke="currentColor"
+                      fill="none"
+                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                    />
+                  </svg>
+                  <div className="absolute text-center">
+                    <span className="text-xl font-black text-emerald-700 block leading-none">100%</span>
+                    <span className="text-[9px] text-emerald-600 font-bold uppercase">Completed</span>
+                  </div>
+                </div>
+                <div className="space-y-3 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">
+                      <CheckCircle2 className="w-3 h-3" />
+                      <span>Done • Exam Completed</span>
+                    </span>
+                    <span className="text-xs font-bold text-emerald-700">
+                      Score: {completedExams[0]?.percentage ?? completedExams[0]?.score ?? 100}%
+                    </span>
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-[#10264B]">{completedExams[0]?.examName}</h4>
+                    <p className="text-xs text-gray-500 font-mono">({completedExams[0]?.certificationCode})</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Link
+                      to="/portal/exams"
+                      className="inline-flex items-center space-x-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition-all"
+                    >
+                      <span>View Completed Exams</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </Link>
+                    <Link
+                      to="/portal/certificates"
+                      className="inline-flex items-center space-x-1.5 px-4 py-2 bg-[#10264B] hover:bg-[#1E3A6E] text-white text-xs font-bold rounded-lg shadow-sm transition-all"
+                    >
+                      <span>My Certificates</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>
